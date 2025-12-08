@@ -2,7 +2,7 @@
 
 ## Issues
 These are the issues I've written a document for
-- [Subtraction Complexity](https://github.com/sjhennion/kcl_subaru_dccd/blob/main/docs/issues/subtraction_complexity.md)
+- [Subtract Complexity](https://github.com/sjhennion/kcl_subaru_dccd/blob/main/docs/issues/subtract_complexity.md)
 - [2D Subtraction](https://github.com/sjhennion/kcl_subaru_dccd/blob/main/docs/issues/2d_subtraction.md)
 
 ## Random Findings
