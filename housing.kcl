@@ -21,7 +21,7 @@ housing_outer_groove_height = housing_height - 25mm
 housing_oil_flow_port_radius = 8mm
 housing_oil_flow_port_center_height = housing_height - 130mm
 
-drive_lug_cutout_2d = drive_lug_ring_2d(
+drive_lug_cutout = drive_lug_ring_2d(
   lug_count = 30,
   bottom_land_r = clutch_plate_outer_ring_r + clutch_plate_cutout_tolerance_gap,
   lug_height = clutch_plate_outer_drive_lug_height,
@@ -29,21 +29,22 @@ drive_lug_cutout_2d = drive_lug_ring_2d(
   arc_deg_top = 6deg,
   arc_deg_bottom = 8deg
 )
-
-drive_lug_cutout = drive_lug_cutout_2d
 |> extrude(length = housing_drive_lug_cutout_depth)
+|> appearance(color = "#fbff00")
 
 upper_spline_smooth_cutout = startSketchOn(XY)
 |> circle(center = [0, 0], diameter = primary_housing_inner_r * 2)
 |> extrude(length = housing_upper_spline_smooth_depth)
+|> appearance(color = "#ff00d0")
 
-
+/*
 outer_groove_cutout = lug_ring(outer_r = primary_housing_outer_r * 1.01, 
   inner_r = primary_housing_outer_r * 0.99, 
   outer_thickness = housing_outer_groove_outer_thickness,
   inner_thickness = housing_outer_groove_inner_thickness)
 |> appearance(color = "#ff0000")
 |> translate(x = 0, y = housing_outer_groove_height, z = 0)
+*/
 
 smooth_ring = ring(outer_r = primary_housing_outer_r * 1.01,
   inner_r = primary_housing_outer_r * 0.99,
@@ -68,8 +69,8 @@ export housing = startSketchOn(XY)
 |> circle(center = [0, 0], diameter = housing_dia)
 |> extrude(length = housing_height)
 // Using the subtract below still works, albeit there's a delay after it starts processing and when it is able to display 
-//|> subtract(tools = [planet_carrier_cutouts, drive_lug_cutout, upper_spline_smooth_cutout, oil_port_cutout])
+|> subtract(tools = [planet_carrier_cutouts, drive_lug_cutout, smooth_ring, upper_spline_smooth_cutout, oil_port_cutout])
 // Using this subtract will break the build, commands tend to just itmeout and the final feature tree and rendering
 // never come
-//|> subtract(tools = [planet_carrier_cutouts, drive_lug_cutout, upper_spline_smooth_cutout, outer_groove_cutout, oil_port_cutout])
+//|> subtract(tools = [planet_carrier_cutouts, drive_lug_cutout, smooth_ring, upper_spline_smooth_cutout, outer_groove_cutout, oil_port_cutout])
 
