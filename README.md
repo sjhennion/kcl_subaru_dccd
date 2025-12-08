@@ -23,7 +23,7 @@ fn consume_cutout(@i, accum) {
 
 reduce(cutouts, initial = ring, f = consume_cutout)
 ```
-!(2D Subtraction)[images/2d_subtract_error.png]
+![2D Subtraction](images/2d_subtract_error.png)
 
 ### 3D
 Here, the 3D version of the same code produces the desired result
@@ -46,4 +46,4 @@ fn consume_cutout(@i, accum) {
 
 reduce(cutouts, initial = ring, f = consume_cutout)
 ```
-!(3D Subtraction)[images/3d_subtract_work.png]
+![3D Subtraction](images/3d_subtract_work.png)
