@@ -13,9 +13,9 @@ By adding the `outer_groove_cutout`, the build is unable to finish.  The behavio
 ## Model
 ### Pre-subtract
 Below is the model rendered without the subtractions
-![Model Unsubtracted](images/housing_color_coded.png)
+![Model Unsubtracted](../../images/housing_color_coded.png)
 
 
 ### Post-subtract working
 Here is the model with some of the subtractions applied, and the remaining subtraction tool that breaks the build color coded
-![Model Subtracted](images/housing_red_ring.png)
+![Model Subtracted](../../images/housing_red_ring.png)
