@@ -1,9 +1,9 @@
 # Notes for Zoo
 
-## Branches
-These are links to branches whose readmes describe specific issues
-- [Complex Subtraction Timeout](https://github.com/sjhennion/kcl_subaru_dccd/tree/housing-subtract-complexity)
-- [2D Subtraction](https://github.com/sjhennion/kcl_subaru_dccd/tree/2d_subtraction)
+## Issues
+These are the issues I've written a document for
+- [Subtraction Complexity](https://github.com/sjhennion/kcl_subaru_dccd/blob/main/docs/issues/subtraction_complexity.md)
+- [2D Subtraction](https://github.com/sjhennion/kcl_subaru_dccd/blob/main/docs/issues/2d_subtraction.md)
 
 ## Random Findings
 ### Intersections 
