@@ -3,7 +3,7 @@
 ## Branches
 These are links to branches whose readmes describe specific issues
 - [Complex Subtraction Timeout](https://github.com/sjhennion/kcl_subaru_dccd/tree/housing-subtract-complexity)
-- [2D Subtraction](https://github.com/sjhennion/kcl_subaru_dccd/tree/2d-subtraction)
+- [2D Subtraction](https://github.com/sjhennion/kcl_subaru_dccd/tree/2d_subtraction)
 
 ## Random Findings
 ### Intersections 
