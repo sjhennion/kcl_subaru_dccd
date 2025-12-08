@@ -1,0 +1,15 @@
+cutouts = startSketchOn(offsetPlane(XY, offset = 10))
+|> circle(center = [0, 5], diameter = 1)
+|> patternCircular2d(instances = 10, 
+  center = [0, 0],
+  arcDegrees = 360)
+
+ring = startSketchOn(offsetPlane(XY, offset = 10))
+|> circle(center = [0, 0], diameter = 12)
+|> subtract2d(tool = circle(center = [0, 0], diameter = 10))
+
+fn consume_cutout(@i, accum) {
+  return accum |> subtract2d(tool = i)
+}
+
+reduce(cutouts, initial = ring, f = consume_cutout)
