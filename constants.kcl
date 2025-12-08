@@ -3,3 +3,13 @@
 export clutch_plate_thickness=1mm
 export clutch_plate_outer_ring_r=50mm
 export clutch_plate_inner_ring_r=40mm
+export clutch_plate_to_housing_tolerance = 0.1mm
+export clutch_plate_outer_drive_lug_height = 2mm
+export clutch_plate_cutout_tolerance_gap = 0.5mm
+
+export primary_housing_wall_thickness = 5.0mm
+export primary_housing_inner_r = clutch_plate_outer_ring_r + 
+  clutch_plate_outer_drive_lug_height + 
+  clutch_plate_cutout_tolerance_gap +
+  clutch_plate_to_housing_tolerance
+export primary_housing_outer_r = primary_housing_inner_r + primary_housing_wall_thickness

@@ -1,0 +1,17 @@
+export fn housing_oil_port_cutout(outer_r, port_r, depth) {
+  fn single_cutout(@angle) {
+   oil_port_cutout_single = startSketchOn(XZ)
+    |> circle(center = [0, 0], diameter = port_r * 2)
+    |> extrude(length = depth)
+    |> rotate(roll = 0, pitch = 0, yaw = angle)
+    |> translate(x = 0, y = outer_r, z = 0)
+    return oil_port_cutout_single
+  }
+  
+  angles = [22.5deg, 112.5, 205.5, 295.5]
+  cutout_tools = map(angles, f=single_cutout)
+
+  return cutout_tools
+}
+
+//housing_oil_port_cutout(outer_r = 60mm, port_r = 5mm, depth = 10mm)

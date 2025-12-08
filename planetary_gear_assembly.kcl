@@ -1,0 +1,57 @@
+import clutch_plate_outer_ring_r,
+  primary_housing_outer_r,
+  primary_housing_inner_r,
+  primary_housing_wall_thickness,
+  clutch_plate_cutout_tolerance_gap,
+  clutch_plate_outer_drive_lug_height from "constants.kcl"
+import housing_planet_carrier_cutout from "housing_planet_carrier_cutout.kcl"
+
+primary_housing_tolerance = 1mm
+top_housing_outer_r = primary_housing_inner_r - primary_housing_tolerance
+top_housing_height = 40mm
+top_housing_wall_thickness = 3mm
+top_housing_cutaway_depth = 30mm
+top_housing_inner_r = top_housing_outer_r - top_housing_wall_thickness
+top_housing_bottom_r = top_housing_outer_r - 5mm
+top_housing_bottom_roundoff_r = top_housing_outer_r - top_housing_bottom_r
+sun_gear_cutaway_r = top_housing_outer_r * 0.3
+sun_gear_cutaway_depth = 25mm
+
+top_bracket = startSketchOn(XY)
+|> circle(center = [0, 0], diameter = top_housing_outer_r * 2)
+|> extrude(length = top_housing_height)
+
+top_housing_cutaway_offset = top_housing_height - top_housing_cutaway_depth + 1.0mm
+top_housing_cutaway = startSketchOn(XY)
+|> circle(center = [0, 0], diameter = top_housing_inner_r * 2)
+|> extrude(length = top_housing_cutaway_depth)
+|> translate(x = 0, y = 0, z = top_housing_cutaway_offset)
+
+top_housing_channel_cutout = housing_planet_carrier_cutout(outer_r = top_housing_outer_r * 1.05,
+  width = 8mm, 
+  height = top_housing_cutaway_depth, 
+  depth = 10mm
+)
+|> translate(x = 0, y = 0, z = top_housing_cutaway_offset)
+
+top_housing_bottom_roundoff = startSketchOn(XZ)
+|> startProfile(at = [0, 0])
+|> xLine(length = -top_housing_outer_r)
+|> yLine(length = -0.1mm)
+|> tangentialArc(angle = 90deg, radius = top_housing_bottom_roundoff_r)
+|> xLine(length = top_housing_bottom_r)
+|> line(endAbsolute = profileStart())
+|> revolve(axis = Y)
+|> translate(x = 0, y = -0.5mm, z = 0)
+
+sun_gear_cutaway = startSketchOn(XY)
+|> circle(center = [0, 0], diameter = sun_gear_cutaway_r * 2)
+|> extrude(length = sun_gear_cutaway_depth)
+|> translate(x = 0, y = 0, z = -20mm)
+
+assembly = top_bracket //+ top_housing_bottom_roundoff
+|> subtract(tools = [top_housing_cutaway, top_housing_channel_cutout])
+//|> union(top_housing_bottom_roundoff)
+
+//assembly = top_bracket + top_housing_bottom_roundoff
+//|> subtract(tools = [top_housing_cutaway, top_housing_channel_cutout])
