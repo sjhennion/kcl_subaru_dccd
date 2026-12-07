@@ -277,9 +277,20 @@ def main():
         ],
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1))
+    print(bundle_standalone())
     for f in sorted((OUT / "models").glob("*")):
         print(f.name, f.stat().st_size)
     print(len(parts), "parts;", len(port_parts), "port parts")
+
+
+def bundle_standalone():
+    """The 2D page as one self-contained file (viewer/standalone.html): some viewers, such as
+    the Claude iOS app, open an artifact's page but not the other files it loads."""
+    import importlib.util
+    spec_ = importlib.util.spec_from_file_location("bundle_2d", OUT / "tools" / "bundle_2d.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return mod.main()
 
 
 if __name__ == "__main__":

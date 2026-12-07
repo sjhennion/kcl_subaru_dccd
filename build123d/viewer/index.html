@@ -274,7 +274,10 @@ let tPrev=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,Math.max(0,(now-tPrev)/1000));tPrev=now;panel.frame(dt);}
 
 try{
-  const [d,s]=await Promise.all([fetch('data/model.json').then(r=>r.json()),fetch('data/sections.json').then(r=>r.json())]);
+  // The standalone build (tools/bundle_2d.py) inlines the data; otherwise fetch the files.
+  const inline=id=>{const e=document.getElementById(id);return e?JSON.parse(e.textContent):null;};
+  const get=(id,url)=>{const v=inline(id);return v?Promise.resolve(v):fetch(url).then(r=>r.json());};
+  const [d,s]=await Promise.all([get('data-model','data/model.json'),get('data-sections','data/sections.json')]);
   data=d;sec=s;model=data.models.find(m=>m.id==='dccd_2004_2005')||data.models[0];
   for(const p of model.parts)info[p.id]=p;
   buildPanel(model);showSel(null);panel.init(model);
