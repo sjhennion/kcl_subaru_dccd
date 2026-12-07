@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Frame renderer</title></head>
+<body style="margin:0">
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script>
+// Renders the turntable frames the viewer falls back to when WebGL is unavailable.
+// Driven by render_frames.js: window.renderAll(opts) returns {state: [[colourDataURL, idDataURL], ...]}.
+const W=900,H=700;
+function gltfJsonToGlb(text){
+  const doc=JSON.parse(text);const uri=doc.buffers[0].uri,raw=atob(uri.slice(uri.indexOf(',')+1));
+  const bin=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bin[i]=raw.charCodeAt(i);
+  delete doc.buffers[0].uri;doc.buffers[0].byteLength=bin.length;
+  const js=new TextEncoder().encode(JSON.stringify(doc)),jl=Math.ceil(js.length/4)*4,bl=Math.ceil(bin.length/4)*4;
+  const out=new Uint8Array(28+jl+bl),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.fill(0x20,20,20+jl);out.set(js,20);
+  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);out.set(bin,28+jl);return out.buffer;
+}
+window.renderAll=async function(o){
+  const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);
+  r.localClippingEnabled=true;r.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(r.domElement);
+  const idr=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});idr.setSize(W,H);idr.setPixelRatio(1);
+  const text=await (await fetch(o.model)).text();
+  const gltf=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(gltfJsonToGlb(text),'',res,rej));
+  const scene=new THREE.Scene();scene.background=new THREE.Color(o.bg);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
+  const key=new THREE.DirectionalLight(0xffffff,0.75);key.position.set(-2,3,4);scene.add(key);
+  const rim=new THREE.DirectionalLight(0xffffff,0.28);rim.position.set(3,-1,-3);scene.add(rim);
+  const spin=new THREE.Group(),pivot=new THREE.Group();pivot.rotation.z=-Math.PI/2;spin.add(pivot);scene.add(spin);
+  const model=gltf.scene;pivot.add(model);
+  const parts=[],groups=[];
+  model.traverse(x=>{if(x.userData.pid)parts.push(x);if(x.userData.gid)groups.push(x);});
+  const ids=o.partIds;const meshInfo=[];
+  for(const p of parts){const idx=ids.indexOf(p.userData.pid);p.traverse(m=>{if(m.isMesh&&!m.userData.done){m.userData.done=true;
+    const base=m.material.color.clone();
+    const mat=new THREE.MeshStandardMaterial({color:base,metalness:0.08,roughness:0.55,side:THREE.DoubleSide});
+    mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(!gl_FrontFacing){gl_FragColor.rgb*=0.8;}');};
+    const v=(idx+1)*6;const idMat=new THREE.MeshBasicMaterial({color:new THREE.Color(v/255,0,0),side:THREE.DoubleSide});
+    m.material=mat;meshInfo.push({m,mat,idMat,base,ev:o.evidence[p.userData.pid]});
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,28),new THREE.LineBasicMaterial({color:0x111214,transparent:true,opacity:0.35}));e.name='edges';m.add(e);}});}
+  const basePos=groups.map(g=>g.position.clone());
+  const plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
+  const cam=new THREE.PerspectiveCamera(35,W/H,0.001,50);
+  const out={};
+  for(const st of o.states){
+    groups.forEach((g,i)=>{g.position.copy(basePos[i]);g.position.z+=(o.explode[g.userData.gid]??5.5)*st.explode/1000;});
+    spin.rotation.y=0;spin.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(pivot),c=box.getCenter(new THREE.Vector3()),rad=box.getSize(new THREE.Vector3()).length()/2;
+    plane.constant=c.z;
+    const vf=THREE.MathUtils.degToRad(35),hf=2*Math.atan(Math.tan(vf/2)*W/H),d=rad*0.72/Math.sin(Math.min(vf,hf)/2);
+    cam.position.copy(c).add(new THREE.Vector3(0,0.42,1).normalize().multiplyScalar(d));cam.lookAt(c);
+    const frames=[];
+    for(let k=0;k<o.n;k++){
+      spin.position.set(0,0,0);spin.rotation.y=k*2*Math.PI/o.n;
+      // keep the model centred while it turns about the vertical axis through its centre
+      spin.position.copy(c).sub(c.clone().applyAxisAngle(new THREE.Vector3(0,1,0),spin.rotation.y));
+      for(const mi of meshInfo){mi.m.material=mi.mat;mi.mat.color.copy(st.colour==='evidence'?new THREE.Color(o.evColours[mi.ev]||'#9a9ea6').convertSRGBToLinear():mi.base);
+        const e=mi.m.getObjectByName('edges');if(e)e.visible=true;}
+      r.clippingPlanes=st.section?[plane]:[];r.render(scene,cam);
+      const col=r.domElement.toDataURL('image/webp',0.82);
+      for(const mi of meshInfo){mi.m.material=mi.idMat;const e=mi.m.getObjectByName('edges');if(e)e.visible=false;}
+      const bg=scene.background;scene.background=new THREE.Color(0,0,0);
+      idr.clippingPlanes=st.section?[plane]:[];idr.render(scene,cam);scene.background=bg;
+      frames.push([col,idr.domElement.toDataURL('image/png')]);
+    }
+    out[st.id]=frames;
+  }
+  return out;
+};
+window.ready=true;
+</script></body></html>

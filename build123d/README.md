@@ -93,6 +93,9 @@ or the gear module), a clean ring-gear count, pilot plate count, plate thickness
 `viewer/index.html` is a three.js page to inspect the current model: orbit,
 explode, a movable section plane, click a part for its size, mass and evidence,
 and colour parts by how well each is known. `python build_viewer.py` writes the
-files it loads (`viewer/models/*.glb`, `viewer/data/model.json`). Serve the
+files it loads (`viewer/models/*.glb`, `viewer/data/model.json`); then
+`node viewer/tools/render_frames.js` (Playwright + Chromium) renders the
+turntable frames the page falls back to where WebGL is unavailable, such as
+the Claude iOS app. Serve the
 folder with any static server, e.g. `python -m http.server -d viewer`.
 three.js r147 (MIT, classic script builds, which load in the iOS app) is vendored in `viewer/lib/`.

@@ -30,9 +30,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 m
 .stage{align-self:start;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--vp)}
 #vp{position:relative;height:min(68vh,720px);min-height:340px;touch-action:none}
 #vp canvas{display:block;width:100%;height:100%}
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
 #hint{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mute);pointer-events:none}
-#legend{position:absolute;right:12px;top:10px;display:none;gap:6px;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+#legend{position:absolute;right:12px;bottom:10px;display:none;gap:6px;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 #legend.on{display:flex}
 .chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .chip i{width:10px;height:10px;border-radius:2px;display:inline-block}
@@ -209,8 +210,43 @@ async function loadModel(m){
   const box=new THREE.Box3().setFromObject(pivot);box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;
   $('cut').min=-1;$('cut').max=1;
   buildPanel(m);applyAll();view('iso');
-  if(!renderer){$('load').textContent='Model loaded ('+parts.length+' parts), but this browser could not start WebGL, so the 3D view cannot be drawn. The parts list and facts still work.';return;}
+  if(!renderer){
+    if(m.frames){startStill(m);return;}
+    $('load').textContent='Model loaded ('+parts.length+' parts), but this browser could not start WebGL, so the 3D view cannot be drawn. The parts list and facts still work.';return;}
   $('load').style.display='none';
+}
+
+// Fallback when WebGL is unavailable (e.g. inside some app web views): pre-rendered turntable
+// frames, with a matching ID image per frame so a tap can still pick a part.
+const still={m:null,k:0,img:null,ids:{}};
+function stillState(){return colourMode==='evidence'?'evidence':(st.explode>0||!st.section)?'exploded':'section';}
+function stillSrc(state,k,id){return still.m.frames.dir+'/'+state+'/'+k+(id?'.id.png':'.webp');}
+function showStill(){if(!still.m)return;const st_=stillState();still.img.src=stillSrc(st_,still.k);
+  for(let j=1;j<=2;j++)for(const d of [j,-j]){const i=new Image();i.src=stillSrc(st_,(still.k+d+still.m.frames.n)%still.m.frames.n);}}
+function startStill(m){
+  still.m=m;still.k=0;still.ids={};
+  if(!still.img){still.img=new Image();still.img.id='still';still.img.alt='Pre-rendered view of the model';still.img.draggable=false;vp.prepend(still.img);
+    let x0=null,k0=0,moved=false;
+    still.img.addEventListener('pointerdown',e=>{x0=e.clientX;k0=still.k;moved=false;still.img.setPointerCapture(e.pointerId);});
+    still.img.addEventListener('pointermove',e=>{if(x0==null)return;const dk=Math.round((e.clientX-x0)/14);if(dk){moved=true;}
+      const n=still.m.frames.n,k=((k0-dk)%n+n)%n;if(k!==still.k){still.k=k;showStill();}});
+    still.img.addEventListener('pointerup',e=>{const was=x0;x0=null;if(was==null||moved)return;pickStill(e);});
+  }
+  $('load').style.display='none';
+  $('hint').textContent='Pre-rendered views: 3D isn't available here. Drag to turn, tap a part.';
+  for(const id of ['cut','edges'])$(id).disabled=true;
+  showStill();
+}
+async function pickStill(e){
+  const st_=stillState(),key=st_+'/'+still.k,img=still.img;
+  if(!still.ids[key]){const i=new Image();i.src=stillSrc(st_,still.k,true);await i.decode();
+    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const g=c.getContext('2d');g.drawImage(i,0,0);
+    still.ids[key]={g,w:c.width,h:c.height};}
+  const t=still.ids[key],r=img.getBoundingClientRect(),sc=Math.min(r.width/t.w,r.height/t.h);
+  const x=Math.floor((e.clientX-r.left-(r.width-t.w*sc)/2)/sc),y=Math.floor((e.clientY-r.top-(r.height-t.h*sc)/2)/sc);
+  if(x<0||y<0||x>=t.w||y>=t.h){showSel(null);return;}
+  const v=t.g.getImageData(x,y,1,1).data[0],idx=Math.round(v/still.m.frames.step)-1,p=still.m.parts[idx];
+  showSel(p?parts.find(o=>o.userData.pid===p.id)||null:null);
 }
 
 function applyAll(){
@@ -227,10 +263,11 @@ function applyAll(){
     const e=o.getObjectByName('edges');if(e)e.visible=st.edges;
   }
   $('legend').classList.toggle('on',colourMode==='evidence');
+  if(!renderer)showStill();
 }
 
 function view(v){
-  if(!controls)return;
+  if(!controls){if(still.m){still.k={iso:3,side:0,end:6}[v]%still.m.frames.n;showStill();}return;}
   const vf=THREE.MathUtils.degToRad(camera.fov),hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
   const d=radius*1.08/Math.sin(Math.min(vf,hf)/2),c=center.clone();
   const dir={iso:new THREE.Vector3(0.55,0.5,0.75),side:new THREE.Vector3(0,0.02,1),end:new THREE.Vector3(-1,0.02,0.02)}[v];
