@@ -17,13 +17,18 @@ COLORS = {
     "snap_ring": Color(0.2, 0.2, 0.22),
     "yoke_stopper": Color(0.7, 0.72, 0.7),
     "coil_lead": Color(0.1, 0.1, 0.1),
-    "planetary_carrier": Color(0.75, 0.55, 0.25),
+    "carrier_front": Color(0.80, 0.58, 0.26),
+    "carrier_rear": Color(0.55, 0.36, 0.18),
     "sun_gear": Color(0.85, 0.35, 0.3),
     "pinion_pin": Color(0.7, 0.72, 0.75),
     "carrier_screw": Color(0.78, 0.66, 0.35),
-    "pinion": Color(0.95, 0.75, 0.3),
-    "lsd_clutch": Color(0.3, 0.5, 0.85),
-    "pilot_clutch": Color(0.3, 0.75, 0.6),
+    "pinion_inner": Color(0.97, 0.78, 0.25),        # meshes the sun
+    "pinion_outer": Color(0.9, 0.5, 0.15),          # meshes the ring gear
+    "lsd_clutch_outer": Color(0.25, 0.45, 0.85),    # steel plates, keyed to the carrier drum
+    "lsd_clutch_inner": Color(0.55, 0.78, 0.95),    # friction plates, on the sun gear
+    "pilot_clutch_outer": Color(0.18, 0.6, 0.48),   # keyed to the case
+    "pilot_clutch_inner": Color(0.62, 0.88, 0.6),   # on the pilot hub
+    "pilot_clutch_hub": Color(0.45, 0.5, 0.55),
     "armature": Color(0.55, 0.4, 0.7),
     "coil": Color(0.8, 0.45, 0.15),
     "electromagnet_yoke": Color(0.35, 0.35, 0.38),
@@ -45,7 +50,7 @@ def groups(spec=None) -> dict[str, list]:
     return {
         "case": [P.differential_case(spec), D.top_cap(spec), D.snap_ring(spec),
                  P.ring_part(spec, "lsd_washer")],
-        "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
+        "planetary": [*P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
                       *C.pinion_pins(spec), *C.carrier_screws(spec)],
         "lsd_clutch": P.clutch_pack(spec, "lsd"),
         "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),

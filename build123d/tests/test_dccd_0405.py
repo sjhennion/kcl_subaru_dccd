@@ -21,7 +21,7 @@ def _boxes_touch(a, b):
 def _threaded(a, b):
     """Screw threads cut into their tapped hole by design; checked separately."""
     labels = {a.label, b.label}
-    return "planetary_carrier" in labels and any(l.startswith("carrier_screw") for l in labels)
+    return "carrier_rear" in labels and any(l.startswith("carrier_screw") for l in labels)
 
 
 def test_documented_counts():
@@ -129,7 +129,7 @@ def test_screws_only_engage_their_threads():
     from dccd.dccd_0405.layout import Px
     px, c = Px(SPEC), SPEC["carrier"]
     zf0, zf1 = px.z(c["front_plate"][0]), px.z(c["front_plate"][1])
-    carrier = next(p for p in ALL if p.label == "planetary_carrier")
+    carrier = next(p for p in ALL if p.label == "carrier_rear")
     for s in (p for p in ALL if p.label.startswith("carrier_screw")):
         x = carrier & s
         plate_zone = Pos(0, 0, zf0 - 5) * Box(300, 300, zf1 - zf0 + 5, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -146,7 +146,7 @@ def test_tapped_holes_have_web_material_around_them():
     from dccd.dccd_0405.layout import Px
     px, c = Px(SPEC), SPEC["carrier"]
     z0, z1 = px.z(c["front_plate"][1]), px.z(c["front_plate"][1]) + 5
-    carrier = next(p for p in ALL if p.label == "planetary_carrier")
+    carrier = next(p for p in ALL if p.label == "carrier_rear")
     for x, y, _ in screw_positions(SPEC):
         wall = Pos(x, y, 0) * annulus(z0, z1, 3.3 / 2 + 0.01, 3.3 / 2 + 1.5)   # 1.5 mm of wall
         assert (carrier & wall).volume == pytest.approx(wall.volume, rel=0.02)
@@ -184,3 +184,9 @@ def test_top_cap_tabs_sit_in_the_case_rim_slots():
     bore_r = SPEC["rings"]["differential_case"]["rings"][0][2]
     assert tab_r > bore_r                                       # tabs reach into the rim
     assert SPEC["rings"]["top_cap"]["tabs"]["count"] == SPEC["rings"]["differential_case"]["rim_slots"]
+
+
+def test_carrier_is_two_pieces_joined_by_the_screws():
+    labels = {p.label for p in ALL}
+    assert {"carrier_front", "carrier_rear"} <= labels
+    assert "planetary_carrier" not in labels

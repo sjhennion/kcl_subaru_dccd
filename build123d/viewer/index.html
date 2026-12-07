@@ -90,11 +90,13 @@ footer{padding:0 max(16px,3vw) 20px;color:var(--mute);font-size:13px}
       <div id="legend"></div>
     </div>
     <div class="rail">
-      <div class="ctl"><span>Explode</span><input id="explode" type="range" min="0" max="40" step="1" value="0" aria-label="Explode distance"><output id="explodeOut">0 mm</output></div>
+      <div class="ctl"><span>Explode</span><input id="explode" type="range" min="0" max="40" step="1" value="0" aria-label="Explode distance between assemblies"><output id="explodeOut">0 mm</output></div>
+      <div class="ctl"><span>Spread</span><input id="spread" type="range" min="0" max="6" step="0.25" value="0" aria-label="Spread the clutch plates and planetary parts"><output id="spreadOut">off</output></div>
       <label class="ctl"><input id="section" type="checkbox" checked> Section</label>
       <div class="ctl"><input id="cut" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Section plane position"><output id="cutOut">centre</output></div>
       <div class="seg" id="colour" role="group" aria-label="Colour by"><button data-c="part" aria-pressed="true">Parts</button><button data-c="evidence" aria-pressed="false">Evidence</button></div>
       <label class="ctl"><input id="edges" type="checkbox" checked> Edges</label>
+      <div class="seg" id="proj" role="group" aria-label="Projection"><button data-p="persp" aria-pressed="true">Perspective</button><button data-p="ortho" aria-pressed="false">Orthographic</button></div>
       <div class="ctl"><button class="btn" data-v="iso">Iso</button><button class="btn" data-v="side">Side</button><button class="btn" data-v="end">End</button></div>
     </div>
   </section>
@@ -136,7 +138,9 @@ try{
   vp.prepend(renderer.domElement);
 }catch(e){renderer=null;}
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(35,1,0.001,50);
+const persp=new THREE.PerspectiveCamera(35,1,0.001,50);
+const ortho=new THREE.OrthographicCamera(-1,1,1,-1,0.001,50);
+let camera=persp;
 const controls=renderer?new OrbitControls(camera,renderer.domElement):null;
 if(controls)controls.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
@@ -145,14 +149,26 @@ const rim=new THREE.DirectionalLight(0xffffff,0.28);rim.position.set(3,-1,-3);sc
 const plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
 const pivot=new THREE.Group();pivot.rotation.z=-Math.PI/2;scene.add(pivot);
 let data,model,meshes=[],parts=[],groups={},selected=null,radius=0.06,center=new THREE.Vector3(),colourMode='part';
-const st={explode:0,section:true,cut:0,edges:true};
+const st={explode:0,spread:0,section:true,cut:0,edges:true};
 
 function bgColour(){const c=getComputedStyle(vp.parentElement).backgroundColor;scene.background=new THREE.Color(c);}
 bgColour();
 new MutationObserver(bgColour).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bgColour);
 
-function size(){if(!renderer)return;const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function fitOrtho(){
+  const a=vp.clientWidth/Math.max(vp.clientHeight,1),h=radius*1.12;
+  ortho.left=-h*a;ortho.right=h*a;ortho.top=h;ortho.bottom=-h;ortho.updateProjectionMatrix();
+}
+function size(){if(!renderer)return;const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);persp.aspect=w/h;persp.updateProjectionMatrix();fitOrtho();}
+function setProjection(p){
+  if(!controls)return;
+  const next=p==='ortho'?ortho:persp;if(next===camera)return;
+  next.position.copy(camera.position);next.up.copy(camera.up);
+  camera=next;controls.object=camera;fitOrtho();ortho.zoom=1;ortho.updateProjectionMatrix();
+  controls.update();
+  document.querySelectorAll('#proj button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));
+}
 const ro=new ResizeObserver(size);ro.observe(vp);
 
 function material(src){
@@ -197,7 +213,7 @@ async function loadModel(m){
   model=gltf.scene;pivot.add(model);
   const info=Object.fromEntries(m.parts.map(p=>[p.id,p]));
   model.traverse(o=>{
-    if(o.userData.pid){o.userData.info=info[o.userData.pid]||{id:o.userData.pid};o.userData.meshes=[];parts.push(o);}
+    if(o.userData.pid){o.userData.info=info[o.userData.pid]||{id:o.userData.pid};o.userData.meshes=[];o.userData.base=o.position.clone();parts.push(o);}
     if(o.userData.gid){const g=m.groups.find(x=>x.id===o.userData.gid);if(g)groups[g.id]={node:o,base:o.position.clone(),f:g.explode,g};}
   });
   for(const p of parts)p.traverse(o=>{
@@ -219,7 +235,7 @@ async function loadModel(m){
 // Fallback when WebGL is unavailable (e.g. inside some app web views): pre-rendered turntable
 // frames, with a matching ID image per frame so a tap can still pick a part.
 const still={m:null,k:0,img:null,ids:{}};
-function stillState(){return colourMode==='evidence'?'evidence':(st.explode>0||!st.section)?'exploded':'section';}
+function stillState(){return colourMode==='evidence'?'evidence':(st.explode>0||st.spread>0||!st.section)?'exploded':'section';}
 function stillSrc(state,k,id){return still.m.frames.dir+'/'+state+'/'+k+(id?'.id.png':'.webp');}
 function showStill(){if(!still.m)return;const st_=stillState();still.img.src=stillSrc(st_,still.k);
   for(let j=1;j<=2;j++)for(const d of [j,-j]){const i=new Image();i.src=stillSrc(st_,(still.k+d+still.m.frames.n)%still.m.frames.n);}}
@@ -235,6 +251,7 @@ function startStill(m){
   $('load').style.display='none';
   $('hint').textContent='Pre-rendered views: 3D is not available here. Drag to turn, tap a part.';
   for(const id of ['cut','edges'])$(id).disabled=true;
+  document.querySelectorAll('#proj button').forEach(b=>b.disabled=true);
   showStill();
 }
 async function pickStill(e){
@@ -251,6 +268,10 @@ async function pickStill(e){
 
 function applyAll(){
   for(const k in groups){const g=groups[k];g.node.position.copy(g.base);g.node.position.z+=g.f*st.explode/1000;}
+  // Spread: plates fan out within each clutch pack; the planetary comes apart (see build_viewer.spread_vector).
+  for(const p of parts){const v=p.userData.info.spread;if(!v||!p.userData.base)continue;
+    p.position.set(p.userData.base.x+v[0]*st.spread/1000,p.userData.base.y+v[1]*st.spread/1000,p.userData.base.z+v[2]*st.spread/1000);}
+  $('spreadOut').textContent=st.spread?st.spread+' mm':'off';
   plane.constant=center.z+st.cut*radius;
   if(renderer)renderer.clippingPlanes=st.section?[plane]:[];
   $('explodeOut').textContent=st.explode+' mm';
@@ -268,9 +289,12 @@ function applyAll(){
 
 function view(v){
   if(!controls){if(still.m){still.k={iso:3,side:0,end:6}[v]%still.m.frames.n;showStill();}return;}
-  const vf=THREE.MathUtils.degToRad(camera.fov),hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
-  const d=radius*1.08/Math.sin(Math.min(vf,hf)/2),c=center.clone();
-  const dir={iso:new THREE.Vector3(0.55,0.5,0.75),side:new THREE.Vector3(0,0.02,1),end:new THREE.Vector3(-1,0.02,0.02)}[v];
+  const ortho_=camera===ortho;
+  const vf=THREE.MathUtils.degToRad(persp.fov),hf=2*Math.atan(Math.tan(vf/2)*persp.aspect);
+  const d=ortho_?radius*4:radius*1.08/Math.sin(Math.min(vf,hf)/2),c=center.clone();
+  // In orthographic, Iso is a true isometric view: equal angles to all three axes.
+  const dir={iso:ortho_?new THREE.Vector3(1,1,1):new THREE.Vector3(0.55,0.5,0.75),side:new THREE.Vector3(0,0.02,1),end:new THREE.Vector3(-1,0.02,0.02)}[v];
+  if(ortho_){fitOrtho();ortho.zoom=1;ortho.updateProjectionMatrix();}
   camera.position.copy(c).add(dir.normalize().multiplyScalar(d));camera.up.set(0,1,0);controls.target.copy(c);controls.update();
 }
 
@@ -305,6 +329,8 @@ $('tree').addEventListener('change',e=>{const grp=e.target.closest('.grp');const
 $('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.visible=o===selected;for(const k in groups)groups[k].node.visible=true;document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
 $('showall').onclick=()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
 $('explode').oninput=e=>{st.explode=+e.target.value;applyAll();};
+$('spread').oninput=e=>{st.spread=+e.target.value;applyAll();};
+$('proj').onclick=e=>{const b=e.target.closest('button');if(b)setProjection(b.dataset.p);};
 $('cut').oninput=e=>{st.cut=+e.target.value;applyAll();};
 $('section').onchange=e=>{st.section=e.target.checked;applyAll();};
 $('edges').onchange=e=>{st.edges=e.target.checked;applyAll();};

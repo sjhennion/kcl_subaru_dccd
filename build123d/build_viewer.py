@@ -33,7 +33,8 @@ EVIDENCE_0405 = [
     ("yoke_stopper", "photo", "Anti-rotation loop between the extension case guides (service manual 6MT-47); sizes estimated"),
     ("coil_lead", "photo", "Coil lead and connector from photos; routing and sizes estimated"),
     ("lsd_washer", "estimate", "Seen in the blingstrom teardown; size estimated"),
-    ("planetary_carrier", "photo", "Drum, screws, pins, ramps and output spline from teardown photos; sizes from the section"),
+    ("carrier_front", "photo", "Front plate with the castellated drum, countersunk for the screws (teardown photos); sizes from the section"),
+    ("carrier_rear", "photo", "Rear plate, webs, ball ramps and output spline (teardown photos); webs inferred; sizes from the section"),
     ("pinion_pin_", "photo", "Pressed flush through both plates; ring groove and stake mark from photos"),
     ("carrier_screw_", "estimate", "3 countersunk cross-recess screws (photo); M4 x 10 ISO 7046 is a guess"),
     ("sun_gear", "photo", "23 teeth counted in a teardown photo; involute, module from the scale estimate"),
@@ -163,6 +164,29 @@ def glb_to_gltf_json(glb: Path) -> Path:
     return out
 
 
+def spread_vector(label, part):
+    """Per-part "spread" direction in model coordinates (mm per mm of the viewer's Spread slider).
+
+    Clutch plates fan out along the axis within their pack; the planetary comes apart:
+    front plate and screws forward, rear housing back, pinions outward, pins out the front.
+    """
+    import re
+    from math import hypot
+    m = re.match(r"(lsd|pilot)_clutch_(?:inner|outer)_(\d+)$", label)
+    if m:
+        k, mid = int(m.group(2)), (12 + 1) / 2 if m.group(1) == "lsd" else (7 + 1) / 2
+        return [0, 0, round(k - mid, 3)]
+    c = part.bounding_box().center()
+    rlen = hypot(c.X, c.Y) or 1.0
+    radial = [round(3 * c.X / rlen, 4), round(3 * c.Y / rlen, 4)]
+    if label.startswith(("pinion_inner", "pinion_outer")):
+        return radial + [0]
+    if label.startswith("pinion_pin_"):
+        return radial + [-7]
+    return {"carrier_front": [0, 0, -4], "carrier_rear": [0, 0, 4], "sun_gear": [0, 0, -1.5]}.get(
+        label, [0, 0, -8] if label.startswith("carrier_screw") else None)
+
+
 def dims(p):
     bb = p.bounding_box()
     return {"diameter_mm": round(max(bb.size.X, bb.size.Y), 1), "length_mm": round(bb.size.Z, 1)}
@@ -200,9 +224,12 @@ def main():
                        "explode": EXPLODE.get(g.label, 5.5)})
         for p in g.children:
             level, note = evidence(p.label)
-            parts.append({"id": p.label, "group": g.label, "volume_mm3": round(p.volume, 1),
-                          "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note,
-                          **dims(p)})
+            rec = {"id": p.label, "group": g.label, "volume_mm3": round(p.volume, 1),
+                   "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note, **dims(p)}
+            sv = spread_vector(p.label, p)
+            if sv:
+                rec["spread"] = sv
+            parts.append(rec)
     export(asm, "dccd_2004_2005")
 
     port = dccd_assembly(spec=load_port())

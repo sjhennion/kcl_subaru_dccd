@@ -141,9 +141,10 @@ def _pin_positions(spec):
     return out
 
 
-def carrier(spec) -> Solid:
-    from dccd.dccd_0405.carrier import carrier as detailed
-    return detailed(spec)
+def carrier(spec) -> tuple[Solid, Solid]:
+    """(carrier_front, carrier_rear): see dccd.dccd_0405.carrier.carrier_parts."""
+    from dccd.dccd_0405.carrier import carrier_parts
+    return carrier_parts(spec)
 
 
 def pinions(spec) -> list[Solid]:

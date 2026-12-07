@@ -108,16 +108,22 @@ def webs(spec, z0, z1):
     return out
 
 
-def carrier(spec) -> Solid:
+def carrier_parts(spec) -> tuple[Solid, Solid]:
+    """The carrier's two pieces.
+
+    carrier_front: front plate with the castellated drum and the countersunk screw holes.
+    carrier_rear: rear plate, the three webs, hub, cam boss (ball ramps), output spline and
+    the tapped holes the screws thread into. The screws join the two.
+    """
     px, c = Px(spec), spec["carrier"]
-    pl = planetary(spec)
     zf0, zf1 = px.z(c["front_plate"][0]), px.z(c["front_plate"][1])
     zr0, zr1 = px.z(c["rear_plate"][0]), px.z(c["rear_plate"][1])
-    body = annulus(*px.ring(*c["front_plate"])) + annulus(*px.ring(*c["rear_plate"]))
-    body += webs(spec, zf1 - 0.01, zr0 + 0.01)
-    body += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"]))
+    front = annulus(*px.ring(*c["front_plate"]))
+    rear = annulus(*px.ring(*c["rear_plate"]))
+    rear += webs(spec, zf1, zr0 + 0.01)                      # webs butt against the front plate
+    rear += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"]))
 
-    # Castellated drum with round-bottomed slots.
+    # Castellated drum with round-bottomed slots, on the front plate.
     d = c["drum"]
     zd0, zd1 = px.z(d["x_px"][0]), px.z(d["x_px"][1])
     rd0, rd1 = px.r(d["r_px"][0]), px.r(d["r_px"][1])
@@ -127,20 +133,22 @@ def carrier(spec) -> Solid:
     slot += Pos(0, (rd0 + rd1) / 2, zb - w / 2) * Rot(90, 0, 0) * Cylinder(w / 2, rd1 - rd0 + 2)
     for i in range(d["slots"]):
         drum -= Rot(0, 0, i * 360 / d["slots"] + 360 / d["slots"] / 2) * slot
-    body += drum
+    front += drum
 
     # Output spline on the hub end.
     o = c["output_spline"]
     r_hub = px.r(c["hub"][3])
     mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)           # tips at the hub radius
     zo0, zo1 = px.z(o["x_px"][0]), px.z(o["x_px"][1])
-    body -= annulus(zo0, zo1 + 1, mo * (o["teeth"] / 2 - SPLINE.dedendum) - 0.01, r_hub + 1)
-    body += external(o["teeth"], mo, zo0, zo1, SPLINE) - annulus(zo0 - 1, zo1 + 1, 0, px.r(c["hub"][2]))
+    rear -= annulus(zo0, zo1 + 1, mo * (o["teeth"] / 2 - SPLINE.dedendum) - 0.01, r_hub + 1)
+    rear += external(o["teeth"], mo, zo0, zo1, SPLINE) - annulus(zo0 - 1, zo1 + 1, 0, px.r(c["hub"][2]))
 
     # Pin holes through both plates (pins are separate parts).
     rpin = px.r(c["pins"]["d_px"]) / 2
     for x, y, _, _ in pin_centres(spec):
-        body -= Pos(x, y, zf0 - 1) * Cylinder(rpin, zr1 - zf0 + 2, align=A)
+        hole = Pos(x, y, zf0 - 1) * Cylinder(rpin, zr1 - zf0 + 2, align=A)
+        front -= hole
+        rear -= hole
 
     # Countersunk clearance holes in the front plate, tapped holes in the webs.
     sc = c["screws"]
@@ -152,10 +160,9 @@ def carrier(spec) -> Solid:
     clear_d = float(ref.clearance_drill_sizes["Normal"])
     tap_d = float(ref.tap_drill_sizes["Soft"])
     for x, y, _ in screw_positions(spec):
-        sink = Pos(x, y, zf0 - 0.01) * Cone(dk / 2, 0.01, dk / 2, align=A)      # 90 degree countersink
-        body -= sink
-        body -= Pos(x, y, zf0 - 1) * Cylinder(clear_d / 2, zf1 - zf0 + 1, align=A)
-        body -= Pos(x, y, zf1 - 0.01) * Cylinder(tap_d / 2, sc["length_mm"] - (zf1 - zf0) + 2, align=A)
+        front -= Pos(x, y, zf0 - 0.01) * Cone(dk / 2, 0.01, dk / 2, align=A)      # 90 degree countersink
+        front -= Pos(x, y, zf0 - 1) * Cylinder(clear_d / 2, zf1 - zf0 + 2, align=A)
+        rear -= Pos(x, y, zf1 - 0.01) * Cylinder(tap_d / 2, sc["length_mm"] - (zf1 - zf0) + 2, align=A)
 
     # Cam 2: V ball ramps in the rear face of the cam boss.
     b = c["ball_cam"]
@@ -165,8 +172,8 @@ def carrier(spec) -> Solid:
     for i in range(b["balls"]):
         a = radians(i * 360 / b["balls"] + 60)
         cx, cy = px.r(r_ball_px) * cos(a), px.r(r_ball_px) * sin(a)
-        body -= v_ramp((cx, cy, z_face), rb, b["ramp_depth_mm"], b["ramp_angle_deg"], -1)
-    return _one(body, "planetary_carrier")
+        rear -= v_ramp((cx, cy, z_face), rb, b["ramp_depth_mm"], b["ramp_angle_deg"], -1)
+    return _one(front, "carrier_front"), _one(rear, "carrier_rear")
 
 
 def ball_positions(spec):
