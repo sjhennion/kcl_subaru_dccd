@@ -160,6 +160,7 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px}
         <option value="1">real time</option><option value="0.1">1/10</option><option value="0.03">1/30</option><option value="0.01" selected>1/100</option><option value="0.003">1/300</option></select></label>
       <label class="ctl">Scenario <select id="simPreset" aria-label="Scenario"></select></label>
       <button class="btn" id="simCsv">Download CSV</button>
+      <span class="sub" id="simCsvNote" role="status" hidden></span>
     </div>
     <div class="card" id="simPorts" aria-label="Inputs"></div>
     <div class="card">
@@ -539,9 +540,23 @@ function drawSim(force){
   }
   const pts=windowed();for(const ch of charts)drawChart(ch,pts);
 }
-function downloadCsv(){
-  if(!hist.length)return;const keys=Object.keys(hist[0]);
+// Inside the Claude artifact viewer, files go through its downloads capability (the viewer
+// confirms the save); opened anywhere else, a plain download link works.
+let saver=null;
+if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(n=>{saver=n;}).catch(()=>{});
+function csvNote(t){const n=$('simCsvNote');n.textContent=t;n.hidden=!t;}
+async function downloadCsv(){
+  if(!hist.length){csvNote('Run the simulation first: there is nothing recorded yet.');return;}
+  const keys=Object.keys(hist[0]);
   const csv=keys.join(',')+'\n'+hist.map(r=>keys.map(k=>+r[k].toPrecision(7)).join(',')).join('\n');
+  csvNote('');
+  if(saver){
+    try{await saver.save({filename:'dccd_sim.csv',data:csv});}
+    catch(e){const c=e&&e.code;
+      csvNote(c==='declined'?'':c==='rate_limited'?'A save is already waiting for an answer; try again in a moment.':c==='host_unavailable'?'This app cannot save files; open the viewer in a browser to download the CSV.':'Saving is not available here.');}
+    return;
+  }
+  if(window.claude){csvNote('Saving is not available in this view.');return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='dccd_sim.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 $('simRun').onclick=()=>{simRunning=!simRunning;$('simRun').textContent=simRunning?'Pause':'Run';};
