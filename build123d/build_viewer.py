@@ -6,7 +6,9 @@ The viewer (viewer/index.html) explodes and sections the model in the browser,
 so only the assembled models are exported. Part metadata (group, volume, mass,
 evidence level, source) is written to data/model.json from the specs.
 """
+import base64
 import json
+import struct
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -63,6 +65,24 @@ def commit():
         return ""
 
 
+def glb_to_gltf_json(glb: Path) -> Path:
+    """Rewrite a .glb as glTF JSON with the binary buffer embedded as a data URI.
+
+    Hosts that serve only common web types (no .glb) can serve this as .json;
+    three.js GLTFLoader reads it directly.
+    """
+    data = glb.read_bytes()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20 + jlen])
+    off = 20 + jlen
+    blen = struct.unpack_from("<I", data, off)[0]
+    binary = data[off + 8: off + 8 + blen]
+    doc["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(binary).decode()
+    out = glb.with_suffix(".gltf.json")
+    out.write_text(json.dumps(doc, separators=(",", ":")))
+    return out
+
+
 def dims(p):
     bb = p.bounding_box()
     return {"diameter_mm": round(max(bb.size.X, bb.size.Y), 1), "length_mm": round(bb.size.Z, 1)}
@@ -81,6 +101,7 @@ def export(asm, name):
         else:
             tags[g.label] = {"gid": g.label, "pid": g.label}
     add_extras(path, tags)
+    glb_to_gltf_json(path)
     return path
 
 
@@ -118,7 +139,7 @@ def main():
         "built": date.today().isoformat(),
         "commit": commit(),
         "models": [
-            {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.glb",
+            {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.gltf.json",
              "groups": groups, "parts": parts,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
@@ -132,7 +153,7 @@ def main():
                       "Pilot clutch plate count",
                       "Clean ring gear tooth count",
                       "Plate thicknesses"]},
-            {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.glb",
+            {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",
              "groups": [{"id": "housing", "name": "Housing", "explode": -2},
                         {"id": "clutch_pack", "name": "Clutch pack", "explode": 1}],
              "parts": port_parts,
@@ -142,7 +163,7 @@ def main():
         ],
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1))
-    for f in sorted((OUT / "models").glob("*.glb")):
+    for f in sorted((OUT / "models").glob("*")):
         print(f.name, f.stat().st_size)
     print(len(parts), "parts;", len(port_parts), "port parts")
 
