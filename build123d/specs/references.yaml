@@ -1,0 +1,97 @@
+# Documented facts about the DCCD and its surroundings, with page references.
+# The source documents themselves are NOT stored in this repo (copyright);
+# only the facts and where they came from.
+#
+# `applies_to` matters: Subaru changed the DCCD in 2006MY and again by 2008MY.
+
+sources:
+  sm_6mt:
+    title: "Manual Transmission and Differential 6-Speed (6MT)"
+    kind: Subaru service manual section (model year not stated in the section)
+  trb_203:
+    title: "Technician Reference Booklet, 6 Speed Manual Transmission, Module 203 (MSA5P0473C)"
+    kind: Subaru of America technical training, June 2008
+    note: "p80: DCCD pages are 'for general information only'; the DCCD is not serviceable."
+  new_dccd:
+    title: "New DCCD for IMPREZA WRX STi"
+    kind: Subaru technical description (describes the hybrid mechanical + electromagnetic DCCD)
+
+facts:
+  # --- Planetary set --------------------------------------------------------
+  - id: planetary_layout
+    value: {internal_gear: 1, pinion_gears: 6, sun_gear: 1}
+    applies_to: all (stated without year)
+    refs: [sm_6mt p6MT-2, new_dccd p5]
+  - id: torque_split_free
+    value: {front: 35, rear: 65}
+    applies_to: 2004-2005 (electromagnetic-only DCCD)
+    refs: [trb_203 p73, trb_203 p84, trb_203 p85]
+  - id: torque_split_free
+    value: {front: 41, rear: 59}
+    applies_to: hybrid DCCD (mechanical torque cam + electromagnetic); 2008MY per chart
+    refs: [new_dccd p2, new_dccd p5, trb_203 p99]
+  - id: torque_split_locked
+    value: {front: 50, rear: 50}
+    refs: [trb_203 p73, trb_203 p99]
+  - id: power_path
+    applies_to: 2004-2005
+    value: "sun -> front drive pinion shaft; planetary carrier -> transfer drive gear (rear); LSD clutch between sun and carrier"
+    refs: [trb_203 p83, trb_203 p85]
+    conflict: >
+      trb_203 p83 says power enters through the differential case to the planets.
+      With a single-pinion planetary, case/ring input cannot split torque between
+      sun and carrier; that would need a double-pinion set (sun:ring = 35:65 ... 0.35)
+      or a different input member. Unresolved; the TRB marks these pages as general info.
+  - id: power_path
+    applies_to: hybrid DCCD
+    value: "carrier is the input (from the transmission driven shaft); sun -> planetary shaft -> front; internal gear (on the differential case) -> rear via transfer drive gear"
+    refs: [new_dccd p4, new_dccd p5, new_dccd p8]
+    derived: >
+      Single-pinion planetary with carrier input gives front share = Zs/(Zs+Zr),
+      so Zs:Zr ~= 41:59. With 6 equally spaced pinions, (Zs+Zr) must be divisible
+      by 6. Candidate sets (Zs, Zp, Zr) include (37,8,53), (42,9,60), (47,10,67),
+      (52,11,74), (57,12,81). One tooth count from a photo picks the set.
+
+  # --- LSD mechanism --------------------------------------------------------
+  - id: ball_cam_ball_count
+    value: 3
+    applies_to: 2004-2005
+    refs: [trb_203 p82, trb_203 p85]
+  - id: ball_cam_ball_count
+    value: 6
+    applies_to: hybrid DCCD
+    refs: [new_dccd p9]
+  - id: hybrid_lsd_parts
+    value: [torque cam, main clutch, main clutch hub, intermediate clutch, intermediate pressure plate, pilot clutch, pilot clutch hub, armature, coil, balls]
+    refs: [new_dccd p7, new_dccd p9]
+  - id: case_features
+    value: "electromagnetic coil press-fitted to the differential case; lower internal splines carry the pilot clutch plates; upper internal teeth drive the planet gears; needle bearing supports the pilot clutch hub"
+    applies_to: 2004-2005 (photos)
+    refs: [trb_203 p81, trb_203 p82]
+  - id: coil
+    value: {resistance_ohm: [1.0, 2.0], max_current_a: 4, pwm_hz: [300, 2000]}
+    refs: [trb_203 p81, trb_203 p94]
+
+  # --- Hard dimensions around the DCCD (from shim tables) -------------------
+  - id: transfer_drive_gear_thrust_washer
+    value: {id_mm: 36.3, od_mm: 52.0, thickness_mm: [0.65, 0.80, 0.95, 1.10, 1.25, 1.40]}
+    clearance_mm: [0.45, 0.65]
+    note: sits between the transfer drive gear and the center differential
+    refs: [sm_6mt p6MT-52, sm_6mt p6MT-47]
+  - id: transfer_driven_gear_thrust_washer
+    value: {id_mm: 50.0, od_mm: 61.0, thickness_mm: [0.50, 1.40], step_mm: 0.10}
+    clearance_mm: [-0.04, 0.11]
+    refs: [sm_6mt p6MT-51]
+  - id: transfer_drive_gear_snap_ring
+    value: {thickness_mm: [1.76, 1.88, 2.00]}
+    clearance_mm: [0, 0.15]
+    refs: [sm_6mt p6MT-57]
+  - id: extension_case_parts
+    value: "center differential (6), shim (7), needle bearings (8)(9), transfer drive gear (10), flanged ball bearing (11), snap ring (12)"
+    refs: [sm_6mt p6MT-7]
+
+  # --- Context --------------------------------------------------------------
+  - id: gear_ratios
+    value: {1st: 3.636, 2nd: 2.375, 3rd: 1.761, 4th: 1.346, 5th: 0.971, 6th: 0.756, reverse: 3.545, front_final: 3.900, transfer: 1.000, rear_final: 3.900}
+    refs: [sm_6mt p6MT-2]
+    note: trb_203 p9 says to check the service manual for each model year's ratios.
