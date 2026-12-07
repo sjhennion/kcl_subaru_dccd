@@ -252,6 +252,8 @@ def _pilot_plate(spec, z, t, outer: bool):
         p -= pilot_inner_slots(spec, z, t)
         r_face = px.r(r1)
     p = p.solids()[0] if hasattr(p, "solids") and len(p.solids()) == 1 else p
+    if not pc.get("plate_waffle"):        # a light build (the phone viewer) leaves the facing out
+        return p
     return p.cut(*[Pos(0, 0, z) * b for b in waffle_bars(spec, r_face)])
 
 

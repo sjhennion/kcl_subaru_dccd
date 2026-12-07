@@ -14,7 +14,7 @@
     <h1>DCCD model viewer</h1>
     <div class="sub" id="build">Subaru WRX STi center differential, built from the build123d specs</div>
   </div>
-  <div class="row" style="margin:0;align-items:center"><div class="seg" id="models" role="group" aria-label="Model"></div><a class="btn" href="index.html">2D view</a></div>
+  <div class="row" style="margin:0;align-items:center"><div class="seg" id="models" role="group" aria-label="Model"></div><a class="btn" href="index.html" id="to2d">2D view</a></div>
 </header>
 <main>
   <section class="stage">
@@ -191,7 +191,9 @@ async function loadModel(m){
   $('load').style.display='grid';$('load').textContent='Loading model…';
   if(model){pivot.remove(model);model.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});}
   meshes=[];parts=[];groups={};selected=null;showSel(null);
-  const buf=await fetchBytes(m.file);
+  // The single-file build inlines the model (a <script type="application/json" id="gltf-<model id>">).
+  const el=document.getElementById('gltf-'+m.id);
+  const buf=el?new TextEncoder().encode(el.textContent).buffer:await fetchBytes(m.file);
   $('load').textContent='Preparing model…';
   const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(gltfJsonToGlb(buf),'',res,rej));
   model=gltf.scene;pivot.add(model);
@@ -390,7 +392,8 @@ function loop(now){requestAnimationFrame(loop);now=now||performance.now();const 
   if(!renderer)return;controls.update();renderer.render(scene,camera);}
 
 try{
-  data=await (await fetch('data/model.json')).json();
+  const inl=document.getElementById('data-model');
+  data=inl?JSON.parse(inl.textContent):await (await fetch('data/model.json')).json();
   const pick=id=>{const m=data.models.find(x=>x.id===id)||data.models[0];
     $('models').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m.id));
     loadModel(m).catch(err=>{$('load').textContent='Could not load the model: '+err.message;});};

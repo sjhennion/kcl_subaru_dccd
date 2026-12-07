@@ -173,6 +173,9 @@ from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
+# The hosted viewer (claude.ai artifacts): the main one, and the single-file 3D one for phones.
+MAIN_URL = "https://claude.ai/artifact/EHRz8v4CE9BBu2gEBaSaFz"
+PHONE_3D_URL = "https://claude.ai/artifact/1EyvyTwuFrGMHS9y3k27Bh"
 SIM_FILES = ["engine.js", "dccd_sim.js"]          # served next to the page
 
 
@@ -181,10 +184,10 @@ def dims(p):
     return {"diameter_mm": round(max(bb.size.X, bb.size.Y), 1), "length_mm": round(bb.size.Z, 1)}
 
 
-def export(asm, name):
+def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     """Export and tag every part node (extras.pid) and group node (extras.gid)."""
     path = OUT / "models" / f"{name}.glb"
-    export_gltf(asm, path, binary=True, linear_deflection=0.02, angular_deflection=0.2)
+    export_gltf(asm, path, binary=True, linear_deflection=linear_deflection, angular_deflection=angular_deflection)
     merge_primitives(path)
     tags = {}
     for g in asm.children:
@@ -227,6 +230,12 @@ def main():
             rec["body"] = body_of(p.label, spec)                   # the simulation body it turns with
             parts.append(rec)
     export(asm, "dccd_2004_2005")
+    # A light copy for the single-file phone viewer: flat pilot plates (the waffle facing is half
+    # the model's triangles) and a coarser mesh.
+    import copy
+    light = copy.deepcopy(spec)
+    light["clutches"]["pilot"].pop("plate_waffle", None)
+    export(dccd_0405(light), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
     solids = [p for g in asm.children for p in g.children]
     # 2D sections for the default (no WebGL) page.
     (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
@@ -290,7 +299,7 @@ def bundle_standalone():
     spec_ = importlib.util.spec_from_file_location("bundle_2d", OUT / "tools" / "bundle_2d.py")
     mod = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(mod)
-    return mod.main()
+    return [mod.main(link_3d_phone=PHONE_3D_URL), mod.main_3d(link_2d=MAIN_URL)]
 
 
 if __name__ == "__main__":
