@@ -1,0 +1,61 @@
+"""Assemble the 2004-2005 DCCD layout model."""
+from build123d import Color, Compound, Location
+
+from dccd.dccd_0405 import parts as P
+from dccd.dccd_0405.layout import load
+
+# Exploded view: axial offset per group, in multiples of `explode` (mm).
+EXPLODE = {"case": -5.0, "lsd_clutch": -1.5, "planetary": 0.0,
+           "ball_cam": 1.5, "pilot_clutch": 2.5, "electromagnet": 4.0}
+
+STEEL = Color(0.62, 0.64, 0.67)
+COLORS = {
+    "differential_case": Color(0.45, 0.47, 0.5),
+    "planetary_carrier": Color(0.75, 0.55, 0.25),
+    "sun_gear": Color(0.85, 0.35, 0.3),
+    "pinion": Color(0.95, 0.75, 0.3),
+    "lsd_clutch": Color(0.3, 0.5, 0.85),
+    "pilot_clutch": Color(0.3, 0.75, 0.6),
+    "armature": Color(0.55, 0.4, 0.7),
+    "coil": Color(0.8, 0.45, 0.15),
+    "electromagnet_yoke": Color(0.35, 0.35, 0.38),
+    "front_drive_pinion_shaft": Color(0.5, 0.5, 0.5),
+}
+
+
+def _color(shape):
+    for k, c in COLORS.items():
+        if shape.label.startswith(k):
+            shape.color = c
+            return shape
+    shape.color = STEEL
+    return shape
+
+
+def groups(spec=None) -> dict[str, list]:
+    spec = spec or load()
+    return {
+        "case": [P.differential_case(spec)],
+        "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec)],
+        "lsd_clutch": P.clutch_pack(spec, "lsd"),
+        "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),
+                     P.ring_part(spec, "thrust_needle_bearing")],
+        "pilot_clutch": [P.ring_part(spec, "armature"), *P.clutch_pack(spec, "pilot")],
+        "electromagnet": [P.ring_part(spec, "electromagnet_yoke"), P.ring_part(spec, "coil"),
+                          P.ring_part(spec, "ball_bearing")],
+    }
+
+
+def dccd_0405(spec=None, explode: float = 0.0, with_shaft: bool = True) -> Compound:
+    spec = spec or load()
+    children = []
+    for name, members in groups(spec).items():
+        for m in members:
+            _color(m)
+            if explode:
+                m.move(Location((0, 0, explode * EXPLODE[name])))
+        children.append(Compound(children=members, label=name))
+    if with_shaft:
+        shaft = _color(P.ring_part(spec, "front_drive_pinion_shaft"))
+        children.append(Compound(children=[shaft], label="context"))
+    return Compound(children=children, label="dccd_2004_2005")

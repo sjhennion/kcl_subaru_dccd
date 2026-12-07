@@ -41,7 +41,11 @@ facts:
       trb_203 p83 says power enters through the differential case to the planets.
       With a single-pinion planetary, case/ring input cannot split torque between
       sun and carrier; that would need a double-pinion set (sun:ring = 35:65 ... 0.35)
-      or a different input member. Unresolved; the TRB marks these pages as general info.
+      or a different input member.
+    resolution: >
+      Double-pinion. trb_203 p82 photo 216 shows the six carrier pins in three
+      pairs (alternating ~69/50 degree gaps, alternating radii). See
+      specs/dccd_2004_2005.yaml -> planetary.
   - id: power_path
     applies_to: hybrid DCCD
     value: "carrier is the input (from the transmission driven shaft); sun -> planetary shaft -> front; internal gear (on the differential case) -> rear via transfer drive gear"

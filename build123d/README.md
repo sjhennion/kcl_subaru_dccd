@@ -58,3 +58,28 @@ interfaces, source), which Godot 4 imports as node metadata.
 
 All dimensions are still the estimates from the KCL. Replacing them with measured or
 FSM values is a matter of editing `specs/dccd.yaml` and updating each `source`.
+
+## 2004-2005 DCCD layout model
+
+![Layout model next to the factory section](images/dccd_0405_vs_factory.png)
+
+`specs/dccd_2004_2005.yaml` + `dccd/dccd_0405/` model the whole 2004-05 unit
+(electromagnetic-only DCCD) at layout fidelity: every part is in the right place
+and proportion, sized from the cross-section in the 2008 technician reference
+booklet (p85, fig 224). Run `python build_0405.py` for STEP/GLB files (assembled,
+exploded, cutaway) in `out/dccd_2004_2005/`.
+
+- **One scale factor.** Dimensions are stored in drawing pixels; `scale.mm_per_px`
+  turns them into millimetres. It is currently an estimate (case OD = 115 mm, from
+  the original KCL). One real measurement rescales everything.
+- **Double-pinion planetary**, derived rather than assumed: the carrier photo
+  (TRB p82) shows the six pins in three pairs, and only a double-pinion set can
+  split ring-gear input between the sun and the carrier. The documented 35:65
+  split then fixes the sun size; the pinion pairs are placed so they mesh.
+- **Gears are pitch-diameter cylinders** until tooth counts are known.
+- **Clutch plate counts are estimates** read from the drawing.
+- `tests/test_dccd_0405.py` checks the documented counts and split, that each
+  pinion pair meshes, and that none of the 35 parts overlap.
+
+Open items, in order of value: one real dimension (case OD or a bearing number),
+tooth counts for the sun or ring gear, and LSD/pilot plate counts.

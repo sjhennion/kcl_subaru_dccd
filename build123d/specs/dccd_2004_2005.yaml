@@ -1,0 +1,133 @@
+# 2004-2005 WRX STi DCCD (electromagnetic-only), layout model.
+#
+# Geometry is measured in PIXELS from the cross-section in trb_203 p85 (fig 224,
+# 1349x1044 embedded image), top half, axis at y=473px. `x` = axial position,
+# `r` = radius (473 - y). One scale factor turns pixels into millimetres, so a
+# single real measurement (e.g. case OD) rescales the whole unit.
+#
+# status values: documented | derived | measured_drawing | adjusted | estimate
+# "adjusted" = drawing reading nudged so parts don't overlap; the drawing is
+# schematic and ~5px reading error is normal.
+
+applies_to: 2004-2005 WRX STi (US), DCCD electromagnetic only
+references: specs/references.yaml
+
+scale:
+  mm_per_px: 0.193
+  status: estimate
+  note: >
+    Chosen so the case OD (596px) = 115 mm, the user's original KCL housing
+    estimate. Alternative reading: if the carrier output stub (r~70px at the
+    right edge of the figure) carries the 36.3mm-ID transfer drive gear thrust
+    washer (sm_6mt 6MT-52), the scale would be ~0.26 mm/px (case OD ~154 mm).
+    One caliper measurement of the case OD settles it.
+  axial_origin_px: 455        # front face of the differential case -> z = 0
+
+planetary:
+  type: double_pinion
+  status: derived
+  evidence:
+    - "sm_6mt 6MT-2: internal gear 1, pinion 6, sun 1"
+    - "trb_203 p83/p85: case drives the planets; sun -> front, carrier -> rear; 35:65"
+    - >
+      trb_203 p82 photo 216 (carrier top view): the 6 pin ends sit in 3 pairs,
+      angular gaps alternating ~69/50 deg, radii alternating +-9px around a
+      common circle (measured with OpenCV Hough circles). A single-pinion set
+      would have 6 equal gaps on one circle.
+    - >
+      Torque balance: with the ring (case) as input, a single-pinion set cannot
+      send torque out of both the sun and the carrier; a double-pinion set can,
+      with front share = Zs/Zr.
+  front_share: 0.35             # documented (trb_203 p73, p85) -> Zs/Zr = 0.35
+  pairs: 3
+  outer_pinion_center_r_px: 186 # measured_drawing: pin centre line in fig 224
+  pinion_tip_d_px: 133          # measured_drawing: pinion section height
+  pinion_pitch_over_tip: 0.94   # estimate (about 30 teeth); exact once teeth are counted
+  pinion_x_px: [600, 725]       # measured_drawing
+  measured_sun_tip_r_px: 108    # measured_drawing; implies Zs/Zr ~0.40 vs documented 0.35
+  note: >
+    Gears are pitch-diameter cylinders until tooth counts are known. The sun
+    is sized from the documented 35:65 split, not from the drawing, which
+    reads closer to 40:60.
+
+# Simple revolved parts: lists of annular rings [x0_px, x1_px, r_in_px, r_out_px].
+rings:
+  differential_case:
+    status: measured_drawing / adjusted
+    rings:
+      - [455, 472, 128, 298]    # front wall
+      - [472, 880, 280, 298]    # shell (ring gear teeth inside at the pinion zone)
+    ring_gear_x_px: [600, 725]  # internal teeth (trb_203 photo 213 "upper teeth")
+    pilot_spline_x_px: [800, 860]  # internal splines for the pilot clutch (photo 213 "lower splines")
+  electromagnet_yoke:
+    status: measured_drawing
+    note: stationary; holds the coil; rides on the double-row ball bearing
+    rings:
+      - [885, 1030, 288, 313]
+      - [885, 930, 205, 288]
+      - [1005, 1030, 205, 288]
+      - [885, 1030, 203, 210]
+  coil:
+    status: measured_drawing
+    rings: [[932, 1003, 230, 286]]
+  ball_bearing:
+    status: measured_drawing
+    note: double-row; standard part, a bearing number would make this exact
+    rings: [[917, 1018, 140, 201]]
+  armature:
+    status: measured_drawing
+    rings: [[772, 797, 168, 253]]
+  pilot_clutch_hub:
+    status: measured_drawing / adjusted
+    note: cam 1, three ball recesses in its front face
+    rings:
+      - [803, 880, 130, 158]    # under the pilot inner plates
+      - [842, 880, 100, 130]    # front face = cam 1 (ball recesses)
+  thrust_needle_bearing:
+    status: measured_drawing
+    rings: [[880, 886, 100, 128]]
+  sun_gear:
+    status: measured_drawing
+    note: sleeve splined to the front drive pinion shaft; gear teeth at the pinion zone
+    rings:
+      - [485, 600, 40, 70]      # hub carrying the LSD inner plates (spline at r 70)
+      - [600, 725, 40, null]    # gear: outer radius = sun pitch radius (derived)
+  front_drive_pinion_shaft:
+    status: measured_drawing
+    note: belongs to the transmission; shown for context, passes through the sun
+    rings: [[300, 1050, 0, 22]]
+
+carrier:
+  status: measured_drawing / adjusted
+  front_plate: [585, 598, 72, 268]
+  rear_plate:  [728, 745, 72, 268]
+  hub:         [745, 1050, 50, 70]   # output sleeve to the transfer drive gear (off figure to the right)
+  cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball recesses)
+  drum:        [475, 585, 262, 275]  # skirt around the LSD pack
+  drum_slots: 8                      # trb_203 photos 217/218 and 221: 8-slot skirt, 8-tab LSD plates
+  drum_slot_width_px: 40
+  pin_d_px: 40
+  ball_cam:
+    balls: 3                         # documented, trb_203 p82, p85
+    ball_d_px: 57                    # measured_drawing
+    ball_center: [813, 99]           # measured_drawing [x, r]
+
+clutches:
+  lsd:
+    status: estimate (plate count read from fig 224; ~9 lines between x 500 and 560)
+    x_px: [497, 565]
+    outer_plates: 5                  # 8 tabs into the carrier drum
+    inner_plates: 4                  # internal spline onto the sun hub
+    plate_thickness_px: 7
+    outer_plate_r_px: [150, 255]
+    outer_plate_tab_r_px: 270
+    inner_plate_r_px: [70, 230]
+    sun_spline_teeth: 36             # estimate from trb_203 photo 222 (internal spline, not yet counted reliably)
+  pilot:
+    status: estimate (fig 224 shows ~7 lines between x 805 and 850)
+    x_px: [803, 850]
+    outer_plates: 4                  # splined to the case (photo 213 lower splines)
+    inner_plates: 3                  # splined to the pilot clutch hub
+    plate_thickness_px: 6
+    outer_plate_r_px: [200, 279]
+    inner_plate_r_px: [158, 240]
