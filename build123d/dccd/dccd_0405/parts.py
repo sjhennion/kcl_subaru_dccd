@@ -78,6 +78,9 @@ def differential_case(spec) -> Solid:
     z0r, z1r = px.z(x0), px.z(x1)
     band = annulus(z0r, z1r, g["m"] * pl.ring_teeth / 2 - g["m"], px.r(280) + 0.01)
     band -= internal_space(pl.ring_teeth, g["m"], z0r - 0.5, z1r + 0.5, g["form"], g["backlash"], g["ring_phase"])
+    from dccd.dccd_0405.carrier import internal_tip_chamfer_cut
+    band -= internal_tip_chamfer_cut(g["m"] * pl.ring_teeth / 2 - g["m"], z0r, z1r,
+                                     spec["carrier"]["chamfer_modules"] * g["m"])
     case = case + band
     # Lower internal splines for the pilot clutch outer plates (estimate, see spec).
     pc = spec["clutches"]["pilot"]
@@ -102,9 +105,27 @@ def sun_gear(spec) -> Solid:
     px, g = Px(spec), gear_data(spec)
     x0, x1 = spec["rings"]["sun_gear"]["rings"][0][:2]
     z0, z1 = px.z(x0), px.z(x1)
-    sun = external(g["pl"].sun_teeth, g["m"], z0, z1, g["form"], g["backlash"], 0.0)
-    sun -= annulus(z0 - 1, z1 + 1, 0, px.r(spec["rings"]["sun_gear"]["rings"][0][2]))
+    from dccd.dccd_0405.carrier import tip_chamfer_tool
+    zs = g["pl"].sun_teeth
+    sun = external(zs, g["m"], z0, z1, g["form"], g["backlash"], 0.0)
+    sun &= tip_chamfer_tool(g["m"] * zs / 2 + g["m"], z0, z1, spec["carrier"]["chamfer_modules"] * g["m"])
+    # Bore: internal spline onto the front drive pinion shaft (estimate).
+    b = spec["rings"]["sun_bore_spline"]
+    mb = 2 * b["pitch_r_mm"] / b["teeth"]
+    sun -= annulus(z0 - 1, z1 + 1, 0, mb * b["teeth"] / 2 - SPLINE.addendum * mb)
+    sun -= internal_space(b["teeth"], mb, z0 - 1, z1 + 1, SPLINE, 0.15 * mb, 0.0)
     return _one(sun, "sun_gear")
+
+
+def front_drive_pinion_shaft(spec) -> Solid:
+    """Context part: plain shaft, splined where it passes through the sun gear (estimate)."""
+    px = Px(spec)
+    shaft = ring_part(spec, "front_drive_pinion_shaft")
+    b = spec["rings"]["sun_bore_spline"]
+    mb = 2 * b["pitch_r_mm"] / b["teeth"]
+    x0, x1 = spec["rings"]["sun_gear"]["rings"][0][:2]
+    shaft += external(b["teeth"], mb, px.z(x0), px.z(x1), SPLINE, 0.15 * mb, 0.0)
+    return _one(shaft, "front_drive_pinion_shaft")
 
 
 def _pin_positions(spec):
@@ -119,19 +140,8 @@ def _pin_positions(spec):
 
 
 def carrier(spec) -> Solid:
-    px, c = Px(spec), spec["carrier"]
-    body = annulus(*px.ring(*c["front_plate"])) + annulus(*px.ring(*c["rear_plate"]))
-    body += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"]))
-    z0, z1 = px.z(c["front_plate"][0]), px.z(c["rear_plate"][1])
-    for a, r, _ in _pin_positions(spec):
-        pin = Pos(px.r(r) * cos(radians(a)), px.r(r) * sin(radians(a)), z0) * Cylinder(
-            px.r(c["pin_d_px"]) / 2, z1 - z0, align=A)
-        body += pin
-    # Cam 2: three ball recesses in the rear face of the cam boss.
-    for ball in _balls(spec, as_tools=True):
-        body -= ball
-    body = _one(body, "planetary_carrier")
-    return body
+    from dccd.dccd_0405.carrier import carrier as detailed
+    return detailed(spec)
 
 
 def pinions(spec) -> list[Solid]:
@@ -139,9 +149,12 @@ def pinions(spec) -> list[Solid]:
     x0, x1 = spec["planetary"]["pinion_x_px"]
     z0, z1 = px.z(x0), px.z(x1)
     out = []
+    from dccd.dccd_0405.carrier import tip_chamfer_tool
+    zp = g["pl"].pinion_teeth
+    chamfer = tip_chamfer_tool(g["m"] * zp / 2 + g["m"], z0, z1, c["chamfer_modules"] * g["m"])
     for (cx, cy), phase, kind, k in g["pins"]:
-        gear = external(g["pl"].pinion_teeth, g["m"], z0, z1, g["form"], g["backlash"], phase)
-        gear -= annulus(z0 - 1, z1 + 1, 0, px.r(c["pin_d_px"]) / 2)
+        gear = external(zp, g["m"], z0, z1, g["form"], g["backlash"], phase) & chamfer
+        gear -= annulus(z0 - 1, z1 + 1, 0, px.r(c["pins"]["d_px"]) / 2 + c["pinion_bore_clearance_mm"])
         out.append(_one(Pos(cx, cy, 0) * gear, f"pinion_{kind}_{k}"))
     return out
 
@@ -173,8 +186,12 @@ def pilot_clutch_hub(spec) -> Solid:
     hub -= annulus(px.z(x0) - 1, px.z(x1) + 1, 0, px.r(r_in))
     for x0b, x1b, r0b, r1b in rings[1:]:
         hub += annulus(*px.ring(x0b, x1b, r0b, r1b))
-    for ball in _balls(spec, as_tools=True):   # cam 1
-        hub -= ball
+    # Cam 1: V ball ramps in the hub's front face (mirror of cam 2 on the carrier).
+    from dccd.dccd_0405.carrier import ball_positions, v_ramp
+    b = spec["carrier"]["ball_cam"]
+    z_face = px.z(rings[1][0])
+    for x, y in ball_positions(spec):
+        hub -= v_ramp((x, y, z_face), px.r(b["ball_d_px"]) / 2, b["ramp_depth_mm"], b["ramp_angle_deg"], +1)
     return _one(hub, "pilot_clutch_hub")
 
 

@@ -1,6 +1,7 @@
 """Assemble the 2004-2005 DCCD layout model."""
 from build123d import Color, Compound, Location
 
+from dccd.dccd_0405 import carrier as C
 from dccd.dccd_0405 import parts as P
 from dccd.dccd_0405.layout import load
 
@@ -14,6 +15,8 @@ COLORS = {
     "top_cap": Color(0.4, 0.42, 0.45),
     "planetary_carrier": Color(0.75, 0.55, 0.25),
     "sun_gear": Color(0.85, 0.35, 0.3),
+    "pinion_pin": Color(0.7, 0.72, 0.75),
+    "carrier_screw": Color(0.78, 0.66, 0.35),
     "pinion": Color(0.95, 0.75, 0.3),
     "lsd_clutch": Color(0.3, 0.5, 0.85),
     "pilot_clutch": Color(0.3, 0.75, 0.6),
@@ -38,7 +41,8 @@ def groups(spec=None) -> dict[str, list]:
     return {
         "case": [P.differential_case(spec), P.ring_part(spec, "top_cap"),
                  P.ring_part(spec, "lsd_washer")],
-        "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec)],
+        "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
+                      *C.pinion_pins(spec), *C.carrier_screws(spec)],
         "lsd_clutch": P.clutch_pack(spec, "lsd"),
         "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),
                      P.ring_part(spec, "thrust_needle_bearing")],
@@ -58,6 +62,6 @@ def dccd_0405(spec=None, explode: float = 0.0, with_shaft: bool = True) -> Compo
                 m.move(Location((0, 0, explode * EXPLODE[name])))
         children.append(Compound(children=members, label=name))
     if with_shaft:
-        shaft = _color(P.ring_part(spec, "front_drive_pinion_shaft"))
+        shaft = _color(P.front_drive_pinion_shaft(spec))
         children.append(Compound(children=[shaft], label="context"))
     return Compound(children=children, label="dccd_2004_2005")

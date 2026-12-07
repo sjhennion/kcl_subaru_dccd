@@ -1,3 +1,7 @@
 build123d==0.14.0
+# bd_warehouse 0.4.0 declares build123d<0.14 but works with 0.14.0 for the fasteners used here.
+# Install it without letting pip downgrade build123d:
+#   pip install -r requirements.txt && pip install --no-deps bd_warehouse==0.4.0 bd_materials
 pyyaml
 pytest
+numpy

@@ -123,30 +123,67 @@ rings:
     status: measured_drawing
     note: belongs to the transmission; shown for context, passes through the sun
     rings: [[300, 1050, 0, 22]]
+  sun_bore_spline:                   # sun gear bore -> front drive pinion shaft (blingstrom photo 24 shows it)
+    teeth: 24                        # estimate
+    pitch_r_mm: 8.6
+    status: estimate
 
 carrier:
-  status: measured_drawing / adjusted
-  front_plate: [585, 598, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
-  rear_plate:  [728, 745, 98, 268]
+  status: measured_drawing / adjusted; features from blingstrom photos 23, 25-27, 29 and trb_203 photos 216-218
+  front_plate: [572, 598, 98, 268]   # thickened from the drawing's 13 px: the photos show a stout plate
+  rear_plate:  [728, 745, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
   hub:         [745, 1050, 50, 70]   # output sleeve to the transfer drive gear (off figure to the right)
-  cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball recesses)
-  pin_d_px: 40
+  cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball ramps)
+  output_spline:                     # external spline on the hub end (blingstrom photo 27, splined stub)
+    x_px: [960, 1050]
+    teeth: 30                        # estimate: about 13 visible across half the stub
+    status: estimate
+  drum:                              # castellated drum on the front plate; LSD outer plates key into it
+    x_px: [463, 572]                 # (blingstrom photos 25-27, trb_203 photos 217/218)
+    r_px: [262, 277]
+    slots: 8
+    slot_width_px: 34
+    slot_bottom_x_px: 570            # slots run from the front edge down to here, round-bottomed
+    status: photo (count, shape) / estimate (sizes)
+  pins:                              # six pinion shafts pressed through both plates
+    d_px: 40
+    groove: [0.62, 0.78]             # ring groove on the front end face, as fractions of the pin radius
+    stake_mark_d_mm: 1.6             # centre dimple on the rear end (blingstrom photo 29)
+    status: photo (ends) / drawing (size)
+  pinion_bore_clearance_mm: 0.05
+  webs:                              # three bridges tie the plates together between the pinion pairs
+    clearance_mm: 0.8                # to pinion tips, sun tips and ring tips
+    status: inferred (screws sit between the pairs; a carrier needs webs there)
+  screws:                            # front plate to webs: 3 countersunk cross-recess screws (photos 25, 26)
+    size: M4-0.7                     # guess: head about 0.8 x the pin end in the photos
+    type: iso7046                    # countersunk, cross recess
+    length_mm: 10
+    angle_offset_deg: null           # null = centred in the gap between pairs
+    status: estimate (size, length); photo (count, type, position)
   ball_cam:
     balls: 3                         # documented, trb_203 p82, p85
     ball_d_px: 57                    # measured_drawing
     ball_center: [813, 99]           # measured_drawing [x, r]
+    ramp_angle_deg: 12               # estimate: V-ramp flank slope (blingstrom photo 29 shows the V)
+    ramp_depth_mm: 1.2               # estimate: depth at the bottom of the V
+  chamfer_modules: 0.4               # gear tooth tip chamfer at both ends, in modules (estimate)
 
 clutches:
   lsd:
     status: >
       documented by teardown: 12 plates on a 2004-2005 USDM DCCD, alternating
       case / sun gear (blingstrom). Radii and thickness: measured_drawing.
-    x_px: [466, 568]
-    outer_plates: 6                  # 8 tabs into the case rim slots (blingstrom photos 22, 30)
+    x_px: [466, 566]
+    outer_plates: 6                  # 8 tabs into the carrier drum's slots (blingstrom photos 22, 26, 30)
     inner_plates: 6                  # splined onto the sun gear teeth
     plate_thickness_px: 7
-    outer_plate_r_px: [150, 272]
-    outer_plate_tab_r_px: 292
+    outer_plate_r_px: [150, 258]
+    outer_plate_tab_r_px: 272
+    note_keying: >
+      The teardown author says the plates alternate "case / sun gear". The carrier
+      has its own 8-tab castellated drum around the pack (blingstrom 26, 27) and the
+      factory text puts the LSD clutch between the sun and the carrier (trb_203 p85),
+      so the outer plates are keyed to the carrier drum here.
     inner_plate_r_px: [null, 230]    # inner radius = sun pitch radius
     service_check: "wear: measure from the top of the case to the snap ring (blingstrom)"
     inner_plate_bore:                # bow-tie opening, teeth on two arcs (blingstrom photos 4, 22, 30)

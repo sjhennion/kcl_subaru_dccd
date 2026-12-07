@@ -9,13 +9,26 @@ from dccd.dccd_0405.layout import load, planetary
 
 SPEC = load()
 PL = planetary(SPEC)
-ALL = [p for g in groups(SPEC).values() for p in g]
+ALL = [p for g in groups(SPEC).values() for p in g] + [P.front_drive_pinion_shaft(SPEC)]
+
+
+def _boxes_touch(a, b):
+    ba, bb = a.bounding_box(), b.bounding_box()
+    return not (ba.min.X > bb.max.X or bb.min.X > ba.max.X or ba.min.Y > bb.max.Y or bb.min.Y > ba.max.Y
+                or ba.min.Z > bb.max.Z or bb.min.Z > ba.max.Z)
+
+
+def _threaded(a, b):
+    """Screw threads cut into their tapped hole by design; checked separately."""
+    labels = {a.label, b.label}
+    return "planetary_carrier" in labels and any(l.startswith("carrier_screw") for l in labels)
 
 
 def test_documented_counts():
     # sm_6mt 6MT-2: 6 pinions, 1 sun, 1 internal gear. trb_203 p85: 3 balls.
     # blingstrom teardown: 12 LSD plates on a 2004-2005 USDM DCCD.
-    assert len([p for p in ALL if p.label.startswith("pinion_")]) == 6
+    assert len([p for p in ALL if p.label.startswith(("pinion_inner", "pinion_outer"))]) == 6
+    assert len([p for p in ALL if p.label.startswith("pinion_pin_")]) == 6
     assert len([p for p in ALL if p.label.startswith("cam_ball_")]) == 3
     assert len([p for p in ALL if p.label.startswith("lsd_clutch_")]) == 12
 
@@ -72,6 +85,8 @@ def test_all_parts_valid():
 def test_no_two_parts_overlap():
     for i, a in enumerate(ALL):
         for b in ALL[i + 1:]:
+            if not _boxes_touch(a, b) or _threaded(a, b):
+                continue
             x = a & b
             v = x.volume if x else 0.0
             assert v < 0.01, f"{a.label} overlaps {b.label} by {v:.2f} mm^3"
@@ -101,3 +116,46 @@ def test_the_overlap_check_would_catch_a_mis_phased_pinion():
     bad = Pos(cx, cy, 0) * external(PL.pinion_teeth, g["m"], 30, 40, g["form"], g["backlash"],
                                     phase + 180 / PL.pinion_teeth)
     assert (sun_gear(SPEC) & bad).volume > 1.0
+
+
+# --- carrier detail --------------------------------------------------------------------------
+
+def test_screws_only_engage_their_threads():
+    # The overlap between a screw and the carrier must lie in the web (none at the head or in
+    # the plate's clearance hole) and be no larger than the thread band between minor and major
+    # diameter over the engaged length.
+    from math import pi
+    from build123d import Align, Box, Pos
+    from dccd.dccd_0405.layout import Px
+    px, c = Px(SPEC), SPEC["carrier"]
+    zf0, zf1 = px.z(c["front_plate"][0]), px.z(c["front_plate"][1])
+    carrier = next(p for p in ALL if p.label == "planetary_carrier")
+    for s in (p for p in ALL if p.label.startswith("carrier_screw")):
+        x = carrier & s
+        plate_zone = Pos(0, 0, zf0 - 5) * Box(300, 300, zf1 - zf0 + 5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        assert (x & plate_zone).volume < 1e-3, f"{s.label}: head or shank hits the front plate"
+        engaged = s.bounding_box().max.Z - zf1
+        major, minor = 4.0 / 2, 3.141 / 2                    # M4-0.7: major and basic minor diameters
+        assert 0 < x.volume <= pi * (major ** 2 - minor ** 2) * engaged * 1.05
+
+
+def test_tapped_holes_have_web_material_around_them():
+    from dccd.dccd_0405.carrier import screw_positions
+    from dccd.dccd_0405.carrier import annulus
+    from build123d import Pos
+    from dccd.dccd_0405.layout import Px
+    px, c = Px(SPEC), SPEC["carrier"]
+    z0, z1 = px.z(c["front_plate"][1]), px.z(c["front_plate"][1]) + 5
+    carrier = next(p for p in ALL if p.label == "planetary_carrier")
+    for x, y, _ in screw_positions(SPEC):
+        wall = Pos(x, y, 0) * annulus(z0, z1, 3.3 / 2 + 0.01, 3.3 / 2 + 1.5)   # 1.5 mm of wall
+        assert (carrier & wall).volume == pytest.approx(wall.volume, rel=0.02)
+
+
+def test_lsd_outer_plates_sit_in_the_carrier_drum_slots():
+    # Tabs reach past the drum's inner radius, so without slots they would collide;
+    # the overlap test passing proves they sit in slots.
+    from dccd.dccd_0405.layout import Px
+    px = Px(SPEC)
+    tab_r = px.r(SPEC["clutches"]["lsd"]["outer_plate_tab_r_px"])
+    assert tab_r > px.r(SPEC["carrier"]["drum"]["r_px"][0])
