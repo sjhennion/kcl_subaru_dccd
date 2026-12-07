@@ -164,27 +164,7 @@ def glb_to_gltf_json(glb: Path) -> Path:
     return out
 
 
-def spread_vector(label, part):
-    """Per-part "spread" direction in model coordinates (mm per mm of the viewer's Spread slider).
-
-    Clutch plates fan out along the axis within their pack; the planetary comes apart:
-    front plate and screws forward, rear housing back, pinions outward, pins out the front.
-    """
-    import re
-    from math import hypot
-    m = re.match(r"(lsd|pilot)_clutch_(?:inner|outer)_(\d+)$", label)
-    if m:
-        k, mid = int(m.group(2)), (12 + 1) / 2 if m.group(1) == "lsd" else (7 + 1) / 2
-        return [0, 0, round(k - mid, 3)]
-    c = part.bounding_box().center()
-    rlen = hypot(c.X, c.Y) or 1.0
-    radial = [round(3 * c.X / rlen, 4), round(3 * c.Y / rlen, 4)]
-    if label.startswith(("pinion_inner", "pinion_outer")):
-        return radial + [0]
-    if label.startswith("pinion_pin_"):
-        return radial + [-7]
-    return {"carrier_front": [0, 0, -4], "carrier_rear": [0, 0, 4], "sun_gear": [0, 0, -1.5]}.get(
-        label, [0, 0, -8] if label.startswith("carrier_screw") else None)
+from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
 
 
 def dims(p):
@@ -220,15 +200,16 @@ def main():
     asm = dccd_0405(spec)
     parts, groups = [], []
     for g in asm.children:
-        groups.append({"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
-                       "explode": EXPLODE.get(g.label, 5.5)})
+        grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label), "explode": EXPLODE.get(g.label, 5.5)}
+        groups.append(grp)
         for p in g.children:
             level, note = evidence(p.label)
             rec = {"id": p.label, "group": g.label, "volume_mm3": round(p.volume, 1),
                    "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note, **dims(p)}
-            sv = spread_vector(p.label, p)
-            if sv:
-                rec["spread"] = sv
+            rec.update(part_motion(p.label, p))
+            ch = chain_of(p.label, g.label)
+            if ch:
+                rec["chain"] = ch
             parts.append(rec)
     export(asm, "dccd_2004_2005")
 
@@ -243,12 +224,13 @@ def main():
                                **dims(p)})
     export(port, "kcl_port")
 
+    chain_info = {"order": EXPLODE_CHAIN, "anchor": EXPLODE_ANCHOR}
     data = {
         "built": date.today().isoformat(),
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.gltf.json",
-             "groups": groups, "parts": parts,
+             "groups": groups, "parts": parts, "chain": chain_info,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

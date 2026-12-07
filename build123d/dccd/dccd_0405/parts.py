@@ -87,7 +87,8 @@ def differential_case(spec) -> Solid:
     sp = pc["outer_spline"]
     ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
     groove = ToothForm(SPLINE.pressure_deg, SPLINE.addendum + 0.1, SPLINE.dedendum)
-    zp0, zp1 = px.z(pc["x_px"][0]) - 1, px.z(pc["x_px"][1]) + 1
+    # The grooves run out of the back of the case so the plates can be fitted from there.
+    zp0, zp1 = px.z(pc["x_px"][0]) - 1, px.z(c["rings"][0][1]) + 1
     case -= external(sp["teeth"], ms, zp0, zp1, groove, -pc["spline_backlash_modules"] * ms)
     # 8-slot rim at the open front end; the LSD outer plates' tabs sit in it.
     z0, z1 = px.z(c["rim_slot_x_px"][0]), px.z(c["rim_slot_x_px"][1])

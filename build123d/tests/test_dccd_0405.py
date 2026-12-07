@@ -190,3 +190,40 @@ def test_carrier_is_two_pieces_joined_by_the_screws():
     labels = {p.label for p in ALL}
     assert {"carrier_front", "carrier_rear"} <= labels
     assert "planetary_carrier" not in labels
+
+
+# --- viewer explode sliders ----------------------------------------------------------------------
+
+def test_explode_parts_never_adds_overlaps():
+    # "Explode parts" at a large setting, with the first Explode at zero (the worst case):
+    # the parts are placed exactly as the viewer places them, and no two may collide
+    # (screw threads in their tapped holes excepted, as in the assembled check).
+    from dccd.dccd_0405.explode import place
+    moved = place(groups(SPEC), explode=0.0, detail=4.0, spread=0.0)
+    moved.append(P.front_drive_pinion_shaft(SPEC))
+    for i, a in enumerate(moved):
+        for b in moved[i + 1:]:
+            if not _boxes_touch(a, b) or _threaded(a, b):
+                continue
+            if {a.label, b.label} == {"snap_ring", "differential_case"}:
+                continue   # a snap ring is squeezed to come out of its groove; the viewer slides it rigidly
+            x = a & b
+            v = x.volume if x else 0.0
+            assert v < 0.01, f"{a.label} overlaps {b.label} by {v:.2f} mm^3 when exploded"
+
+
+def test_explode_chain_preserves_gaps_between_assemblies():
+    # The part of each link nearest its neighbour moves exactly as far as the neighbour's
+    # nearest part, so the gap between them stays the same.
+    from dccd.dccd_0405.explode import EXPLODE_CHAIN, chain_of, chain_shifts, part_motion
+    d = {}
+    for g, parts in groups(SPEC).items():
+        for p in parts:
+            m, c = part_motion(p.label, p), chain_of(p.label, g)
+            if c and "detail" in m:
+                d.setdefault(c, []).append(m["detail"])
+    sh = chain_shifts(d)
+    lo = {k: sh[k] + min([0.0, *d.get(k, [])]) for k in EXPLODE_CHAIN}
+    hi = {k: sh[k] + max([0.0, *d.get(k, [])]) for k in EXPLODE_CHAIN}
+    for front, back in zip(EXPLODE_CHAIN, EXPLODE_CHAIN[1:]):
+        assert hi[front] == pytest.approx(lo[back])
