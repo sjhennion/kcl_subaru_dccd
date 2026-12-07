@@ -48,6 +48,12 @@ planetary:
   outer_pinion_center_r_px: 186 # measured_drawing: pin centre line in fig 224
   pinion_tip_d_px: 133          # measured_drawing: pinion section height
   pinion_pitch_over_tip: 0.94   # only used to estimate the pinion tooth count, which is then snapped to an integer
+  pressure_angle_deg: 20        # estimate: the usual standard; not measured
+  backlash_modules: 0.06        # estimate: circular backlash per gear, in modules
+  note_teeth: >
+    Gears are true involutes (ISO 53 basic rack: addendum 1 m, dedendum 1.25 m),
+    unshifted. With 3 equally spaced pairs, all three outer pinions call for the
+    same ring gear phase, so this 23/16/65 set assembles (checked in tests).
   pinion_x_px: [600, 725]       # measured_drawing
   measured_sun_tip_r_px: 108    # measured_drawing; implies Zs/Zr ~0.40 vs documented 0.35
   note: >
@@ -120,8 +126,8 @@ rings:
 
 carrier:
   status: measured_drawing / adjusted
-  front_plate: [585, 598, 95, 268]
-  rear_plate:  [728, 745, 95, 268]
+  front_plate: [585, 598, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
+  rear_plate:  [728, 745, 98, 268]
   hub:         [745, 1050, 50, 70]   # output sleeve to the transfer drive gear (off figure to the right)
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball recesses)
   pin_d_px: 40
@@ -143,6 +149,11 @@ clutches:
     outer_plate_tab_r_px: 292
     inner_plate_r_px: [null, 230]    # inner radius = sun pitch radius
     service_check: "wear: measure from the top of the case to the snap ring (blingstrom)"
+    inner_plate_bore:                # bow-tie opening, teeth on two arcs (blingstrom photos 4, 22, 30)
+      status: estimate (shape from photos; sizes estimated)
+      spline_backlash_modules: 0.3   # plate teeth run on the sun gear's own teeth
+      window_width_over_sun_tip: 2.6 # the two rectangular wings, across
+      window_height_over_sun_tip: 1.15
     aftermarket: "Mooresport MSISUB03-00-001, MSISUB03-00-002 (blingstrom)"
   pilot:
     status: estimate (fig 224 shows ~7 lines between x 805 and 850)
@@ -152,3 +163,12 @@ clutches:
     plate_thickness_px: 6
     outer_plate_r_px: [200, 279]
     inner_plate_r_px: [158, 240]
+    outer_spline:                    # outer plates -> the case's lower internal splines (trb_203 photo 213)
+      teeth: 64                      # estimate: photo 213 FFT spread 63-77; not countable yet
+      pitch_r_px: 282
+      status: estimate
+    inner_spline:                    # inner plates -> pilot clutch hub
+      teeth: 50                      # estimate: trb_203 photo 214 FFT ~48-51 (weak)
+      pitch_r_px: 154
+      status: estimate
+    spline_backlash_modules: 0.15

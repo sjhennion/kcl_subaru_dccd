@@ -75,3 +75,29 @@ def test_no_two_parts_overlap():
             x = a & b
             v = x.volume if x else 0.0
             assert v < 0.01, f"{a.label} overlaps {b.label} by {v:.2f} mm^3"
+
+
+# --- involute gear meshing -----------------------------------------------------------------
+
+def test_all_pairs_call_for_the_same_ring_phase():
+    # With equally spaced pairs the ring can only be assembled if every outer pinion
+    # wants the ring in the same rotational phase.
+    from dccd.dccd_0405.parts import gear_data
+    from dccd.gears import mesh_phase_internal
+    g = gear_data(SPEC)
+    pitch = 360 / PL.ring_teeth
+    phases = [mesh_phase_internal(PL.ring_teeth, PL.pinion_teeth, ph, __import__("math").degrees(
+        __import__("math").atan2(c[1], c[0]))) % pitch for c, ph, kind, _ in g["pins"] if kind == "outer"]
+    assert max(phases) - min(phases) == pytest.approx(0, abs=1e-6)
+
+
+def test_the_overlap_check_would_catch_a_mis_phased_pinion():
+    # Turn one pinion half a tooth: its teeth must now collide with the sun.
+    from build123d import Pos
+    from dccd.dccd_0405.parts import gear_data, sun_gear
+    from dccd.gears import external
+    g = gear_data(SPEC)
+    (cx, cy), phase, kind, _ = g["pins"][0]
+    bad = Pos(cx, cy, 0) * external(PL.pinion_teeth, g["m"], 30, 40, g["form"], g["backlash"],
+                                    phase + 180 / PL.pinion_teeth)
+    assert (sun_gear(SPEC) & bad).volume > 1.0

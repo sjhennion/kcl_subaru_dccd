@@ -27,18 +27,19 @@ STEEL = 7.85  # g/cm3, used for every part until materials are known
 
 # Evidence level per part prefix: documented > photo > drawing > estimate.
 EVIDENCE_0405 = [
-    ("differential_case", "drawing", "Factory section (TRB p85); 8-slot rim from teardown photos"),
+    ("differential_case", "drawing", "Factory section (TRB p85); 8-slot rim from teardown photos; 65-tooth ring gear derived; pilot splines estimated"),
     ("top_cap", "estimate", "Position from the factory section; shape from teardown photos"),
     ("lsd_washer", "estimate", "Seen in the blingstrom teardown; size estimated"),
     ("planetary_carrier", "photo", "Pin pairs measured on the carrier photo (TRB p82); plates from the section"),
-    ("sun_gear", "photo", "23 teeth counted in a teardown photo; drawn at pitch diameter"),
-    ("pinion_", "drawing", "16 teeth from the section, snapped to the module; drawn at pitch diameter"),
+    ("sun_gear", "photo", "23 teeth counted in a teardown photo; involute, module from the scale estimate"),
+    ("pinion_", "drawing", "16 teeth from the section, snapped to the module; involute, phased to mesh"),
+    ("lsd_clutch_inner", "documented", "6 inner plates on the sun gear's teeth, bow-tie bore (blingstrom teardown); sizes estimated"),
     ("lsd_clutch_", "documented", "12 plates, alternating case / sun gear (blingstrom teardown); sizes from the section"),
     ("cam_ball_", "documented", "3 balls (TRB p82, p85); size from the section"),
-    ("pilot_clutch_hub", "drawing", "Factory section; ball ramps (cam 1) seen in the Jonny trans video"),
+    ("pilot_clutch_hub", "drawing", "Factory section; ball ramps seen in the Jonny trans video; 50-tooth spline estimated"),
     ("thrust_needle_bearing", "drawing", "Factory section"),
     ("armature", "drawing", "Factory section"),
-    ("pilot_clutch_", "estimate", "Plate count estimated from the section; still open"),
+    ("pilot_clutch_", "estimate", "Plate count and spline teeth (64 outer, 50 inner) estimated; still open"),
     ("electromagnet_yoke", "drawing", "Factory section"),
     ("coil", "drawing", "Factory section; 1.0-2.0 ohm, max 4 A (TRB p81, p94)"),
     ("ball_bearing", "drawing", "Factory section; a bearing number would make it exact"),
@@ -63,6 +64,70 @@ def commit():
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, text=True).strip()
     except Exception:
         return ""
+
+
+def merge_primitives(glb: Path) -> None:
+    """Merge each mesh's primitives (one per CAD face) into one, and drop texture coordinates.
+
+    build123d writes a primitive per face; with real gear teeth that is ~17,000 primitives
+    whose JSON bookkeeping outweighs the geometry. Faces keep their own vertices, so hard
+    edges still shade crisply.
+    """
+    import numpy as np
+    data = glb.read_bytes()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20 + jlen])
+    off = 20 + jlen
+    blen = struct.unpack_from("<I", data, off)[0]
+    binary = data[off + 8: off + 8 + blen]
+    comp = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}
+
+    def read(ai):
+        a = doc["accessors"][ai]
+        bv = doc["bufferViews"][a["bufferView"]]
+        start = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        n = a["count"] * width[a["type"]]
+        return np.frombuffer(binary, comp[a["componentType"]], n, start).reshape(a["count"], width[a["type"]])
+
+    out, views, accs = bytearray(), [], []
+
+    def add(arr, target, kind, minmax=False):
+        arr = np.ascontiguousarray(arr)
+        while len(out) % 4:
+            out.append(0)
+        views.append({"buffer": 0, "byteOffset": len(out), "byteLength": arr.nbytes, "target": target})
+        out.extend(arr.tobytes())
+        acc = {"bufferView": len(views) - 1, "componentType": 5126 if arr.dtype == np.float32 else 5125,
+               "count": len(arr), "type": kind}
+        if minmax:
+            acc["min"], acc["max"] = arr.min(0).tolist(), arr.max(0).tolist()
+        accs.append(acc)
+        return len(accs) - 1
+
+    for mesh in doc["meshes"]:
+        pos, nor, idx, base, mat = [], [], [], 0, mesh["primitives"][0].get("material")
+        for p in mesh["primitives"]:
+            v = read(p["attributes"]["POSITION"])
+            pos.append(v)
+            nor.append(read(p["attributes"]["NORMAL"]))
+            idx.append(read(p["indices"]).astype(np.uint32).reshape(-1) + base)
+            base += len(v)
+        prim = {"attributes": {"POSITION": add(np.vstack(pos).astype(np.float32), 34962, "VEC3", True),
+                               "NORMAL": add(np.vstack(nor).astype(np.float32), 34962, "VEC3")},
+                "indices": add(np.concatenate(idx).reshape(-1, 1), 34963, "SCALAR")}
+        if mat is not None:
+            prim["material"] = mat
+        mesh["primitives"] = [prim]
+    while len(out) % 4:
+        out.append(0)
+    doc["accessors"], doc["bufferViews"] = accs, views
+    doc["buffers"] = [{"byteLength": len(out)}]
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    total = 12 + 8 + len(js) + 8 + len(out)
+    glb.write_bytes(struct.pack("<4sII", b"glTF", 2, total) + struct.pack("<I4s", len(js), b"JSON") + js
+                    + struct.pack("<I4s", len(out), b"BIN\x00") + bytes(out))
 
 
 def glb_to_gltf_json(glb: Path) -> Path:
@@ -92,6 +157,7 @@ def export(asm, name):
     """Export and tag every part node (extras.pid) and group node (extras.gid)."""
     path = OUT / "models" / f"{name}.glb"
     export_gltf(asm, path, binary=True, linear_deflection=0.02, angular_deflection=0.2)
+    merge_primitives(path)
     tags = {}
     for g in asm.children:
         if g.children:
@@ -143,14 +209,15 @@ def main():
              "groups": groups, "parts": parts,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
-                 ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth}"],
+                 ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],
                  ["Module", f"{spec['scale']['module_mm']} mm (other candidate 2.0)"],
                  ["Torque split", f"{pl.front_share * 100:.1f} : {100 - pl.front_share * 100:.1f} front:rear"],
                  ["LSD clutch", "12 plates, case / sun gear"],
                  ["Case OD", f"{596 * s:.0f} mm at this module"],
              ],
              "open": ["One real dimension (picks module 1.5 or 2.0)",
-                      "Pilot clutch plate count",
+                      "Pilot clutch plate count and spline teeth",
+                      "Pressure angle (20 degrees assumed)",
                       "Clean ring gear tooth count",
                       "Plate thicknesses"]},
             {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",

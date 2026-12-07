@@ -233,7 +233,7 @@ function startStill(m){
     still.img.addEventListener('pointerup',e=>{const was=x0;x0=null;if(was==null||moved)return;pickStill(e);});
   }
   $('load').style.display='none';
-  $('hint').textContent='Pre-rendered views: 3D isn't available here. Drag to turn, tap a part.';
+  $('hint').textContent='Pre-rendered views: 3D is not available here. Drag to turn, tap a part.';
   for(const id of ['cut','edges'])$(id).disabled=true;
   showStill();
 }

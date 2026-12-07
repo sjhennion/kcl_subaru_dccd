@@ -6,7 +6,8 @@ from build123d import (
     Align, Box, Color, Cylinder, Location, Pos, RigidJoint, Rot, Solid, Sphere,
 )
 
-from dccd.dccd_0405.layout import Px, planetary
+from dccd.dccd_0405.layout import Px, mm_per_px, planetary
+from dccd.gears import GEAR, SPLINE, ToothForm, external, internal_space, mesh_phase_external, mesh_phase_internal
 
 A = (Align.CENTER, Align.CENTER, Align.MIN)
 
@@ -36,6 +37,33 @@ def ring_part(spec, name, overrides=None) -> Solid:
     return _one(shape, name)
 
 
+# --- gear geometry shared by the planetary parts -------------------------------------------
+
+def gear_data(spec) -> dict:
+    """Module, tooth counts, pin centres (mm) and the phase of every gear so all meshes engage."""
+    from math import atan2, degrees
+    pl, s = planetary(spec), mm_per_px(spec)
+    p = spec["planetary"]
+    form = ToothForm(p["pressure_angle_deg"], GEAR.addendum, GEAR.dedendum)
+    m = pl.module_px * s
+    bl = p["backlash_modules"] * m
+    pins = []
+    ring_phase = None
+    for k in range(pl.pairs):
+        ai = k * 360 / pl.pairs
+        ao = ai + pl.pair_angle_deg
+        ci = (pl.inner_center_r * s * cos(radians(ai)), pl.inner_center_r * s * sin(radians(ai)))
+        co = (pl.outer_center_r * s * cos(radians(ao)), pl.outer_center_r * s * sin(radians(ao)))
+        phi = mesh_phase_external(pl.sun_teeth, 0.0, pl.pinion_teeth, ai)
+        d = degrees(atan2(co[1] - ci[1], co[0] - ci[0]))
+        pho = mesh_phase_external(pl.pinion_teeth, phi, pl.pinion_teeth, d)
+        rph = mesh_phase_internal(pl.ring_teeth, pl.pinion_teeth, pho, ao)
+        if ring_phase is None:
+            ring_phase = rph
+        pins += [(ci, phi, "inner", k + 1), (co, pho, "outer", k + 1)]
+    return {"m": m, "form": form, "backlash": bl, "pins": pins, "ring_phase": ring_phase, "pl": pl, "s": s}
+
+
 def _slot_angles(n):
     return [i * 360 / n + 360 / n / 2 for i in range(n)]
 
@@ -44,9 +72,20 @@ def differential_case(spec) -> Solid:
     px, pl = Px(spec), planetary(spec)
     c = spec["rings"]["differential_case"]
     case = ring_part(spec, "differential_case")
+    g = gear_data(spec)
     x0, x1 = c["ring_gear_x_px"]
-    # Ring gear (internal teeth), shown as a band down to the pitch radius.
-    case = case + annulus(*px.ring(x0, x1, pl.ring_pitch_r, 280))
+    # Ring gear: internal involute teeth, tips at pitch - 1 m, roots at pitch + 1.25 m.
+    z0r, z1r = px.z(x0), px.z(x1)
+    band = annulus(z0r, z1r, g["m"] * pl.ring_teeth / 2 - g["m"], px.r(280) + 0.01)
+    band -= internal_space(pl.ring_teeth, g["m"], z0r - 0.5, z1r + 0.5, g["form"], g["backlash"], g["ring_phase"])
+    case = case + band
+    # Lower internal splines for the pilot clutch outer plates (estimate, see spec).
+    pc = spec["clutches"]["pilot"]
+    sp = pc["outer_spline"]
+    ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+    groove = ToothForm(SPLINE.pressure_deg, SPLINE.addendum + 0.1, SPLINE.dedendum)
+    zp0, zp1 = px.z(pc["x_px"][0]) - 1, px.z(pc["x_px"][1]) + 1
+    case -= external(sp["teeth"], ms, zp0, zp1, groove, -pc["spline_backlash_modules"] * ms)
     # 8-slot rim at the open front end; the LSD outer plates' tabs sit in it.
     z0, z1 = px.z(c["rim_slot_x_px"][0]), px.z(c["rim_slot_x_px"][1])
     R = px.r(320)
@@ -59,8 +98,13 @@ def differential_case(spec) -> Solid:
 
 
 def sun_gear(spec) -> Solid:
-    pl = planetary(spec)
-    return ring_part(spec, "sun_gear", overrides={0: [468, 725, 40, pl.sun_pitch_r]})
+    """One straight involute gear along its whole length (blingstrom photo 24); bore at r 40 px."""
+    px, g = Px(spec), gear_data(spec)
+    x0, x1 = spec["rings"]["sun_gear"]["rings"][0][:2]
+    z0, z1 = px.z(x0), px.z(x1)
+    sun = external(g["pl"].sun_teeth, g["m"], z0, z1, g["form"], g["backlash"], 0.0)
+    sun -= annulus(z0 - 1, z1 + 1, 0, px.r(spec["rings"]["sun_gear"]["rings"][0][2]))
+    return _one(sun, "sun_gear")
 
 
 def _pin_positions(spec):
@@ -91,13 +135,14 @@ def carrier(spec) -> Solid:
 
 
 def pinions(spec) -> list[Solid]:
-    px, pl, c = Px(spec), planetary(spec), spec["carrier"]
+    px, g, c = Px(spec), gear_data(spec), spec["carrier"]
     x0, x1 = spec["planetary"]["pinion_x_px"]
+    z0, z1 = px.z(x0), px.z(x1)
     out = []
-    for i, (a, r, kind) in enumerate(_pin_positions(spec)):
-        g = annulus(*px.ring(x0, x1, c["pin_d_px"] / 2, pl.pinion_pitch_r))
-        g = Pos(px.r(r) * cos(radians(a)), px.r(r) * sin(radians(a)), 0) * g
-        out.append(_one(g, f"pinion_{kind}_{i // 2 + 1}"))
+    for (cx, cy), phase, kind, k in g["pins"]:
+        gear = external(g["pl"].pinion_teeth, g["m"], z0, z1, g["form"], g["backlash"], phase)
+        gear -= annulus(z0 - 1, z1 + 1, 0, px.r(c["pin_d_px"]) / 2)
+        out.append(_one(Pos(cx, cy, 0) * gear, f"pinion_{kind}_{k}"))
     return out
 
 
@@ -118,7 +163,16 @@ def cam_balls(spec):
 
 
 def pilot_clutch_hub(spec) -> Solid:
-    hub = ring_part(spec, "pilot_clutch_hub")
+    """Hub with an external spline for the pilot inner plates (estimate), ball ramps on its face."""
+    px, pc = Px(spec), spec["clutches"]["pilot"]
+    sp = pc["inner_spline"]
+    ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+    rings = spec["rings"]["pilot_clutch_hub"]["rings"]
+    x0, x1, r_in, _ = rings[0]
+    hub = external(sp["teeth"], ms, px.z(x0), px.z(x1), SPLINE, pc["spline_backlash_modules"] * ms)
+    hub -= annulus(px.z(x0) - 1, px.z(x1) + 1, 0, px.r(r_in))
+    for x0b, x1b, r0b, r1b in rings[1:]:
+        hub += annulus(*px.ring(x0b, x1b, r0b, r1b))
     for ball in _balls(spec, as_tools=True):   # cam 1
         hub -= ball
     return _one(hub, "pilot_clutch_hub")
@@ -134,6 +188,33 @@ def _plate(px, z, t, r0, r1, tabs=0, tab_r=None, tab_w_px=30):
     return p
 
 
+def _lsd_inner_plate(spec, z, t, r_out_px):
+    """Bow-tie bore: internal teeth on the sun gear's teeth, plus two rectangular wings."""
+    px, g, c = Px(spec), gear_data(spec), spec["clutches"]["lsd"]
+    b = c["inner_plate_bore"]
+    zs, m = g["pl"].sun_teeth, g["m"]
+    tip = m * zs / 2 + m
+    p = annulus(z, z + t, 0, px.r(r_out_px))
+    p -= internal_space(zs, m, z - 0.5, z + t + 0.5, g["form"], b["spline_backlash_modules"] * m, 0.0)
+    p -= Pos(0, 0, z - 0.5) * Box(b["window_width_over_sun_tip"] * tip, b["window_height_over_sun_tip"] * tip,
+                                  t + 1, align=A)
+    return p
+
+
+def _pilot_plate(spec, z, t, outer: bool):
+    px, pc = Px(spec), spec["clutches"]["pilot"]
+    blm = pc["spline_backlash_modules"]
+    if outer:
+        sp, (r0, _) = pc["outer_spline"], pc["outer_plate_r_px"]
+        ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+        p = external(sp["teeth"], ms, z, z + t, SPLINE, blm * ms)
+        return p - annulus(z - 0.5, z + t + 0.5, 0, px.r(r0))
+    sp, (_, r1) = pc["inner_spline"], pc["inner_plate_r_px"]
+    ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+    p = annulus(z, z + t, ms * sp["teeth"] / 2 - SPLINE.addendum * ms, px.r(r1))
+    return p - internal_space(sp["teeth"], ms, z - 0.5, z + t + 0.5, SPLINE, blm * ms, 0.0)
+
+
 def clutch_pack(spec, name) -> list[Solid]:
     """Alternating outer/inner plates, starting and ending with an outer plate."""
     px, c = Px(spec), spec["clutches"][name]
@@ -145,16 +226,14 @@ def clutch_pack(spec, name) -> list[Solid]:
     plates = []
     for i in range(total):
         z = z0 + i * (t + gap)
-        if i % 2 == 0:
-            tabs = spec["rings"]["differential_case"]["rim_slots"] if name == "lsd" else 0
-            p = _plate(px, z, t, *c["outer_plate_r_px"], tabs=tabs,
+        outer = i % 2 == 0
+        kind = "outer" if outer else "inner"
+        if name == "pilot":
+            p = _pilot_plate(spec, z, t, outer)
+        elif outer:
+            p = _plate(px, z, t, *c["outer_plate_r_px"], tabs=spec["rings"]["differential_case"]["rim_slots"],
                        tab_r=c.get("outer_plate_tab_r_px"))
-            kind = "outer"
         else:
-            r0, r1 = c["inner_plate_r_px"]
-            if r0 is None:                      # splined straight onto the sun gear
-                r0 = planetary(spec).sun_pitch_r
-            p = _plate(px, z, t, r0, r1)
-            kind = "inner"
+            p = _lsd_inner_plate(spec, z, t, c["inner_plate_r_px"][1])
         plates.append(_one(p, f"{name}_clutch_{kind}_{i + 1}"))
     return plates
