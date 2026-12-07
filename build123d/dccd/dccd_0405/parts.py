@@ -95,6 +95,8 @@ def differential_case(spec) -> Solid:
     slot = Pos(0, R / 2, z0 - 1) * Box(px.r(c["rim_slot_width_px"]), R, z1 - z0 + 1, align=A)
     for a in _slot_angles(c["rim_slots"]):
         case -= Rot(0, 0, a) * slot
+    from dccd.dccd_0405.details import case_details
+    case = case_details(spec, case)
     case = _one(case, "differential_case")
     RigidJoint("axis", case, Location((0, 0, 0)))
     return case
@@ -225,11 +227,17 @@ def _pilot_plate(spec, z, t, outer: bool):
         sp, (r0, _) = pc["outer_spline"], pc["outer_plate_r_px"]
         ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
         p = external(sp["teeth"], ms, z, z + t, SPLINE, blm * ms)
-        return p - annulus(z - 0.5, z + t + 0.5, 0, px.r(r0))
+        p -= annulus(z - 0.5, z + t + 0.5, 0, px.r(r0))
+        from dccd.dccd_0405.details import pilot_outer_slots
+        return p - pilot_outer_slots(spec, z, t)
     sp, (_, r1) = pc["inner_spline"], pc["inner_plate_r_px"]
     ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
-    p = annulus(z, z + t, ms * sp["teeth"] / 2 - SPLINE.addendum * ms, px.r(r1))
-    return p - internal_space(sp["teeth"], ms, z - 0.5, z + t + 0.5, SPLINE, blm * ms, 0.0)
+    r_bore = ms * sp["teeth"] / 2 - SPLINE.addendum * ms
+    p = annulus(z, z + t, r_bore, px.r(r1))
+    p -= internal_space(sp["teeth"], ms, z - 0.5, z + t + 0.5, SPLINE, blm * ms, 0.0)
+    from dccd.dccd_0405.details import waffle_bars
+    p = p.solids()[0] if hasattr(p, "solids") and len(p.solids()) == 1 else p
+    return p.cut(*[Pos(0, 0, z) * b for b in waffle_bars(spec, px.r(r1))])
 
 
 def clutch_pack(spec, name) -> list[Solid]:
@@ -241,8 +249,17 @@ def clutch_pack(spec, name) -> list[Solid]:
     z0, z1 = px.z(c["x_px"][0]), px.z(c["x_px"][1])
     gap = ((z1 - z0) - total * t) / max(total - 1, 1)
     plates = []
+    made = {}                                  # build each kind once at z=0, then place copies
     for i in range(total):
         z = z0 + i * (t + gap)
+        if name == "pilot":
+            outer = i % 2 == 0
+            kind = "outer" if outer else "inner"
+            if kind not in made:
+                made[kind] = _pilot_plate(spec, 0.0, t, outer)
+            p = Pos(0, 0, z) * made[kind]
+            plates.append(_one(p, f"{name}_clutch_{kind}_{i + 1}"))
+            continue
         outer = i % 2 == 0
         kind = "outer" if outer else "inner"
         if name == "pilot":

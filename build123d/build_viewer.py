@@ -28,7 +28,10 @@ STEEL = 7.85  # g/cm3, used for every part until materials are known
 # Evidence level per part prefix: documented > photo > drawing > estimate.
 EVIDENCE_0405 = [
     ("differential_case", "drawing", "Factory section (TRB p85); 8-slot rim from teardown photos; 65-tooth ring gear derived; pilot splines estimated"),
-    ("top_cap", "estimate", "Position from the factory section; shape from teardown photos"),
+    ("top_cap", "photo", "8 tabs, 3 holes, splined hub and helical oil pump drive gear from teardown photos; teeth counts and sizes estimated"),
+    ("snap_ring", "photo", "Seen holding the top cap (blingstrom photo 16); section estimated"),
+    ("yoke_stopper", "photo", "Anti-rotation loop between the extension case guides (service manual 6MT-47); sizes estimated"),
+    ("coil_lead", "photo", "Coil lead and connector from photos; routing and sizes estimated"),
     ("lsd_washer", "estimate", "Seen in the blingstrom teardown; size estimated"),
     ("planetary_carrier", "photo", "Drum, screws, pins, ramps and output spline from teardown photos; sizes from the section"),
     ("pinion_pin_", "photo", "Pressed flush through both plates; ring groove and stake mark from photos"),
@@ -40,8 +43,8 @@ EVIDENCE_0405 = [
     ("cam_ball_", "documented", "3 balls (TRB p82, p85); size from the section"),
     ("pilot_clutch_hub", "drawing", "Factory section; ball ramps seen in the Jonny trans video; 50-tooth spline estimated"),
     ("thrust_needle_bearing", "drawing", "Factory section"),
-    ("armature", "drawing", "Factory section"),
-    ("pilot_clutch_", "estimate", "Plate count and spline teeth (64 outer, 50 inner) estimated; still open"),
+    ("armature", "drawing", "Factory section; 4 tabs and 4 holes from the Jonny trans video (identification unconfirmed)"),
+    ("pilot_clutch_", "estimate", "Plate count and spline teeth (64 outer, 50 inner) estimated; oil slots and waffle facing from video frames"),
     ("electromagnet_yoke", "drawing", "Factory section"),
     ("coil", "drawing", "Factory section; 1.0-2.0 ohm, max 4 A (TRB p81, p94)"),
     ("ball_bearing", "drawing", "Factory section; a bearing number would make it exact"),

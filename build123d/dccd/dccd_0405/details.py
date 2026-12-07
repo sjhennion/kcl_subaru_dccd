@@ -1,0 +1,198 @@
+"""Detailed builders for the case, top cap, snap ring, electromagnet stopper and lead,
+armature and pilot clutch plates (2004-2005 DCCD). Sources in specs/dccd_2004_2005.yaml."""
+from math import cos, pi, radians, sin, tan
+
+from build123d import (
+    Align, Axis, Box, Cylinder, Edge, Plane, Polyline, Pos, Rot, Solid, Spline, Vector,
+    Wire, extrude, loft, make_face, revolve, sweep, Circle, Sketch, Location,
+)
+
+from dccd.dccd_0405.layout import Px
+from dccd.gears import GEAR, SPLINE, ToothForm, internal_space, outline
+
+A = (Align.CENTER, Align.CENTER, Align.MIN)
+
+
+def annulus(z0, z1, r0, r1) -> Solid:
+    s = Pos(0, 0, z0) * Cylinder(r1, z1 - z0, align=A)
+    return s - Pos(0, 0, z0) * Cylinder(r0, z1 - z0, align=A) if r0 > 0 else s
+
+
+def _one(shape, label):
+    shape = shape.solids()[0] if len(shape.solids()) == 1 else shape
+    shape.label = label
+    return shape
+
+
+def _slot_angles(n, offset=None):
+    off = 360 / n / 2 if offset is None else offset
+    return [i * 360 / n + off for i in range(n)]
+
+
+def helical_gear(z, m, z0, z1, helix_deg, form=GEAR, backlash=0.0, hand=1, sections=6):
+    """Helical gear as a ruled loft through rotated involute sections (transverse module m)."""
+    rp = m * z / 2
+    h = (pi * m / 2 - backlash) / 2 / rp
+    pts = outline(z, m, form, h, form.addendum * m, form.dedendum * m, n_flank=5, n_arc=2)
+    twist = hand * (z1 - z0) * tan(radians(helix_deg)) / rp          # radians over the face width
+    faces = []
+    for i in range(sections):
+        t = i / (sections - 1)
+        a = twist * t
+        rot = [(x * cos(a) - y * sin(a), x * sin(a) + y * cos(a), z0 + (z1 - z0) * t) for x, y in pts]
+        faces.append(make_face(Polyline(*rot, close=True)))
+    return loft(faces, ruled=True)
+
+
+# --- case ------------------------------------------------------------------------------------
+
+def case_details(spec, case: Solid) -> Solid:
+    """Snap-ring groove, oil holes, outer groove and front chamfer on the case shell."""
+    px, c = Px(spec), spec["rings"]["differential_case"]
+    shell = c["rings"][0]
+    r_in, r_out = px.r(shell[2]), px.r(shell[3])
+    gx = c["snap_ring_groove_x_px"]
+    case -= annulus(px.z(gx[0]), px.z(gx[1]), r_in - 0.01, r_in + px.r(c["snap_ring_groove_depth_px"]))
+    for h in c["oil_holes"]:
+        for a in h["angles_deg"]:
+            case -= Rot(0, 0, a) * Pos(0, (r_in + r_out) / 2, px.z(h["x_px"])) * Rot(90, 0, 0) * Cylinder(
+                px.r(h["d_px"]) / 2, (r_out - r_in) + 4)
+    g = c["outer_groove"]
+    zg = px.z(g["x_px"])
+    case -= annulus(zg - g["width_mm"] / 2, zg + g["width_mm"] / 2, r_out - g["depth_mm"], r_out + 1)
+    ch, z0 = c["front_chamfer_mm"], px.z(shell[0])
+    tri = make_face(Polyline((r_out - ch, 0, z0 - 0.01), (r_out + 0.01, 0, z0 - 0.01), (r_out + 0.01, 0, z0 + ch), close=True))
+    case -= revolve(tri, Axis.Z)
+    return case
+
+
+# --- top cap and snap ring -------------------------------------------------------------------
+
+def top_cap(spec) -> Solid:
+    px, t = Px(spec), spec["rings"]["top_cap"]
+    x0, x1, r0, r1 = t["rings"][0]
+    z0, z1 = px.z(x0), px.z(x1)
+    cap = annulus(z0, z1, px.r(r0), px.r(r1))
+    tb = t["tabs"]
+    tab = Pos(0, (px.r(r1) + px.r(tb["r_px"])) / 2, z0) * Box(px.r(tb["width_px"]), px.r(tb["r_px"]) - px.r(r1) + 0.3, z1 - z0, align=A)
+    for a in _slot_angles(tb["count"]):
+        cap += Rot(0, 0, a) * tab
+    ho = t["holes"]
+    for i in range(ho["count"]):
+        a = radians(ho["offset_deg"] + i * 360 / ho["count"])
+        cap -= Pos(px.r(ho["r_px"]) * cos(a), px.r(ho["r_px"]) * sin(a), z0 - 1) * Cylinder(px.r(ho["d_px"]) / 2, z1 - z0 + 2, align=A)
+    # Hub with the internal spline.
+    hb, sp = t["hub"], t["internal_spline"]
+    zh0, zh1 = px.z(hb["x_px"][0]), px.z(hb["x_px"][1])
+    ms = 2 * px.r(sp["tip_r_px"]) / (sp["teeth"] - 2 * SPLINE.addendum)
+    rp_s = ms * sp["teeth"] / 2
+    cap += annulus(zh0, zh1 + 0.01, 0, px.r(hb["r_px"]))
+    # Helical oil pump drive gear on the hub.
+    g = t["gear"]
+    mg = 2 * px.r(g["tip_r_px"]) / (g["teeth"] + 2)
+    gear = helical_gear(g["teeth"], mg, px.z(g["x_px"][0]), px.z(g["x_px"][1]), g["helix_deg"],
+                        hand=1 if g["hand"] == "right" else -1)
+    cap += gear
+    # Bore: internal spline through hub and plate.
+    cap -= annulus(zh0 - 1, z1 + 1, 0, rp_s - SPLINE.addendum * ms)
+    cap -= internal_space(sp["teeth"], ms, zh0 - 1, z1 + 1, SPLINE, 0.1 * ms)
+    return _one(cap, "top_cap")
+
+
+def snap_ring(spec) -> Solid:
+    px, s = Px(spec), spec["rings"]["snap_ring"]
+    z0, z1 = px.z(s["x_px"][0]), px.z(s["x_px"][1])
+    ring = annulus(z0, z1, px.r(s["r_px"][0]), px.r(s["r_px"][1]))
+    gap = s["gap_deg"]
+    wedge = make_face(Polyline((0, 0, 0), (200 * cos(radians(-gap / 2)), 200 * sin(radians(-gap / 2)), 0),
+                               (200 * cos(radians(gap / 2)), 200 * sin(radians(gap / 2)), 0), close=True))
+    ring -= Pos(0, 0, z0 - 1) * extrude(wedge, z1 - z0 + 2)
+    return _one(ring, "snap_ring")
+
+
+# --- electromagnet stopper and coil lead -------------------------------------------------------
+
+def stopper(spec) -> Solid:
+    """Bent loop on the yoke that sits between the extension case guides."""
+    px, y = Px(spec), spec["rings"]["electromagnet_yoke"]
+    s = y["stopper"]
+    r0 = px.r(313) - 0.5                     # yoke outside radius (rings), loop starts just inside it
+    w, L, d = s["width_mm"], s["reach_mm"], s["rod_d_mm"]
+    z = px.z(s["x_px"])
+    # U-shaped path in the XY plane, pointing along +X, then rotated to its angle.
+    path = Wire([Edge.make_line((r0, -w / 2, z), (r0 + L - w / 2, -w / 2, z)),
+                 Edge.make_three_point_arc((r0 + L - w / 2, -w / 2, z), (r0 + L, 0, z), (r0 + L - w / 2, w / 2, z)),
+                 Edge.make_line((r0 + L - w / 2, w / 2, z), (r0, w / 2, z))])
+    prof = Plane(origin=(r0, -w / 2, z), z_dir=(1, 0, 0)) * Circle(d / 2)
+    rod = sweep(prof, path)
+    return _one(Rot(0, 0, s["angle_deg"]) * rod, "yoke_stopper")
+
+
+def coil_lead(spec) -> Solid:
+    """Coil lead leaving the back of the yoke, ending in a connector block."""
+    px, y = Px(spec), spec["rings"]["electromagnet_yoke"]
+    c = y["coil_lead"]
+    zb = px.z(1030)                          # rear face of the yoke
+    r = px.r(250)
+    d, L = c["cable_d_mm"], c["length_mm"]
+    pts = [(r, 0, zb + 0.3), (r + 4, 0, zb + 8), (r + 20, 0, zb + 18), (r + 45, 0, zb + 22), (r + L * 0.75, 0, zb + 15)]
+    path = Spline(*pts)
+    prof = Plane(origin=pts[0], z_dir=path.tangent_at(0)) * Circle(d / 2)
+    cable = sweep(prof, path)
+    cx, cy, cz = pts[-1]
+    bw, bh, bl = c["connector_mm"]
+    conn = Pos(cx + bl / 2 - 1, cy, cz) * Box(bl, bh, bw)
+    return _one(Rot(0, 0, c["angle_deg"]) * (cable + conn), "coil_lead")
+
+
+# --- armature ------------------------------------------------------------------------------
+
+def armature(spec) -> Solid:
+    px, a = Px(spec), spec["rings"]["armature"]
+    x0, x1, r0, r1 = a["rings"][0]
+    z0, z1 = px.z(x0), px.z(x1)
+    arm = annulus(z0, z1, px.r(r0), px.r(r1))
+    tb = a["tabs"]
+    tab = Pos(0, (px.r(r1) + px.r(tb["r_px"])) / 2, z0) * Box(px.r(tb["width_px"]), px.r(tb["r_px"]) - px.r(r1) + 0.3, z1 - z0, align=A)
+    for ang in _slot_angles(tb["count"], tb["offset_deg"]):
+        arm += Rot(0, 0, ang) * tab
+    ho = a["holes"]
+    for i in range(ho["count"]):
+        t = radians(ho["offset_deg"] + i * 360 / ho["count"])
+        arm -= Pos(px.r(ho["r_px"]) * cos(t), px.r(ho["r_px"]) * sin(t), z0 - 1) * Cylinder(px.r(ho["d_px"]) / 2, z1 - z0 + 2, align=A)
+    return _one(arm, "armature")
+
+
+# --- pilot plate surface details -------------------------------------------------------------
+
+def pilot_outer_slots(spec, z, t):
+    """Four curved oil slots through an outer pilot plate."""
+    px, s = Px(spec), spec["clutches"]["pilot"]["outer_plate_oil_slots"]
+    r, w = px.r(s["r_px"]), px.r(s["width_px"])
+    tool = None
+    for i in range(s["count"]):
+        a0 = i * 360 / s["count"] - s["span_deg"] / 2
+        arc = Edge.make_circle(r, Plane.XY.offset(z - 0.5), a0, a0 + s["span_deg"])
+        from build123d import SlotCurve
+        slot = extrude(SlotCurve(arc, w), t + 1)
+        tool = slot if tool is None else tool + slot
+    return tool
+
+
+def waffle_bars(spec, r_out):
+    """Groove bars for a cross-hatched friction face, at z = 0 (cut into the face).
+
+    Returned as a list so the caller can cut them all in one boolean operation,
+    which is far faster than fusing them first.
+    """
+    w = spec["clutches"]["pilot"]["inner_plate_waffle"]
+    p, g, d = w["pitch_mm"], w["groove_mm"], w["depth_mm"]
+    n = int(r_out / p) + 1
+    bars = []
+    for ang in (w["angle_deg"], w["angle_deg"] + 90):
+        for k in range(-n, n + 1):
+            half = (max(r_out ** 2 - (k * p) ** 2, 0)) ** 0.5 + 0.5    # only as long as the chord
+            if half <= 0.5:
+                continue
+            bars.append(Rot(0, 0, ang) * Pos(k * p, 0, -0.01) * Box(g, 2 * half, d + 0.01, align=A))
+    return bars

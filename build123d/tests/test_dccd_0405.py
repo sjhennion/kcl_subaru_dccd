@@ -159,3 +159,28 @@ def test_lsd_outer_plates_sit_in_the_carrier_drum_slots():
     px = Px(SPEC)
     tab_r = px.r(SPEC["clutches"]["lsd"]["outer_plate_tab_r_px"])
     assert tab_r > px.r(SPEC["carrier"]["drum"]["r_px"][0])
+
+
+# --- case, cap and electromagnet detail ---------------------------------------------------------
+
+def test_new_detail_parts_exist():
+    labels = {p.label for p in ALL}
+    for name in ("top_cap", "snap_ring", "yoke_stopper", "coil_lead", "armature"):
+        assert name in labels
+
+
+def test_snap_ring_sits_in_its_groove():
+    # The ring reaches past the case bore, so it only clears the case if the groove is there
+    # (the overlap test checks the clearance).
+    from dccd.dccd_0405.layout import Px
+    px = Px(SPEC)
+    ring_r = SPEC["rings"]["snap_ring"]["r_px"][1]
+    bore_r = SPEC["rings"]["differential_case"]["rings"][0][2]
+    assert ring_r > bore_r
+
+
+def test_top_cap_tabs_sit_in_the_case_rim_slots():
+    tab_r = SPEC["rings"]["top_cap"]["tabs"]["r_px"]
+    bore_r = SPEC["rings"]["differential_case"]["rings"][0][2]
+    assert tab_r > bore_r                                       # tabs reach into the rim
+    assert SPEC["rings"]["top_cap"]["tabs"]["count"] == SPEC["rings"]["differential_case"]["rim_slots"]

@@ -66,20 +66,38 @@ rings:
   differential_case:
     status: measured_drawing / adjusted
     rings:
-      - [455, 880, 280, 298]    # shell; open at the front, closed by the top cap
-    rim_slots: 8                # blingstrom photo 28, trb_203 photos 213-215: 8-slot rim
-    rim_slot_x_px: [455, 575]   # slots run from the front edge over the LSD pack
+      - [440, 880, 280, 298]    # shell; open at the front, the top cap sits inside the rim
+    rim_slots: 8                # blingstrom photos 15, 16, 28; trb_203 photos 213-215: shallow 8-slot rim
+    rim_slot_x_px: [440, 458]   # the top cap's 8 tabs sit in these
     rim_slot_width_px: 40
+    snap_ring_groove_x_px: [442, 446]   # inside the rim, above the cap (blingstrom photo 16)
+    snap_ring_groove_depth_px: 6
+    oil_holes:                  # radial holes through the shell (blingstrom photo 15)
+      - {x_px: 520, d_px: 20, angles_deg: [100, 280]}
+      - {x_px: 858, d_px: 10, angles_deg: [100, 280]}
+    outer_groove: {x_px: 866, width_mm: 1.2, depth_mm: 0.6}   # line around the case near the back
+    front_chamfer_mm: 0.8
+    status_details: photo (features) / estimate (sizes and angles)
     ring_gear_x_px: [600, 725]  # internal teeth (trb_203 photo 213 "upper teeth")
     pilot_spline_x_px: [800, 860]  # internal splines for the pilot clutch (photo 213 "lower splines")
   top_cap:
-    status: estimate (position from fig 224; shape from blingstrom photos 16-18)
+    status: estimate (position from fig 224; shape from blingstrom photos 15, 16, 18)
     note: >
-      closes the front of the case, held by a snap ring; carries an external
-      gear (likely the oil pump drive gear named in sm_6mt 6MT-60) and an
-      internal spline. Removed to service the plates.
+      closes the front of the case, held by a snap ring; carries a helical gear
+      (likely the oil pump drive gear named in sm_6mt 6MT-60; ff_forum_107453
+      post 8) and an internally splined hub. Removed to service the plates.
     rings:
-      - [438, 455, 100, 298]
+      - [448, 455, 100, 278]    # plate, inside the rim
+    tabs: {count: 8, r_px: 292, width_px: 32}
+    holes: {count: 3, d_px: 30, r_px: 205, offset_deg: 30}
+    hub: {x_px: [398, 448], r_px: 122}
+    internal_spline: {teeth: 40, tip_r_px: 95, status: estimate (about 20 visible across half, photo 18)}
+    gear: {teeth: 52, x_px: [418, 446], tip_r_px: 165, helix_deg: 25, hand: right, status: estimate}
+  snap_ring:
+    status: photo (blingstrom 16, 19) / estimate (section)
+    x_px: [442.5, 445.5]
+    r_px: [270, 285]
+    gap_deg: 18
   lsd_washer:
     status: estimate
     note: sits between the top cap and the first plate (blingstrom photos 18-20)
@@ -87,6 +105,19 @@ rings:
   electromagnet_yoke:
     status: measured_drawing
     note: stationary; holds the coil; rides on the double-row ball bearing
+    stopper:                    # bent loop that sits between the extension guides (sm_6mt 6MT-47)
+      angle_deg: 200
+      x_px: 1000
+      rod_d_mm: 2.6
+      reach_mm: 24
+      width_mm: 12
+      status: photo (shape, blingstrom 15, trb_203 213) / estimate (sizes)
+    coil_lead:                  # black lead and connector (blingstrom 28, trb_203 212)
+      angle_deg: 330
+      cable_d_mm: 3.2
+      length_mm: 90
+      connector_mm: [10, 14, 22]
+      status: photo / estimate (sizes, routing)
     rings:
       - [885, 1030, 288, 313]
       - [885, 930, 205, 288]
@@ -102,6 +133,9 @@ rings:
   armature:
     status: measured_drawing
     rings: [[772, 797, 168, 253]]
+    tabs: {count: 4, r_px: 275, width_px: 40, offset_deg: 45}   # Jonny trans screenshots 2-3 (4-tab plate)
+    holes: {count: 4, d_px: 20, r_px: 212, offset_deg: 0}
+    status_details: photo (tabs, holes; identification as armature unconfirmed) / estimate (sizes)
   pilot_clutch_hub:
     status: measured_drawing / adjusted
     note: cam 1, three ball recesses in its front face
@@ -209,3 +243,5 @@ clutches:
       pitch_r_px: 154
       status: estimate
     spline_backlash_modules: 0.15
+    outer_plate_oil_slots: {count: 4, r_px: 236, width_px: 9, span_deg: 50}   # Jonny trans screenshots 2-3
+    inner_plate_waffle: {pitch_mm: 3.0, groove_mm: 0.6, depth_mm: 0.2, angle_deg: 45}   # waffle facing (estimate)

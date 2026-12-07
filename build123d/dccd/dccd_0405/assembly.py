@@ -2,6 +2,7 @@
 from build123d import Color, Compound, Location
 
 from dccd.dccd_0405 import carrier as C
+from dccd.dccd_0405 import details as D
 from dccd.dccd_0405 import parts as P
 from dccd.dccd_0405.layout import load
 
@@ -13,6 +14,9 @@ STEEL = Color(0.62, 0.64, 0.67)
 COLORS = {
     "differential_case": Color(0.45, 0.47, 0.5),
     "top_cap": Color(0.4, 0.42, 0.45),
+    "snap_ring": Color(0.2, 0.2, 0.22),
+    "yoke_stopper": Color(0.7, 0.72, 0.7),
+    "coil_lead": Color(0.1, 0.1, 0.1),
     "planetary_carrier": Color(0.75, 0.55, 0.25),
     "sun_gear": Color(0.85, 0.35, 0.3),
     "pinion_pin": Color(0.7, 0.72, 0.75),
@@ -39,16 +43,16 @@ def _color(shape):
 def groups(spec=None) -> dict[str, list]:
     spec = spec or load()
     return {
-        "case": [P.differential_case(spec), P.ring_part(spec, "top_cap"),
+        "case": [P.differential_case(spec), D.top_cap(spec), D.snap_ring(spec),
                  P.ring_part(spec, "lsd_washer")],
         "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
                       *C.pinion_pins(spec), *C.carrier_screws(spec)],
         "lsd_clutch": P.clutch_pack(spec, "lsd"),
         "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),
                      P.ring_part(spec, "thrust_needle_bearing")],
-        "pilot_clutch": [P.ring_part(spec, "armature"), *P.clutch_pack(spec, "pilot")],
+        "pilot_clutch": [D.armature(spec), *P.clutch_pack(spec, "pilot")],
         "electromagnet": [P.ring_part(spec, "electromagnet_yoke"), P.ring_part(spec, "coil"),
-                          P.ring_part(spec, "ball_bearing")],
+                          P.ring_part(spec, "ball_bearing"), D.stopper(spec), D.coil_lead(spec)],
     }
 
 
