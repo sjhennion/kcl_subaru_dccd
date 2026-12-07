@@ -279,3 +279,54 @@ clutches:
                                      # internally toothed plates (bohp6JDQqv0 04:04); staggered from plate to plate (narration 04:22)
     slot_stagger_deg: 45             # rounded to whole inner-spline teeth when the plates are placed
     plate_waffle: {pitch_mm: 3.0, groove_mm: 0.6, depth_mm: 0.2, angle_deg: 45}   # both kinds are waffle-faced (videos); sizes estimate
+
+# --- Simulation -------------------------------------------------------------------------------
+# Physical parameters for the mechanism simulation (sim/dccd_sim.js). Geometry (tooth counts,
+# clutch radii and plate counts, ball cam radius and ramp angle, inertias) is NOT repeated here:
+# build_viewer.py derives it from the parts above and writes it into the viewer's model.json.
+simulation:
+  members:                       # which rotating member each part belongs to (by label prefix)
+    ring: [differential_case, top_cap, snap_ring, oil_pump_drive_gear, lsd_washer, pilot_clutch_outer, armature]
+    sun: [sun_gear, lsd_clutch_inner, front_drive_pinion_shaft]
+    carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer, pilot_clutch_hub,
+              pilot_clutch_inner, cam_ball, thrust_needle_bearing]
+    static: [electromagnet_yoke, coil, ball_bearing, yoke_stopper, coil_lead]
+    note: >
+      LSD outer plates key to the carrier drum, inner plates run on the sun. Pilot outer plates key
+      to the case splines, inner plates to the pilot hub, which turns with the carrier apart from
+      the few degrees the ball cam allows. The armature is taken to turn with the case (estimate).
+      The front drive pinion shaft belongs to the transmission; it turns with the sun.
+  inertia_exclude: [front_drive_pinion_shaft]   # not part of the DCCD's own inertia
+  density_kg_m3: 7850            # steel, every part, until materials are known
+  coil:
+    resistance_ohm: 1.5          # documented range 1.0-2.0 (trb_203 p81, p94); mid value
+    max_current_a: 4.0           # documented (trb_203 p94): the ECU limits the coil to 4 A
+    pwm_hz: [300, 2000]          # documented; the simulation uses the average voltage
+    inductance_h: 0.05           # estimate: gives L/R ~ 33 ms
+    status: documented (R range, max current) / estimate (inductance)
+  magnet:                        # armature pull vs coil current: F = F_sat * x^2 / (1 + x^2), x = i / i_knee
+    force_sat_n: 3000            # estimate: magnetic pressure at ~1.2 T over the armature pole area
+    current_knee_a: 3.0          # estimate
+    status: estimate
+  friction:
+    lsd_mu: 0.12                 # estimate: wet sintered/paper plates in ATF-type oil
+    pilot_mu: 0.12               # estimate (waffle-faced steel)
+    lsd_interfaces: 11           # 12 plates alternating carrier / sun = 11 sliding faces (the end plates'
+                                 # faces against the carrier and the washer are not counted)
+    pilot_interfaces: 6          # 7 plates alternating case / hub
+    slip_smoothing_rad_s: 0.05   # friction rises to full capacity over this slip (numerical regularisation;
+                                 # a locked clutch creeps by less than this)
+    status: estimate
+  ball_cam:
+    note: >
+      V ramps (spec carrier.ball_cam): pilot torque T_p through 3 balls at radius r_cam on ramps
+      of angle a gives an axial force F = T_p / (r_cam * tan a), in either direction of slip.
+      That force squeezes the LSD pack.
+  thermal:
+    oil_temp_c: 80               # estimate: transfer case oil in normal running
+    lsd_h_w_k: 25                # estimate: heat carried away by the oil from the LSD pack, per kelvin
+    pilot_h_w_k: 10              # estimate
+    specific_heat_j_kg_k: 460    # steel
+    status: estimate
+  limits:
+    max_speed_rpm: 12000         # the simulation stops a member running away (e.g. a torque with no load)

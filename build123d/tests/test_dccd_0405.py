@@ -265,3 +265,70 @@ def test_explode_chain_preserves_gaps_between_assemblies():
     hi = {k: sh[k] + max([0.0, *d.get(k, [])]) for k in EXPLODE_CHAIN}
     for front, back in zip(EXPLODE_CHAIN, EXPLODE_CHAIN[1:]):
         assert hi[front] == pytest.approx(lo[back])
+
+
+# --- mechanism simulation (sim/) ---------------------------------------------------------------
+
+def test_every_part_belongs_to_a_simulation_member():
+    from dccd.dccd_0405.sim_data import member_of
+    assert [p.label for p in ALL if member_of(p.label, SPEC) is None] == []
+
+
+def test_committed_sim_parameters_match_the_model():
+    # sim/params.json is what the simulation and its tests run on; build_viewer.py rewrites it.
+    import json
+    from pathlib import Path
+    from dccd.dccd_0405.sim_data import sim_parameters
+    want = json.loads(json.dumps(sim_parameters(SPEC, ALL)))
+    have = json.loads((Path(__file__).parents[1] / "sim" / "params.json").read_text())
+
+    def same(a, b, where=""):
+        if isinstance(a, dict):
+            assert a.keys() == b.keys(), where
+            for k in a:
+                same(a[k], b[k], f"{where}.{k}")
+        elif isinstance(a, list):
+            assert len(a) == len(b), where
+            for i, (x, y) in enumerate(zip(a, b)):
+                same(x, y, f"{where}[{i}]")
+        elif isinstance(a, float):
+            assert b == pytest.approx(a, rel=1e-6), where
+        else:
+            assert a == b, where
+    same(want, have)
+
+
+def test_simulated_motion_keeps_the_gears_meshed():
+    # The simulation turns each member by its angle (pinions also about their own pins, as the
+    # viewer does). Posed at arbitrary angles, no two gears may interfere.
+    from math import degrees
+    from build123d import Pos, Rot
+    k, e = PL.sun_teeth / PL.ring_teeth, PL.sun_teeth / PL.pinion_teeth
+    a, b = -1.3, 2.2                                       # sun and carrier angles, rad
+    th = {"pinion_inner": -e * (a - b), "pinion_outer": e * (a - b)}
+    by = {p.label: p for p in ALL}
+    sun = Rot(0, 0, degrees(a)) * by["sun_gear"]
+    case = Rot(0, 0, degrees(k * a + (1 - k) * b)) * by["differential_case"]
+    posed = []
+    for p in ALL:
+        if p.label.startswith(("pinion_inner", "pinion_outer")):
+            c = p.center()
+            spin = th["pinion_inner" if p.label.startswith("pinion_inner") else "pinion_outer"]
+            posed.append(Rot(0, 0, degrees(b)) * (Pos(c.X, c.Y, 0) * (Rot(0, 0, degrees(spin)) * (Pos(-c.X, -c.Y, 0) * p))))
+    for i, q in enumerate(posed):
+        for other in [sun, case] + posed[i + 1:]:
+            x = q & other
+            assert (x.volume if x else 0) < 0.01
+
+
+def test_simulation_physics():
+    # The simulation's own tests (node): kinematics, 35:65 split, capacity chain, power balance.
+    import shutil
+    import subprocess
+    from pathlib import Path
+    node = shutil.which("node") or ("/opt/node22/bin/node" if Path("/opt/node22/bin/node").exists() else None)
+    if not node:
+        pytest.skip("node is not installed")
+    test_file = Path(__file__).parents[1] / "sim" / "test" / "dccd_sim.test.js"
+    r = subprocess.run([node, "--test", str(test_file)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]

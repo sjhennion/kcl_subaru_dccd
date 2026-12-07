@@ -1,0 +1,109 @@
+// Physics checks for the DCCD simulation. Run: node --test sim/test
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { DCCD, RPM } = require("../dccd_sim.js");
+const P = require(path.join(__dirname, "..", "params.json"));
+
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
+const W = 100;                                       // rad/s, about 955 rpm
+
+function road(sim, { frontGrip = 5000, rearGrip = 5000 } = {}) {
+  Object.assign(sim.ports.front, { mode: "load", roadSpeed: W, grip: frontGrip, stiffness: 400 });
+  Object.assign(sim.ports.rear, { mode: "load", roadSpeed: W, grip: rearGrip, stiffness: 400 });
+  return sim.setSpeed(W);
+}
+
+test("ring speed follows the double-pinion relation", () => {
+  const s = new DCCD(P);
+  Object.assign(s.ports.input, { mode: "torque", torque: 0 });
+  Object.assign(s.ports.front, { mode: "speed", speed: 120, follow: 0.001 });
+  Object.assign(s.ports.rear, { mode: "speed", speed: 90, follow: 0.001 });
+  const o = s.step(0.5);
+  const k = P.teeth.sun / P.teeth.ring;
+  near(o.speed.front, 120, 1e-3, "front");
+  near(o.speed.rear, 90, 1e-3, "rear");
+  near(o.speed.input, k * 120 + (1 - k) * 90, 1e-3, "ring");
+  // Pinions: inner spins against the sun, outer with it; the outer drives the ring.
+  const e = P.teeth.sun / P.teeth.pinion;
+  near(o.angle.pinion_inner, -e * (o.angle.sun - o.angle.carrier), 1e-9, "inner pinion");
+  near(o.angle.pinion_outer * P.teeth.pinion / P.teeth.ring + o.angle.carrier, o.angle.ring, 1e-9, "outer pinion meshes the ring");
+});
+
+test("open (no current): torque splits by the tooth counts, 35:65", () => {
+  const s = road(new DCCD(P));
+  Object.assign(s.ports.input, { mode: "torque", torque: 300 });
+  const o = s.step(3);
+  near(o.frontShare, P.teeth.sun / P.teeth.ring, 0.005, "front share");
+  near(o.torque.front + o.torque.rear, 300, 3, "outputs carry the input torque");
+  near(o.lsd.torque, 0, 1e-9, "no clutch torque");
+});
+
+test("coil current rises with the coil's time constant", () => {
+  const s = new DCCD(P);
+  s.coil.voltage = 6;
+  const tau = P.coil.inductance_h / P.coil.resistance_ohm;
+  const o = s.step(tau);
+  near(o.coil.current, (6 / P.coil.resistance_ohm) * (1 - Math.exp(-1)), 0.01, "current at one time constant");
+});
+
+test("slipping LSD carries its capacity, which follows the magnet, pilot and ball cam chain", () => {
+  const s = new DCCD(P);
+  Object.assign(s.ports.input, { mode: "torque", torque: 0 });
+  Object.assign(s.ports.front, { mode: "speed", speed: 110, follow: 0.001 });
+  Object.assign(s.ports.rear, { mode: "speed", speed: 90, follow: 0.001 });
+  s.coil.voltage = 4.5;                               // 3 A
+  const o = s.step(1);
+  const c = P.clutch, i = o.coil.current;
+  const F = P.magnet.force_sat_n * (i / P.magnet.current_knee_a) ** 2 / (1 + (i / P.magnet.current_knee_a) ** 2);
+  const pilot = c.pilot.mu * c.pilot.faces * c.pilot.r_eff * F;
+  const lsd = c.lsd.mu * c.lsd.faces * c.lsd.r_eff * pilot * P.ball_cam.force_per_torque;
+  near(Math.abs(o.lsd.torque), lsd, lsd * 1e-3, "LSD torque at capacity");
+  near(Math.abs(o.pilot.torque), pilot, pilot * 2e-2, "pilot torque at capacity");
+  assert.ok(o.lsd.torque < 0, "LSD drags the faster sun back");
+  // Steady speeds: the external torques on the whole unit balance.
+  near(o.torque.input - o.torque.front - o.torque.rear, 0, 0.5, "torque balance");
+});
+
+test("front wheels on ice: current moves torque to the rear and stops the front spinning", () => {
+  const run = (volts) => {
+    const s = road(new DCCD(P), { frontGrip: 30 });
+    Object.assign(s.ports.input, { mode: "speed", speed: W + 5, follow: 0.02 });
+    s.coil.voltage = volts;
+    return s.step(3);
+  };
+  const open = run(0), locked = run(6);
+  // Open: the front can only take 30 N*m, so the rear gets 30 * (1-k)/k.
+  const k = P.teeth.sun / P.teeth.ring;
+  near(open.torque.rear, 30 * (1 - k) / k, 2, "open rear torque");
+  assert.ok(open.speed.front - open.speed.rear > 5, "open: front spins up");
+  assert.ok(locked.torque.rear > 4 * open.torque.rear, `locked rear torque ${locked.torque.rear}`);
+  assert.ok(Math.abs(locked.lsd.slip) < Math.abs(open.lsd.slip) / 10, "locked: little slip");
+});
+
+test("power balance: input = outputs + clutch heat + kinetic energy change", () => {
+  const s = road(new DCCD(P), { frontGrip: 60 });
+  Object.assign(s.ports.input, { mode: "torque", torque: 250 });
+  s.coil.voltage = 3;
+  for (let i = 0; i < 40; i++) {
+    const o = s.step(0.01);
+    const p = o.power, err = p.input - p.front - p.rear - p.clutches - p.kinetic;
+    near(err, 0, 0.01 * Math.abs(p.input) + 2, `power at t=${o.t.toFixed(2)}`);
+  }
+});
+
+test("clutch heat warms the LSD pack while it slips", () => {
+  const s = new DCCD(P);
+  Object.assign(s.ports.front, { mode: "speed", speed: 120, follow: 0.001 });
+  Object.assign(s.ports.rear, { mode: "speed", speed: 80, follow: 0.001 });
+  s.coil.voltage = 6;
+  const o = s.step(2);
+  assert.ok(o.lsd.temp > P.thermal.oil_temp_c + 5, `LSD at ${o.lsd.temp} C`);
+});
+
+test("over-constrained ports are reported, not silently fought", () => {
+  const s = new DCCD(P);
+  for (const n of ["input", "front", "rear"]) Object.assign(s.ports[n], { mode: "speed", speed: 50 });
+  const o = s.step(0.05);
+  assert.ok(o.warnings.length > 0);
+});

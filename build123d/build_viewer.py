@@ -166,6 +166,9 @@ def glb_to_gltf_json(glb: Path) -> Path:
 
 
 from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
+from dccd.dccd_0405.sim_data import member_of, sim_parameters  # noqa: E402
+
+SIM_PARAMS = HERE / "sim" / "params.json"
 
 
 def dims(p):
@@ -211,8 +214,17 @@ def main():
             ch = chain_of(p.label, g.label)
             if ch:
                 rec["chain"] = ch
+            rec["member"] = member_of(p.label, spec)
+            if rec["member"] and rec["member"].startswith("pinion"):
+                c = p.center()
+                rec["pivot_mm"] = [round(c.X, 4), round(c.Y, 4)]      # the pinion's own axis
             parts.append(rec)
     export(asm, "dccd_2004_2005")
+    solids = [p for g in asm.children for p in g.children]
+    sim = sim_parameters(spec, solids)
+    SIM_PARAMS.write_text(json.dumps(sim, indent=1) + "\n")
+    (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
+    (OUT / "sim" / "dccd_sim.js").write_text((HERE / "sim" / "dccd_sim.js").read_text())
 
     port = dccd_assembly(spec=load_port())
     port_parts = []
@@ -231,7 +243,7 @@ def main():
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.gltf.json",
-             "groups": groups, "parts": parts, "chain": chain_info,
+             "groups": groups, "parts": parts, "chain": chain_info, "sim": sim,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

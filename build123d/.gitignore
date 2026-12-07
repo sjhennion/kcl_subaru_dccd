@@ -4,3 +4,4 @@ __pycache__/
 viewer/models/
 viewer/data/
 viewer/frames/
+viewer/sim/
