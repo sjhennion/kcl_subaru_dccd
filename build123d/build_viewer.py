@@ -30,7 +30,9 @@ EVIDENCE_0405 = [
     ("differential_case", "drawing", "Factory section (TRB p85); 8-slot rim from teardown photos; 65-tooth ring gear derived; pilot splines estimated"),
     ("top_cap", "estimate", "Position from the factory section; shape from teardown photos"),
     ("lsd_washer", "estimate", "Seen in the blingstrom teardown; size estimated"),
-    ("planetary_carrier", "photo", "Pin pairs measured on the carrier photo (TRB p82); plates from the section"),
+    ("planetary_carrier", "photo", "Drum, screws, pins, ramps and output spline from teardown photos; sizes from the section"),
+    ("pinion_pin_", "photo", "Pressed flush through both plates; ring groove and stake mark from photos"),
+    ("carrier_screw_", "estimate", "3 countersunk cross-recess screws (photo); M4 x 10 ISO 7046 is a guess"),
     ("sun_gear", "photo", "23 teeth counted in a teardown photo; involute, module from the scale estimate"),
     ("pinion_", "drawing", "16 teeth from the section, snapped to the module; involute, phased to mesh"),
     ("lsd_clutch_inner", "documented", "6 inner plates on the sun gear's teeth, bow-tie bore (blingstrom teardown); sizes estimated"),
@@ -122,6 +124,16 @@ def merge_primitives(glb: Path) -> None:
     while len(out) % 4:
         out.append(0)
     doc["accessors"], doc["bufferViews"] = accs, views
+    # The viewer uses plain colours: drop textures (the fastener library adds one) along with
+    # the texture coordinates removed above.
+    for k in ("images", "textures", "samplers"):
+        doc.pop(k, None)
+    for mat in doc.get("materials", []):
+        pbr = mat.get("pbrMetallicRoughness", {})
+        for k in ("baseColorTexture", "metallicRoughnessTexture"):
+            pbr.pop(k, None)
+        for k in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+            mat.pop(k, None)
     doc["buffers"] = [{"byteLength": len(out)}]
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)

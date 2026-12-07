@@ -36,7 +36,7 @@ window.renderAll=async function(o){
     const base=m.material.color.clone();
     const mat=new THREE.MeshStandardMaterial({color:base,metalness:0.08,roughness:0.55,side:THREE.DoubleSide});
     mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(!gl_FrontFacing){gl_FragColor.rgb*=0.8;}');};
-    const v=(idx+1)*6;const idMat=new THREE.MeshBasicMaterial({color:new THREE.Color(v/255,0,0),side:THREE.DoubleSide});
+    const v=idx+1;const idMat=new THREE.MeshBasicMaterial({color:new THREE.Color((v&255)/255,(v>>8)/255,0),side:THREE.DoubleSide});
     m.material=mat;meshInfo.push({m,mat,idMat,base,ev:o.evidence[p.userData.pid]});
     const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,28),new THREE.LineBasicMaterial({color:0x111214,transparent:true,opacity:0.35}));e.name='edges';m.add(e);}});}
   const basePos=groups.map(g=>g.position.clone());

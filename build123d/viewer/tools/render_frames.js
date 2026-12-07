@@ -22,7 +22,7 @@ const EVC={documented:'#1d4ed8',photo:'#0891b2',drawing:'#9a9ea6',estimate:'#ff4
         fs.writeFileSync(path.join(dir,`${k}.id.png`),Buffer.from(id.split(',')[1],'base64'));});
       console.log(m.id,st,frames.length);
     }
-    m.frames={n:N,states:STATES.map(s=>s.id),dir:`frames/${m.id}`,step:6};
+    m.frames={n:N,states:STATES.map(s=>s.id),dir:`frames/${m.id}`,encoding:'rg16'};
   }
   fs.writeFileSync(path.join(root,'data/model.json'),JSON.stringify(data,null,1));
   await b.close();srv.close();

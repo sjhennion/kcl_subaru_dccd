@@ -245,7 +245,7 @@ async function pickStill(e){
   const t=still.ids[key],r=img.getBoundingClientRect(),sc=Math.min(r.width/t.w,r.height/t.h);
   const x=Math.floor((e.clientX-r.left-(r.width-t.w*sc)/2)/sc),y=Math.floor((e.clientY-r.top-(r.height-t.h*sc)/2)/sc);
   if(x<0||y<0||x>=t.w||y>=t.h){showSel(null);return;}
-  const v=t.g.getImageData(x,y,1,1).data[0],idx=Math.round(v/still.m.frames.step)-1,p=still.m.parts[idx];
+  const d=t.g.getImageData(x,y,1,1).data,idx=still.m.frames.encoding==='rg16'?d[0]+256*d[1]-1:Math.round(d[0]/still.m.frames.step)-1,p=still.m.parts[idx];
   showSel(p?parts.find(o=>o.userData.pid===p.id)||null:null);
 }
 
