@@ -117,14 +117,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nice=id=>{const s=id.replace(/_(\d+)$/,' $1').replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
 const vp=$('vp');
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.localClippingEnabled=true;
-vp.prepend(renderer.domElement);
+let renderer=null;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.localClippingEnabled=true;
+  vp.prepend(renderer.domElement);
+}catch(e){renderer=null;}
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(35,1,0.001,50);
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;
+const controls=renderer?new OrbitControls(camera,renderer.domElement):null;
+if(controls)controls.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,1.6));
 const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-2,3,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0xffffff,0.8);rim.position.set(3,-1,-3);scene.add(rim);
@@ -138,7 +141,7 @@ bgColour();
 new MutationObserver(bgColour).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bgColour);
 
-function size(){const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function size(){if(!renderer)return;const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const ro=new ResizeObserver(size);ro.observe(vp);
 
 function material(src){
@@ -156,12 +159,30 @@ async function fetchBytes(url){
   const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length;}return buf.buffer;
 }
 
+function gltfJsonToGlb(buf){
+  // The model ships as glTF JSON with its binary buffer as a base64 data: URI. Decode it here and
+  // rebuild a GLB in memory, so the loader never has to fetch a data: address (the page's
+  // security policy may refuse that).
+  const doc=JSON.parse(new TextDecoder().decode(buf));
+  const uri=doc.buffers[0].uri||'',b64=uri.slice(uri.indexOf(',')+1),raw=atob(b64);
+  const bin=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bin[i]=raw.charCodeAt(i);
+  delete doc.buffers[0].uri;doc.buffers[0].byteLength=bin.length;
+  let js=new TextEncoder().encode(JSON.stringify(doc));
+  const jl=Math.ceil(js.length/4)*4,bl=Math.ceil(bin.length/4)*4;
+  const out=new Uint8Array(12+8+jl+8+bl),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.fill(0x20,20,20+jl);out.set(js,20);
+  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);out.set(bin,28+jl);
+  return out.buffer;
+}
+
 async function loadModel(m){
   $('load').style.display='grid';$('load').textContent='Loading model…';
   if(model){pivot.remove(model);model.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});}
   meshes=[];parts=[];groups={};selected=null;showSel(null);
   const buf=await fetchBytes(m.file);
-  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(buf,'',res,rej));
+  $('load').textContent='Preparing model…';
+  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(gltfJsonToGlb(buf),'',res,rej));
   model=gltf.scene;pivot.add(model);
   const info=Object.fromEntries(m.parts.map(p=>[p.id,p]));
   model.traverse(o=>{
@@ -177,13 +198,15 @@ async function loadModel(m){
   });
   const box=new THREE.Box3().setFromObject(pivot);box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;
   $('cut').min=-1;$('cut').max=1;
-  buildPanel(m);applyAll();view('iso');$('load').style.display='none';
+  buildPanel(m);applyAll();view('iso');
+  if(!renderer){$('load').textContent='Model loaded ('+parts.length+' parts), but this browser could not start WebGL, so the 3D view cannot be drawn. The parts list and facts still work.';return;}
+  $('load').style.display='none';
 }
 
 function applyAll(){
   for(const k in groups){const g=groups[k];g.node.position.copy(g.base);g.node.position.z+=g.f*st.explode/1000;}
   plane.constant=center.z+st.cut*radius;
-  renderer.clippingPlanes=st.section?[plane]:[];
+  if(renderer)renderer.clippingPlanes=st.section?[plane]:[];
   $('explodeOut').textContent=st.explode+' mm';
   $('cutOut').textContent=st.section?(Math.abs(st.cut)<0.01?'centre':(st.cut*radius*1000).toFixed(0)+' mm'):'off';
   $('cut').disabled=!st.section;
@@ -197,6 +220,7 @@ function applyAll(){
 }
 
 function view(v){
+  if(!controls)return;
   const vf=THREE.MathUtils.degToRad(camera.fov),hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);
   const d=radius*1.08/Math.sin(Math.min(vf,hf)/2),c=center.clone();
   const dir={iso:new THREE.Vector3(0.55,0.5,0.75),side:new THREE.Vector3(0,0.02,1),end:new THREE.Vector3(-1,0.02,0.02)}[v];
@@ -241,8 +265,8 @@ $('colour').onclick=e=>{const b=e.target.closest('button');if(!b)return;colourMo
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
 
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener('pointerup',e=>{
+if(renderer)renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+if(renderer)renderer.domElement.addEventListener('pointerup',e=>{
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
   const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
@@ -251,7 +275,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   showSel(hits[0]?.object.userData.owner||null);
 });
 
-function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);}
+function loop(){if(!renderer)return;requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);}
 
 try{
   data=await (await fetch('data/model.json')).json();
