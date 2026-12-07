@@ -171,6 +171,21 @@ function gltfJsonToGlb(buf){
   return out.buffer;
 }
 
+// A plain round shaft looks still while it turns: paint a white index stripe along it (a viewer
+// mark, not a part; it is a child of the shaft's node, so it turns with the shaft).
+function addIndexStripe(part){
+  if(!part)return;
+  let zmin=Infinity,zmax=-Infinity;const v=new THREE.Vector3(),pts=[];
+  part.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);pts.push([Math.hypot(v.x,v.y),v.z]);zmin=Math.min(zmin,v.z);zmax=Math.max(zmax,v.z);}});
+  // radius of the plain front end (the middle is splined into the sun)
+  let r=0;for(const [rr,z] of pts)if(z<zmin+0.15*(zmax-zmin))r=Math.max(r,rr);
+  if(!r)return;
+  const len=zmax-zmin,geo=new THREE.BoxGeometry(r*0.5,r*0.12,len*0.995);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,metalness:0,side:THREE.DoubleSide});
+  const m=new THREE.Mesh(geo,mat);m.position.set(r*0.98,0,zmin+len/2);m.name='indexStripe';part.add(m);
+}
+
 async function loadModel(m){
   cur=m;
   $('load').style.display='grid';$('load').textContent='Loading model…';
@@ -192,6 +207,7 @@ async function loadModel(m){
       e.name='edges';o.add(e);meshes.push(o);
     }
   });
+  addIndexStripe(parts.find(o=>o.userData.pid==='front_drive_pinion_shaft'));
   const box=new THREE.Box3().setFromObject(pivot);box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;
   $('cut').min=-1;$('cut').max=1;
   buildPanel(m);panel.init(m);applyAll();view('iso');

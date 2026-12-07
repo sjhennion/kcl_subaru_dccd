@@ -47,8 +47,8 @@
   },
   {
    "id": "carrier",
-   "mass": 2.3470951240431526,
-   "inertia": 0.003128213208773021,
+   "mass": 2.3825127987356334,
+   "inertia": 0.003133245042046456,
    "parts": [
     "carrier_front",
     "carrier_rear",
@@ -58,7 +58,8 @@
     "pilot_clutch_hub",
     "pilot_clutch_inner",
     "cam_ball",
-    "thrust_needle_bearing"
+    "thrust_needle_bearing",
+    "transfer_drive_gear"
    ]
   },
   {

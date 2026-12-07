@@ -8,6 +8,7 @@ Views:
   end  - plane normal to the case axis through the middle of the planetary gears; (u, v) = (x, y).
          Parts here turn in the plane, so the page animates them with the simulation.
   side - plane through the axis; (u, v) = (z, x): axial position across, radius up.
+  output - like end, through the transfer drive gear (the rear output).
 """
 from build123d import Face, GeomType, Plane, Pos, Rectangle
 
@@ -86,10 +87,17 @@ def sections(spec, parts) -> dict:
     px = Px(spec)
     x0, x1 = spec["planetary"]["pinion_x_px"]
     z_mid = (px.z(x0) + px.z(x1)) / 2
+    t0, t1 = spec["rings"]["transfer_drive_gear"]["x_px"]
+    z_out = (px.z(t0) + px.z(t1)) / 2
     return {
         "units": "mm",
         "end": {"plane_z_mm": round(z_mid, 3), "note": "cut through the middle of the pinions, seen from the front",
                 "parts": section(parts, "end", z_mid)},
         "side": {"note": "cut through the axis; u = axial position (front at 0), v = radius",
                  "parts": section(parts, "side")},
+        # The rear output: through the middle of the transfer drive gear (where the front output
+        # shaft runs inside the carrier's hub).
+        # (the coil lead and the stopper loop are wires the plane crosses obliquely: left out here)
+        "output": {"plane_z_mm": round(z_out, 3), "note": "cut through the transfer drive gear, seen from the front",
+                   "parts": section([p for p in parts if not p.label.startswith(("coil_lead", "yoke_stopper"))], "end", z_out)},
     }

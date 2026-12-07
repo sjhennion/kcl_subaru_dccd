@@ -181,8 +181,23 @@ rings:
       - [468, 725, 40, null]    # outer radius = sun pitch radius (derived)
   front_drive_pinion_shaft:
     status: measured_drawing
-    note: belongs to the transmission; shown for context, passes through the sun
+    note: >
+      the front output: belongs to the transmission, splined into the sun gear, runs forward to
+      the front differential's hypoid pinion (not modelled)
     rings: [[300, 1050, 0, 22]]
+  transfer_drive_gear:               # the rear output: splined onto the carrier's output stub (sm_6mt 6MT-7 item 10)
+    status: documented (exists, on the carrier stub, transfer ratio 1.000 to the transfer driven gear) / estimate (size, teeth, helix)
+    note: >
+      Drives the transfer driven gear on the rear drive shaft at 1:1 (sm_6mt 6MT-2). A thrust
+      washer (ID 36.3 mm, OD 52 mm, sm_6mt 6MT-52) sits between it and the centre differential,
+      with a flanged ball bearing and a snap ring behind (6MT-7). Not modelled yet: the washer
+      ID is larger than this model's hub at module 1.5 (it fits a module-2.0 scale), so it is
+      left out until the scale is settled.
+    x_px: [1040, 1125]
+    teeth: 40                        # estimate
+    tip_r_px: 165                    # estimate
+    helix_deg: 25                    # estimate
+    hand: right                      # estimate
   sun_bore_spline:                   # sun gear bore -> front drive pinion shaft (blingstrom photo 24 shows it)
     teeth: 24                        # estimate
     pitch_r_mm: 8.6
@@ -192,10 +207,11 @@ carrier:
   status: measured_drawing / adjusted; features from blingstrom photos 23, 25-27, 29 and trb_203 photos 216-218
   front_plate: [572, 598, 98, 268]   # thickened from the drawing's 13 px: the photos show a stout plate
   rear_plate:  [728, 745, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
-  hub:         [745, 1050, 50, 70]   # output sleeve to the transfer drive gear (off figure to the right)
+  hub:         [745, 1130, 50, 70]   # output sleeve to the transfer drive gear. The drawing stops at x 1050
+                                     # ("off figure to the right"); extended so the gear sits behind the electromagnet
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball ramps)
   output_spline:                     # external spline on the hub end (blingstrom photo 27, splined stub)
-    x_px: [960, 1050]
+    x_px: [1035, 1130]               # where the transfer drive gear sits (estimate: behind the electromagnet)
     teeth: 30                        # estimate: about 13 visible across half the stub
     status: estimate
   drum:                              # castellated drum on the front plate; LSD outer plates key into it
@@ -293,7 +309,7 @@ simulation:
     ring: [differential_case, top_cap, snap_ring, oil_pump_drive_gear, lsd_washer, pilot_clutch_outer, armature]
     sun: [sun_gear, lsd_clutch_inner, front_drive_pinion_shaft]
     carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer, pilot_clutch_hub,
-              pilot_clutch_inner, cam_ball, thrust_needle_bearing]
+              pilot_clutch_inner, cam_ball, thrust_needle_bearing, transfer_drive_gear]
     ground: [electromagnet_yoke, coil, ball_bearing, yoke_stopper, coil_lead]
   bodies_note: >
     LSD outer plates key to the carrier drum, inner plates run on the sun. Pilot outer plates key
@@ -305,7 +321,7 @@ simulation:
     front: {body: sun, role: front drive pinion shaft, to the front axle}
     rear: {body: carrier, role: transfer drive gear, to the rear axle}
     coil: {element: coil, role: average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)}
-  inertia_exclude: [front_drive_pinion_shaft]   # not part of the DCCD's own inertia
+  inertia_exclude: [front_drive_pinion_shaft, transfer_drive_gear]   # the outputs belong to the transmission
   density_kg_m3: 7850            # steel, every part, until materials are known
   coil:
     resistance_ohm: 1.5          # documented range 1.0-2.0 (trb_203 p81, p94); mid value

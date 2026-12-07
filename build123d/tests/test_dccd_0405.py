@@ -9,7 +9,9 @@ from dccd.dccd_0405.layout import load, planetary
 
 SPEC = load()
 PL = planetary(SPEC)
-ALL = [p for g in groups(SPEC).values() for p in g] + [P.front_drive_pinion_shaft(SPEC)]
+from dccd.dccd_0405 import details as D                       # noqa: E402
+OUTPUTS = {"front_output": [P.front_drive_pinion_shaft(SPEC)], "rear_output": [D.transfer_drive_gear(SPEC)]}
+ALL = [p for g in groups(SPEC).values() for p in g] + [p for v in OUTPUTS.values() for p in v]
 
 
 def _boxes_touch(a, b):
@@ -237,8 +239,7 @@ def test_explode_parts_never_adds_overlaps():
     # the parts are placed exactly as the viewer places them, and no two may collide
     # (screw threads in their tapped holes excepted, as in the assembled check).
     from dccd.dccd_0405.explode import place
-    moved = place(groups(SPEC), explode=0.0, detail=4.0, spread=0.0)
-    moved.append(P.front_drive_pinion_shaft(SPEC))
+    moved = place({**groups(SPEC), **OUTPUTS}, explode=0.0, detail=4.0, spread=0.0)
     for i, a in enumerate(moved):
         for b in moved[i + 1:]:
             if not _boxes_touch(a, b) or _threaded(a, b):

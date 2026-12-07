@@ -51,12 +51,14 @@ EVIDENCE_0405 = [
     ("electromagnet_yoke", "drawing", "Factory section"),
     ("coil", "drawing", "Factory section; 1.0-2.0 ohm, max 4 A (TRB p81, p94)"),
     ("ball_bearing", "drawing", "Factory section; a bearing number would make it exact"),
-    ("front_drive_pinion_shaft", "drawing", "Transmission part, shown for context"),
+    ("front_drive_pinion_shaft", "drawing", "Front output: transmission shaft splined into the sun gear, to the front differential (section from the factory drawing)"),
+    ("transfer_drive_gear", "estimate", "Rear output: splined onto the carrier stub, drives the rear at 1:1 (service manual); size, teeth and helix estimated"),
 ]
 GROUP_NAMES = {
     "case": "Case", "planetary": "Planetary gear set", "lsd_clutch": "LSD clutch (12 plates)",
     "ball_cam": "Ball cam", "pilot_clutch": "Pilot clutch", "electromagnet": "Electromagnet",
-    "context": "Transmission (context)",
+    "front_output": "Front output shaft",
+    "rear_output": "Rear output (transfer drive gear)",
 }
 
 

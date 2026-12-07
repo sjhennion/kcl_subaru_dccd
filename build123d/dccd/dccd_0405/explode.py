@@ -9,7 +9,7 @@ from build123d import Location
 from dccd.dccd_0405.assembly import EXPLODE
 
 # Order of the assemblies along the axis, front to back, for the compounding part-explode.
-EXPLODE_CHAIN = ["front_cover", "lsd_clutch", "planetary", "ball_cam", "pilot_clutch", "electromagnet"]
+EXPLODE_CHAIN = ["front_cover", "lsd_clutch", "planetary", "ball_cam", "pilot_clutch", "electromagnet", "rear_output"]
 # The case shell encloses the packs and the planetary, so it cannot move as a block: it stays
 # with the anchor, and the front cover (snap ring, top cap, washer) leads the chain instead.
 FRONT_COVER = ("oil_pump_drive_gear", "snap_ring", "top_cap", "lsd_washer")
@@ -52,6 +52,8 @@ def part_motion(label, part):
         out["detail"] = -7
     elif label == "armature":
         out["detail"] = -4                # ahead of the first pilot plate (-3)
+    elif label == "transfer_drive_gear":
+        out["detail"] = 0                 # its own link, behind the electromagnet
     elif label in FRONT_COVER:
         out["detail"] = {"oil_pump_drive_gear": -3, "snap_ring": -2, "top_cap": -1, "lsd_washer": 0}[label]
     if label.startswith(("pinion_inner", "pinion_outer", "pinion_pin_")):

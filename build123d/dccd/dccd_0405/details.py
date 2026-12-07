@@ -113,6 +113,22 @@ def oil_pump_drive_gear(spec) -> Solid:
     return _one(body, "oil_pump_drive_gear")
 
 
+def transfer_drive_gear(spec) -> Solid:
+    """The rear output: helical gear splined onto the carrier's output stub (sizes estimated)."""
+    from dccd.gears import internal_space
+    px, t, c = Px(spec), spec["rings"]["transfer_drive_gear"], spec["carrier"]
+    z0, z1 = px.z(t["x_px"][0]), px.z(t["x_px"][1])
+    mg = 2 * px.r(t["tip_r_px"]) / (t["teeth"] + 2)
+    gear = helical_gear(t["teeth"], mg, z0, z1, t["helix_deg"], hand=1 if t["hand"] == "right" else -1)
+    gear += annulus(z0, z1, 0, mg * (t["teeth"] / 2 - GEAR.dedendum) + 0.05)
+    # Bore: the internal spline that mates the carrier's output spline (same module and teeth).
+    o, r_hub = c["output_spline"], px.r(c["hub"][3])
+    mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)
+    gear -= annulus(z0 - 1, z1 + 1, 0, mo * o["teeth"] / 2 - SPLINE.addendum * mo)
+    gear -= internal_space(o["teeth"], mo, z0 - 1, z1 + 1, SPLINE, 0.15 * mo)
+    return _one(gear, "transfer_drive_gear")
+
+
 def snap_ring(spec) -> Solid:
     px, s = Px(spec), spec["rings"]["snap_ring"]
     z0, z1 = px.z(s["x_px"][0]), px.z(s["x_px"][1])

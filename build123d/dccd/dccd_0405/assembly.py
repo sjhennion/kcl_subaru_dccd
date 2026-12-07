@@ -8,7 +8,8 @@ from dccd.dccd_0405.layout import load
 
 # Exploded view: axial offset per group, in multiples of `explode` (mm).
 EXPLODE = {"case": -5.0, "lsd_clutch": -1.5, "planetary": 0.0,
-           "ball_cam": 1.5, "pilot_clutch": 2.5, "electromagnet": 4.0}
+           "ball_cam": 1.5, "pilot_clutch": 2.5, "electromagnet": 4.0,
+           "front_output": 0.0, "rear_output": 5.5}
 
 STEEL = Color(0.62, 0.64, 0.67)
 COLORS = {
@@ -33,7 +34,8 @@ COLORS = {
     "armature": Color(0.55, 0.4, 0.7),
     "coil": Color(0.8, 0.45, 0.15),
     "electromagnet_yoke": Color(0.35, 0.35, 0.38),
-    "front_drive_pinion_shaft": Color(0.5, 0.5, 0.5),
+    "front_drive_pinion_shaft": Color(0.30, 0.55, 0.85),   # front output (blue, as the front series)
+    "transfer_drive_gear": Color(0.95, 0.45, 0.18),        # rear output (orange, as the rear series)
 }
 
 
@@ -71,7 +73,10 @@ def dccd_0405(spec=None, explode: float = 0.0, with_shaft: bool = True) -> Compo
             if explode:
                 m.move(Location((0, 0, explode * EXPLODE[name])))
         children.append(Compound(children=members, label=name))
-    if with_shaft:
-        shaft = _color(P.front_drive_pinion_shaft(spec))
-        children.append(Compound(children=[shaft], label="context"))
+    if with_shaft:   # the two outputs to the transmission
+        for label, part in (("front_output", P.front_drive_pinion_shaft(spec)), ("rear_output", D.transfer_drive_gear(spec))):
+            _color(part)
+            if explode:
+                part.move(Location((0, 0, explode * EXPLODE[label])))
+            children.append(Compound(children=[part], label=label))
     return Compound(children=children, label="dccd_2004_2005")
