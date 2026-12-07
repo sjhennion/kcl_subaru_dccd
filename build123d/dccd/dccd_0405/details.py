@@ -11,6 +11,7 @@ from dccd.dccd_0405.layout import Px
 from dccd.gears import GEAR, SPLINE, ToothForm, internal_space, outline
 
 A = (Align.CENTER, Align.CENTER, Align.MIN)
+AMIN_X = (Align.MIN, Align.CENTER, Align.MIN)      # starts at x = 0, centred on the x axis
 
 
 def annulus(z0, z1, r0, r1) -> Solid:
@@ -78,25 +79,38 @@ def top_cap(spec) -> Solid:
     for a in _slot_angles(tb["count"]):
         cap += Rot(0, 0, a) * tab
     ho = t["holes"]
-    for i in range(ho["count"]):
-        a = radians(ho["offset_deg"] + i * 360 / ho["count"])
+    hole_angles = _slot_angles(tb["count"])[::tb["count"] // ho["count"]]   # on the same radial line as a tab
+    for a in map(radians, hole_angles):
         cap -= Pos(px.r(ho["r_px"]) * cos(a), px.r(ho["r_px"]) * sin(a), z0 - 1) * Cylinder(px.r(ho["d_px"]) / 2, z1 - z0 + 2, align=A)
-    # Hub with the internal spline.
-    hb, sp = t["hub"], t["internal_spline"]
+    # Raised centre ring with 4 rectangular windows (the gear's dogs sit in them).
+    cr = t["centre_ring"]
+    zc0 = px.z(cr["x_px"][0])
+    ring = annulus(zc0, z0 + 0.01, px.r(cr["r_px"][0]), px.r(cr["r_px"][1]))
+    w = px.r(cr["window_width_px"])
+    for k in range(cr["windows"]):
+        ring -= Rot(0, 0, k * 360 / cr["windows"]) * Pos(0, 0, zc0 - 1) * Box(px.r(cr["r_px"][1]) + 1, w, z0 - zc0 + 1, align=AMIN_X)
+    return _one(cap + ring, "top_cap")
+
+
+def oil_pump_drive_gear(spec) -> Solid:
+    """Helical gear with an internally splined hub; a separate part that sits on the top cap."""
+    px, t = Px(spec), spec["rings"]["oil_pump_drive_gear"]
+    hb, sp, g, dg = t["hub"], t["internal_spline"], t["gear"], t["dogs"]
     zh0, zh1 = px.z(hb["x_px"][0]), px.z(hb["x_px"][1])
     ms = 2 * px.r(sp["tip_r_px"]) / (sp["teeth"] - 2 * SPLINE.addendum)
     rp_s = ms * sp["teeth"] / 2
-    cap += annulus(zh0, zh1 + 0.01, 0, px.r(hb["r_px"]))
-    # Helical oil pump drive gear on the hub.
-    g = t["gear"]
+    body = annulus(zh0, zh1, 0, px.r(hb["r_px"]))
     mg = 2 * px.r(g["tip_r_px"]) / (g["teeth"] + 2)
-    gear = helical_gear(g["teeth"], mg, px.z(g["x_px"][0]), px.z(g["x_px"][1]), g["helix_deg"],
-                        hand=1 if g["hand"] == "right" else -1)
-    cap += gear
-    # Bore: internal spline through hub and plate.
-    cap -= annulus(zh0 - 1, z1 + 1, 0, rp_s - SPLINE.addendum * ms)
-    cap -= internal_space(sp["teeth"], ms, zh0 - 1, z1 + 1, SPLINE, 0.1 * ms)
-    return _one(cap, "top_cap")
+    body += helical_gear(g["teeth"], mg, px.z(g["x_px"][0]), px.z(g["x_px"][1]), g["helix_deg"],
+                         hand=1 if g["hand"] == "right" else -1)
+    # Dogs into the cap's centre-ring windows.
+    zd0, zd1 = px.z(dg["x_px"][0]), px.z(dg["x_px"][1])
+    w, r0, r1 = px.r(dg["width_px"]), px.r(dg["r_px"][0]), px.r(dg["r_px"][1])
+    for k in range(dg["count"]):
+        body += Rot(0, 0, k * 360 / dg["count"]) * Pos(r0, 0, zd0 - 0.01) * Box(r1 - r0, w, zd1 - zd0 + 0.01, align=AMIN_X)
+    body -= annulus(zh0 - 1, zd1 + 1, 0, rp_s - SPLINE.addendum * ms)
+    body -= internal_space(sp["teeth"], ms, zh0 - 1, zd1 + 1, SPLINE, 0.1 * ms)
+    return _one(body, "oil_pump_drive_gear")
 
 
 def snap_ring(spec) -> Solid:
@@ -152,23 +166,16 @@ def armature(spec) -> Solid:
     px, a = Px(spec), spec["rings"]["armature"]
     x0, x1, r0, r1 = a["rings"][0]
     z0, z1 = px.z(x0), px.z(x1)
+    # Plain thick ring: the tabbed plate once taken for the armature is the top cap (spec note).
     arm = annulus(z0, z1, px.r(r0), px.r(r1))
-    tb = a["tabs"]
-    tab = Pos(0, (px.r(r1) + px.r(tb["r_px"])) / 2, z0) * Box(px.r(tb["width_px"]), px.r(tb["r_px"]) - px.r(r1) + 0.3, z1 - z0, align=A)
-    for ang in _slot_angles(tb["count"], tb["offset_deg"]):
-        arm += Rot(0, 0, ang) * tab
-    ho = a["holes"]
-    for i in range(ho["count"]):
-        t = radians(ho["offset_deg"] + i * 360 / ho["count"])
-        arm -= Pos(px.r(ho["r_px"]) * cos(t), px.r(ho["r_px"]) * sin(t), z0 - 1) * Cylinder(px.r(ho["d_px"]) / 2, z1 - z0 + 2, align=A)
     return _one(arm, "armature")
 
 
 # --- pilot plate surface details -------------------------------------------------------------
 
-def pilot_outer_slots(spec, z, t):
-    """Four curved oil slots through an outer pilot plate."""
-    px, s = Px(spec), spec["clutches"]["pilot"]["outer_plate_oil_slots"]
+def pilot_inner_slots(spec, z, t):
+    """Four curved oil slots near the smooth OD of an inner pilot plate."""
+    px, s = Px(spec), spec["clutches"]["pilot"]["inner_plate_oil_slots"]
     r, w = px.r(s["r_px"]), px.r(s["width_px"])
     tool = None
     for i in range(s["count"]):
@@ -186,7 +193,7 @@ def waffle_bars(spec, r_out):
     Returned as a list so the caller can cut them all in one boolean operation,
     which is far faster than fusing them first.
     """
-    w = spec["clutches"]["pilot"]["inner_plate_waffle"]
+    w = spec["clutches"]["pilot"]["plate_waffle"]
     p, g, d = w["pitch_mm"], w["groove_mm"], w["depth_mm"]
     n = int(r_out / p) + 1
     bars = []

@@ -14,6 +14,7 @@ STEEL = Color(0.62, 0.64, 0.67)
 COLORS = {
     "differential_case": Color(0.45, 0.47, 0.5),
     "top_cap": Color(0.4, 0.42, 0.45),
+    "oil_pump_drive_gear": Color(0.72, 0.62, 0.4),
     "snap_ring": Color(0.2, 0.2, 0.22),
     "yoke_stopper": Color(0.7, 0.72, 0.7),
     "coil_lead": Color(0.1, 0.1, 0.1),
@@ -48,7 +49,7 @@ def _color(shape):
 def groups(spec=None) -> dict[str, list]:
     spec = spec or load()
     return {
-        "case": [P.differential_case(spec), D.top_cap(spec), D.snap_ring(spec),
+        "case": [P.differential_case(spec), D.oil_pump_drive_gear(spec), D.top_cap(spec), D.snap_ring(spec),
                  P.ring_part(spec, "lsd_washer")],
         "planetary": [*P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
                       *C.pinion_pins(spec), *C.carrier_screws(spec)],

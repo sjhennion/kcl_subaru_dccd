@@ -62,14 +62,15 @@ def planetary(spec: dict) -> Planetary:
     """Ring size from the drawing; everything else from the tooth counts.
 
     ring pitch r = outer pin radius + pinion pitch r (drawing), module = ring
-    pitch d / Zr, pinion teeth = drawing pinion size snapped to an integer.
+    pitch d / Zr. Pinion teeth: the spec's `pinion_teeth` if given, else the
+    drawing's pinion size snapped to an integer.
     """
     p = spec["planetary"]
     zs, zr = p["sun_teeth"], p["ring_teeth"]
     rp_drawing = p["pinion_tip_d_px"] * p["pinion_pitch_over_tip"] / 2
     ring = p["outer_pinion_center_r_px"] + rp_drawing
     m = 2 * ring / zr
-    zp = round(2 * rp_drawing / m)
+    zp = p.get("pinion_teeth") or round(2 * rp_drawing / m)
     rp = zp * m / 2
     sun = zs * m / 2
     ro, ri = ring - rp, sun + rp

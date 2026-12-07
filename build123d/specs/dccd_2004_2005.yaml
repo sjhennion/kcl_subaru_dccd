@@ -16,13 +16,17 @@ scale:
   # The scale is set by the gear module: mm_per_px = module_mm / module_px,
   # where module_px = ring pitch diameter (px) / ring teeth.
   module_mm: 1.5
-  status: estimate (two candidates)
+  status: estimate (two candidates; module 1.5 favoured by the LSD pack measurement)
   note: >
     Two independent readings land on standard modules. Case OD = 115 mm (the
     original KCL estimate) gives module 1.48 -> 1.5 (case OD ~117 mm). The
     carrier output stub carrying the 36.3 mm-ID thrust washer (sm_6mt 6MT-52)
     gives module 1.99 -> 2.0 (case OD ~156 mm). One caliper measurement of any
     part, or the gear module from a parts listing, settles it.
+    Support for 1.5 (video bohp6JDQqv0 03:06): a steel rule on the 12-plate LSD
+    pack reads 16.6 +-0.3 mm, i.e. 1.38 mm per plate. The drawing's plates are
+    7 px, which is 1.37 mm at module 1.5 and 1.83 mm at module 2.0. The drawing
+    is schematic, so this points to 1.5 without settling it.
   axial_origin_px: 455        # front face of the differential case -> z = 0
 
 planetary:
@@ -42,18 +46,27 @@ planetary:
       with front share = Zs/Zr.
   front_share_documented: 0.35  # trb_203 p73, p85; checked against the tooth counts in tests
   sun_teeth: 23                 # measured_photo: blingstrom teardown photo 23 (carrier top), FFT around the gear, 43 of the top 50 fits = 23
-  ring_teeth: 65                # derived: Zs/Zr ~0.35 gives 65-66; 65 satisfies the 3-pair assembly condition (Zr-Zs)/3 integer.
+  ring_teeth: 65                # measured_photo: counted 65 in three frames of video LoJvThX5nyk 03:47-03:49 (FFT 65,
+                                # runner-up 64; medium confidence). Agrees with Zs/Zr ~0.35 and the 3-pair assembly
+                                # condition (Zr-Zs)/3 integer.
                                 # measured_photo cross-check: blingstrom photo 28 (ring inside case) FFT spread 64-72, centred ~68
   pairs: 3
   outer_pinion_center_r_px: 186 # measured_drawing: pin centre line in fig 224
   pinion_tip_d_px: 133          # measured_drawing: pinion section height
-  pinion_pitch_over_tip: 0.94   # only used to estimate the pinion tooth count, which is then snapped to an integer
+  pinion_pitch_over_tip: 0.94   # only used to size the ring gear from the drawing
+  pinion_teeth: 19              # inferred_photo (video LoJvThX5nyk 04:22.5, low confidence): the measured pin layout
+                                # (pair angle 49.6 deg, inner/outer pin radius 0.922) fits 23/19/65 (predicted 50.9 deg,
+                                # 0.913); 16 teeth would give 40.7 deg / 0.796. Not counted directly: no face-on pinion
+                                # in any video. The drawing's pinion section alone would give 16.
+  pinion_addendum_modules: 0.7  # estimate: with 23/19/65 unshifted, Zr - Zs - 2 Zp = 4 leaves zero tip clearance between
+                                # the outer pinion and the sun (and the inner pinion and the ring); shortening the pinion
+                                # tips by 0.3 m opens 0.3 m. The real set may use profile shift instead.
   pressure_angle_deg: 20        # estimate: the usual standard; not measured
   backlash_modules: 0.06        # estimate: circular backlash per gear, in modules
   note_teeth: >
     Gears are true involutes (ISO 53 basic rack: addendum 1 m, dedendum 1.25 m),
     unshifted. With 3 equally spaced pairs, all three outer pinions call for the
-    same ring gear phase, so this 23/16/65 set assembles (checked in tests).
+    same ring gear phase, so this 23/19/65 set assembles (checked in tests).
   pinion_x_px: [600, 725]       # measured_drawing
   measured_sun_tip_r_px: 108    # measured_drawing; implies Zs/Zr ~0.40 vs documented 0.35
   note: >
@@ -81,18 +94,28 @@ rings:
     ring_gear_x_px: [600, 725]  # internal teeth (trb_203 photo 213 "upper teeth")
     pilot_spline_x_px: [800, 860]  # internal splines for the pilot clutch (photo 213 "lower splines")
   top_cap:
-    status: estimate (position from fig 224; shape from blingstrom photos 15, 16, 18)
+    status: photo (8 tabs, 4 holes, centre ring with 4 windows; videos LoJvThX5nyk 01:02.5, c2Zt887PEjc 03:38) / estimate (sizes)
     note: >
-      closes the front of the case, held by a snap ring; carries a helical gear
-      (likely the oil pump drive gear named in sm_6mt 6MT-60; ff_forum_107453
-      post 8) and an internally splined hub. Removed to service the plates.
+      closes the front of the case, held by a snap ring. The narrator in
+      LoJvThX5nyk calls it the "pressure plate"; the LSD plates sit right under
+      it. Its centre carries a raised ring with 4 rectangular windows and a
+      plain bushing. The helical gear is a separate part (below).
     rings:
       - [448, 455, 100, 278]    # plate, inside the rim
     tabs: {count: 8, r_px: 292, width_px: 32}
-    holes: {count: 3, d_px: 30, r_px: 205, offset_deg: 30}
-    hub: {x_px: [398, 448], r_px: 122}
-    internal_spline: {teeth: 40, tip_r_px: 95, status: estimate (about 20 visible across half, photo 18)}
-    gear: {teeth: 52, x_px: [418, 446], tip_r_px: 165, helix_deg: 25, hand: right, status: estimate}
+    holes: {count: 4, d_px: 60, r_px: 210, aligned_with_tabs: true}   # holes sit on the same radial line as a tab
+    centre_ring: {x_px: [441, 448], r_px: [100, 122], windows: 4, window_width_px: 34}
+  oil_pump_drive_gear:
+    status: photo (separate part, left hand; videos c2Zt887PEjc 03:14, bohp6JDQqv0 00:48) / estimate (teeth, sizes)
+    note: >
+      helical gear with an internally splined hub; lifts off the unit by itself
+      before the top cap. Probably the oil pump drive gear named in sm_6mt
+      6MT-60 (ff_forum_107453 post 8). 4 dogs on its rear face sit in the cap's
+      centre-ring windows (estimate: how it is driven is not seen).
+    hub: {x_px: [398, 441], r_px: 122}
+    dogs: {count: 4, x_px: [441, 447.5], width_px: 30, r_px: [101, 121]}
+    internal_spline: {teeth: 40, tip_r_px: 95, status: estimate (about 20 visible across half, blingstrom photo 18)}
+    gear: {teeth: 52, x_px: [414, 440], tip_r_px: 165, helix_deg: 25, hand: left, status: "photo (hand) / estimate (teeth, angle)"}
   snap_ring:
     status: photo (blingstrom 16, 19) / estimate (section)
     x_px: [442.5, 445.5]
@@ -102,6 +125,7 @@ rings:
     status: estimate
     note: sits between the top cap and the first plate (blingstrom photos 18-20)
     rings: [[456, 462, 150, 255]]
+    note_video: "the 13th, reused piece of the LSD stack; a thin ring with small internal tabs (c2Zt887PEjc 03:38, bohp6JDQqv0 02:00)"
   electromagnet_yoke:
     status: measured_drawing
     note: stationary; holds the coil; rides on the double-row ball bearing
@@ -133,9 +157,11 @@ rings:
   armature:
     status: measured_drawing
     rings: [[772, 797, 168, 253]]
-    tabs: {count: 4, r_px: 275, width_px: 40, offset_deg: 45}   # Jonny trans screenshots 2-3 (4-tab plate)
-    holes: {count: 4, d_px: 20, r_px: 212, offset_deg: 0}
-    status_details: photo (tabs, holes; identification as armature unconfirmed) / estimate (sizes)
+    status_details: >
+      plain thick ring. The 4-tab / 4-hole plate once read as the armature (Jonny
+      trans screenshots) is the 8-tab top cap (video LoJvThX5nyk 01:02.5). The
+      videos show a thick, plain steel plate on top of the pilot pack
+      (bohp6JDQqv0 04:04, c2Zt887PEjc 08:41), taken here to be this part.
   pilot_clutch_hub:
     status: measured_drawing / adjusted
     note: cam 1, three ball recesses in its front face
@@ -177,7 +203,8 @@ carrier:
     r_px: [262, 277]
     slots: 8
     slot_width_px: 34
-    slot_bottom_x_px: 570            # slots run from the front edge down to here, round-bottomed
+    slot_bottom_x_px: 567            # straight sides from the front edge to here (just past the last plate, an
+                                     # outer plate), then a round-bottomed relief
     status: photo (count, shape) / estimate (sizes)
   pins:                              # six pinion shafts pressed through both plates
     d_px: 40
@@ -206,7 +233,10 @@ clutches:
   lsd:
     status: >
       documented by teardown: 12 plates on a 2004-2005 USDM DCCD, alternating
-      case / sun gear (blingstrom). Radii and thickness: measured_drawing.
+      case / sun gear (blingstrom; MooreSport 00aPoa7kK-U: "2002-2005: 12 plates").
+      Radii: measured_drawing. Thickness: drawing, checked by a rule on the
+      pack (bohp6JDQqv0 03:06: 16.6 mm for 12 plates, 1.38 mm mean).
+    first_plate_on_carrier: outer       # bohp6JDQqv0 05:40, LoJvThX5nyk 04:37
     x_px: [466, 566]
     outer_plates: 6                  # 8 tabs into the carrier drum's slots (blingstrom photos 22, 26, 30)
     inner_plates: 6                  # splined onto the sun gear teeth
@@ -227,7 +257,9 @@ clutches:
       window_height_over_sun_tip: 1.15
     aftermarket: "Mooresport MSISUB03-00-001, MSISUB03-00-002 (blingstrom)"
   pilot:
-    status: estimate (fig 224 shows ~7 lines between x 805 and 850)
+    status: >
+      estimate (fig 224 shows ~7 lines between x 805 and 850; the videos' edge-on
+      view shows roughly 5-6 thin plates plus the thick one, not countable)
     x_px: [803, 850]
     outer_plates: 4                  # splined to the case (photo 213 lower splines)
     inner_plates: 3                  # splined to the pilot clutch hub
@@ -243,5 +275,7 @@ clutches:
       pitch_r_px: 154
       status: estimate
     spline_backlash_modules: 0.15
-    outer_plate_oil_slots: {count: 4, r_px: 236, width_px: 9, span_deg: 50}   # Jonny trans screenshots 2-3
-    inner_plate_waffle: {pitch_mm: 3.0, groove_mm: 0.6, depth_mm: 0.2, angle_deg: 45}   # waffle facing (estimate)
+    inner_plate_oil_slots: {count: 4, r_px: 226, width_px: 7, span_deg: 60}   # 4 arc slots near the smooth OD of the
+                                     # internally toothed plates (bohp6JDQqv0 04:04); staggered from plate to plate (narration 04:22)
+    slot_stagger_deg: 45             # rounded to whole inner-spline teeth when the plates are placed
+    plate_waffle: {pitch_mm: 3.0, groove_mm: 0.6, depth_mm: 0.2, angle_deg: 45}   # both kinds are waffle-faced (videos); sizes estimate

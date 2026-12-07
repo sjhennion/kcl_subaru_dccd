@@ -97,7 +97,8 @@ def webs(spec, z0, z1):
     r_in = m * pl.sun_teeth / 2 + m + cl                 # sun tips + clearance
     r_out = m * pl.ring_teeth / 2 - m - cl               # ring tips - clearance
     body = annulus(z0, z1, r_in, r_out)
-    r_clear = m * pl.pinion_teeth / 2 + m + cl           # pinion tips + clearance
+    add = spec["planetary"].get("pinion_addendum_modules", 1.0)
+    r_clear = m * (pl.pinion_teeth / 2 + add) + cl       # pinion tips + clearance
     for x, y, _, _ in pin_centres(spec):
         body -= Pos(x, y, z0 - 1) * Cylinder(r_clear, z1 - z0 + 2, align=A)
     # The remaining material between a pair's two pinions is a sliver; keep only the three big webs.
@@ -129,8 +130,9 @@ def carrier_parts(spec) -> tuple[Solid, Solid]:
     rd0, rd1 = px.r(d["r_px"][0]), px.r(d["r_px"][1])
     drum = annulus(zd0, zd1 + 0.01, rd0, rd1)
     w, zb = px.r(d["slot_width_px"]), px.z(d["slot_bottom_x_px"])
-    slot = Pos(0, (rd0 + rd1) / 2, zd0 - 1) * Box(w, rd1 - rd0 + 2, zb - w / 2 - zd0 + 1, align=A)
-    slot += Pos(0, (rd0 + rd1) / 2, zb - w / 2) * Rot(90, 0, 0) * Cylinder(w / 2, rd1 - rd0 + 2)
+    # Straight to zb so the plate on the carrier keys over its full thickness; round relief beyond.
+    slot = Pos(0, (rd0 + rd1) / 2, zd0 - 1) * Box(w, rd1 - rd0 + 2, zb - zd0 + 1, align=A)
+    slot += Pos(0, (rd0 + rd1) / 2, zb) * Rot(90, 0, 0) * Cylinder(w / 2, rd1 - rd0 + 2)
     for i in range(d["slots"]):
         drum -= Rot(0, 0, i * 360 / d["slots"] + 360 / d["slots"] / 2) * slot
     front += drum

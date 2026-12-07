@@ -1,0 +1,164 @@
+# Evidence from https://youtu.be/bohp6JDQqv0  "STI DCCD Rebuild" (Just Send It, uploaded 2021-01-15)
+# Description: "pre-2006 STI DCCD Rebuild using Rallispec clutch plates". Narration 00:16 "tear down and
+# rebuild a 2005". Portrait phone video pillarboxed in 1920x1080: the picture is only 608x1080 px
+# (x = 656..1263 of the frame). Handheld, close-up. Coordinates below are in the 1920x1080 frame.
+
+- id: unit_identification
+  value: 2004-2005 (early style)
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "00:16.9"}
+  method: "narration '2005'; description 'pre-2006'; 3 balls in the cam (04:51); 12-plate LSD pack (02:06)"
+  proof: [proof/bohp6JDQqv0_00-04-51.0_cam_3_balls.png]
+  confidence: high
+
+- id: lsd_pack_height
+  value: 16.6
+  unit: mm
+  tolerance: 0.3
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "03:06.0"}
+  method: >
+    steel rule held against the edge of the 12-plate LSD stack (03:04-03:12). Rule graduated in
+    tenths of an inch with 0.02 in sub-ticks; scale from the tick FFT: 0.1 in = 25.9 px (sub-tick
+    period exactly 1/5 of that). Stack edges read against the ticks on a 4x zoom: top ~1.987 in,
+    bottom ~2.639 in -> 0.652 in +-0.010 = 16.6 +-0.3 mm. The narrator's own reading is
+    "about .653 inches on the old pack" (03:05.7), which agrees.
+  proof: [proof/bohp6JDQqv0_00-03-06.0_lsd_stack_ruler_marked.png]
+  confidence: medium
+  notes: >
+    FIRST ABSOLUTE DIMENSION. The stack edge and the rule are in nearly the same plane (rule pressed
+    on the stack's rim). The stack shows 6 grooved friction edges alternating with 6 flat steel
+    edges = 12 plates (washer not included). Mean pitch 16.6 / 12 = 1.38 mm per plate (friction and
+    steel plates together; individual thicknesses not separable at this resolution).
+    Narration 03:11: "on the new clutch plates I got about .675" (17.1 mm), "about 22 thousandths"
+    more than the old pack. The second stack on camera (03:15-03:17, rule 0.1 in = 24.2 px) reads
+    only 0.63 +-0.02 in (16.0 mm), so either it is not the new pack or the plates were not pressed
+    flat; which stack is old and which is new is not certain from the video.
+
+- id: lsd_pack_height_new_spoken
+  value: 17.1
+  unit: mm
+  tolerance: 0.3
+  applies_to: 2004-2005 (aftermarket Rallispec plates, new)
+  source: {video: bohp6JDQqv0, timestamp: "03:11.2"}
+  method: "narrator's spoken reading '.675' in; not verified on screen (see lsd_pack_height notes)"
+  confidence: low
+
+- id: lsd_plate_thickness
+  value: 1.38
+  unit: mm
+  tolerance: 0.03
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "03:06.0"}
+  method: "lsd_pack_height / 12; mean of one friction + one steel plate; worn pack"
+  proof: [proof/bohp6JDQqv0_00-03-06.0_lsd_stack_ruler_marked.png]
+  confidence: medium
+  notes: an average, not a per-plate measurement.
+
+- id: lsd_plate_count
+  value: 12
+  unit: count
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "02:00.1"}
+  method: >
+    narration 02:00 "there should be a total of 13; the top one gets reused ... the other 12 are the
+    ones that are going to be replaced"; 12 plate edges counted beside the rule at 03:06
+  proof: [proof/bohp6JDQqv0_00-03-06.0_lsd_stack_ruler_marked.png]
+  confidence: high
+  notes: >
+    The reused 13th piece is the thin washer on top of the pack (seen in c2Zt887PEjc 03:38 as a
+    thin ring with internal tabs) = spec rings.lsd_washer.
+
+- id: lsd_stack_rules
+  value:
+    first_plate: outer (tabbed) plate goes in first, on the carrier
+    inner_plate_orientation: all inner plates' rectangular windows line up (flip a plate 180 deg if not)
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "05:40.5"}
+  method: "narration 05:40 'make sure you start with the outer ring piece first'; 05:56 'the inner ones have a rectangle cut out which they all need to line up'; frames 05:39-05:57"
+  proof: [proof/bohp6JDQqv0_00-02-45.0_lsd_inner_plate_bowtie.png]
+  confidence: high
+
+- id: top_cap_gear_helix_hand
+  value: left
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "00:48.0"}
+  method: >
+    side view of the assembled unit standing on its coil end, gear axis vertical, gear upright
+    (not mirrored: the rule digits read normally elsewhere in the video). On the near face the teeth
+    run from upper-left to lower-right ("\"). A right-hand helix seen this way runs "/"
+    (derivation: x = cos t, z = c t with c > 0; on the near face x and z increase together).
+    Same slant in c2Zt887PEjc 03:08.
+  proof: [proof/bohp6JDQqv0_00-00-48.0_helical_gear_left_hand.png]
+  confidence: medium
+  notes: "spec has hand = right (estimate). Helix angle not measured (the side view is too oblique for a reliable angle)."
+
+- id: top_cap_gear_teeth
+  value: null
+  unit: count
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "01:09.0"}
+  method: "top views 01:00-01:27 are oblique and the gear is partly hidden by fingers and the case rim"
+  proof: [proof/bohp6JDQqv0_00-01-09.0_helical_gear_top.png]
+  confidence: low
+  notes: unresolved. The gear sits on a hub with a coarse internal spline; the sun gear's internal spline is visible below it.
+
+- id: ball_cam_ball_count
+  value: 3
+  unit: count
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "04:51.0"}
+  method: "3 balls in V-shaped ramps of the cam plate, inside the case, carrier out"
+  proof: [proof/bohp6JDQqv0_00-04-51.0_cam_3_balls.png]
+  confidence: high
+
+- id: pilot_plate_types
+  value: >
+    two kinds of waffle-faced plates: (a) fine external teeth on the OD (into the case's lower
+    splines); (b) internal teeth on the bore, smooth OD, 4 arc-shaped oil slots near the OD;
+    plus one thick plain steel plate on top of the pack
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "04:04.0"}
+  method: "pack lifted out as a unit (03:45-03:50) then fanned in hand (03:56-04:06)"
+  proof: [proof/bohp6JDQqv0_00-04-04.0_pilot_plates_inner_outer.png]
+  confidence: medium
+  notes: >
+    Narration 04:22 "make sure to stagger the slotted holes so that oil can pass through".
+    Narration 03:29 "this is the pilot clutch pack and is activated by the magnet; it applies
+    pressure to the main clutch pack".
+
+- id: pilot_outer_plate_count
+  value: null
+  unit: count
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "03:50.0"}
+  method: "edge-on view at 03:50 is motion-blurred (thick plate + roughly 5-6 thin plates visible); fanned views overlap"
+  confidence: low
+  notes: unresolved.
+
+- id: case_internal_teeth_two_sets
+  value: "upper set = ring gear (long teeth near the open end); lower set = fine splines for the pilot outer plates"
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "04:18.0"}
+  method: "empty case seen from the open end with the pilot pack out"
+  proof: [proof/bohp6JDQqv0_00-04-18.0_case_ring_gear_pilot_splines.png]
+  confidence: medium
+  notes: >
+    Supports LoJvThX5nyk's identification of the counted ring as the ring gear. Not counted here
+    (oblique view, near side hidden by the rim).
+
+- id: sun_gear_length
+  value: "about 1.2 x its tip diameter"
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "05:29.5"}
+  method: "sun gear held side-on before going back into the carrier (05:27-05:31); length vs width in the image"
+  proof: [proof/bohp6JDQqv0_00-05-29.5_sun_gear_side.png]
+  confidence: low
+  notes: one straight-cut gear over its whole length, internally splined. Perspective not corrected.
+
+- id: thrust_washer_on_cam
+  value: "large flat washer, one side shiny, the other dull, goes on after the balls (before the carrier)"
+  applies_to: 2004-2005
+  source: {video: bohp6JDQqv0, timestamp: "04:51.1"}
+  method: narration 04:51 and frame 04:54
+  confidence: medium

@@ -1,0 +1,167 @@
+# Every video considered (searched 2026-12-07 with yt-dlp ytsearch12 on: "STI DCCD rebuild",
+# "DCCD teardown", "STI center diff plates", "6 speed DCCD disassembly", "DCCD pilot clutch",
+# "2005 STI DCCD rebuild", "subaru DCCD center differential rebuild").
+# unit: 04-05 = early electromagnetic-only DCCD (3 balls); 06+ = hybrid / later units.
+# reviewed: full = downloaded at best resolution and frames analysed; transcript = metadata + subtitles only;
+#           title = title/description only.
+
+- id: LoJvThX5nyk
+  url: https://youtu.be/LoJvThX5nyk
+  title: Subaru STI DCCD complete rebuild "early style" 2004-2006
+  channel: Jonny trans
+  uploaded: 2024
+  resolution: 1920x1080
+  unit: "04-05 (00:00-07:36); a later-style unit 07:37-end"
+  reviewed: full
+  status: used
+  why: >
+    overhead camera, parts laid flat: sun 23 (2 frames), ring 65 (3 frames, first direct count),
+    carrier pin layout, 3 screws, 8 drum slots, top cap 8 tabs / 4 holes, 3 balls, pilot plates.
+    No scale reference.
+
+- id: bohp6JDQqv0
+  url: https://youtu.be/bohp6JDQqv0
+  title: STI DCCD Rebuild
+  channel: Just Send It
+  uploaded: 2021-01-15
+  resolution: 608x1080 portrait inside 1920x1080
+  unit: 04-05 ("2005", "pre-2006")
+  reviewed: full
+  status: used
+  why: >
+    only absolute dimension found: steel rule on the 12-plate LSD stack (16.6 mm). Helical gear
+    side view (left hand), pilot plate types, 3-ball cam, assembly rules from narration.
+
+- id: c2Zt887PEjc
+  url: https://youtu.be/c2Zt887PEjc
+  title: Subaru DCCD Differential Rebuild
+  channel: TIRESIDE
+  uploaded: 2019-03-26
+  resolution: 1920x1080
+  unit: 04-05 (3 balls counted aloud)
+  reviewed: full
+  status: used
+  why: >
+    shows the helical gear + hub lifting off separately from the 8-tab cap, the thin LSD washer,
+    helix hand (left), inner plate bow-tie silhouette, pilot pack taken apart plate by plate
+    (count still not resolvable), empty case from above.
+
+- id: 00aPoa7kK-U
+  url: https://youtu.be/00aPoa7kK-U
+  title: 5 Signs It's Time to Overhaul Your DCCD - With 18x Rally Champion Antoine L'Estage
+  channel: MooreSport
+  uploaded: 2024-08-01
+  unit: both (statement)
+  reviewed: transcript
+  status: used (transcript only)
+  why: "manufacturer states 2002-2005 kits have 12 plates, 2006+ have 6"
+
+- id: PLmh4UDFyMY
+  url: https://youtu.be/PLmh4UDFyMY
+  title: What does an STI Driver Controlled Center Differential (DCCD) actually do?
+  channel: FlatironsTuning
+  uploaded: 2026-05-08
+  resolution: 1920x1080
+  unit: shows an "older style" unit briefly (00:56-01:32) next to a newer one
+  reviewed: full (00:40-02:40 inspected)
+  status: rejected
+  why: >
+    explainer: handheld close-ups are partial and split-screened with trb_203 pages that are already
+    in references.yaml; includes a clip of LoJvThX5nyk; the dyno part concerns the 59/41 (2008+)
+    unit. No new measurable facts.
+
+- id: GRehVGG3PSo
+  url: https://youtu.be/GRehVGG3PSo
+  title: Subaru STI DCCD complete rebuild "late style" 2007-2021
+  channel: Jonny trans
+  uploaded: 2024-04-16
+  unit: '06+ (narration: "this is a 07 and onward DCCD")'
+  reviewed: transcript
+  status: rejected
+  why: wrong unit
+
+- id: H5vPFBZlgaw
+  url: https://youtu.be/H5vPFBZlgaw
+  title: Rebuilding a SUBARU STI TRANSMISSION step by step (HOW TO)
+  channel: Off The Line Performance
+  unit: unknown
+  reviewed: title
+  status: rejected
+  why: >
+    whole-transmission rebuild, 1 h 05 min; subtitles could not be fetched (HTTP 429), so whether
+    the DCCD is opened was not checked. Worth a look if more evidence is needed.
+
+- id: 6aqiQU24clM
+  url: https://youtu.be/6aqiQU24clM
+  title: HE BROKE WHAT GEAR?? // HOW TO REBUILD STI 6 SPEED TRANSMISSION
+  channel: Off The Line Performance
+  unit: unknown
+  reviewed: title
+  status: rejected
+  why: whole-transmission rebuild; subtitles not fetched (HTTP 429); not checked.
+
+- id: XobyzwOsyno
+  url: https://youtu.be/XobyzwOsyno
+  title: STI 6MT Disassembly DIY
+  channel: Jonny trans
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: "transmission teardown; the center differential is only removed as a unit (06:50), not opened"
+
+- id: qyRcfK_wHJE
+  url: https://youtu.be/qyRcfK_wHJE
+  title: Tearing down a STI 6-Speed Transmission
+  channel: _BaderBuiltRacing
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: "DCCD only removed as a unit (20:50-21:26), not opened"
+
+- id: sWKKvqmp4TA
+  url: https://youtu.be/sWKKvqmp4TA
+  title: Subaru STI 6 Speed Transmission Rebuild Part 2 of 2 | Rebuilding A Neglected STI Ep. 18
+  channel: Sleeper
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: transmission reassembly; transcript has no sign of DCCD disassembly ("ball bearings" refer to detents)
+
+- id: yUJaT_3eyJM
+  url: https://youtu.be/yUJaT_3eyJM
+  title: Subaru STI 6 Speed Transmission Rebuild Part 1 of 2 | Rebuilding A Neglected STI Ep. 17
+  channel: Sleeper
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: gear shafts and synchros only; DCCD not mentioned
+
+- id: KGHEGijCQc0
+  url: https://youtu.be/KGHEGijCQc0
+  title: "* Subaru 6 Speed Disassembly *"
+  channel: Sam Pickering
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: "center diff lifted off as a unit (04:26-04:48), not opened"
+
+- id: 6DUtVfVZztM
+  url: https://youtu.be/6DUtVfVZztM
+  title: Subaru 6 Speed Gearbox Repair / Disassembly
+  channel: Experimental-HV
+  unit: unknown
+  reviewed: transcript
+  status: rejected
+  why: "center differential removed and refitted as a unit (00:57, 17:38), not opened"
+
+- id: other_search_hits
+  reviewed: title
+  status: rejected
+  why: >
+    not DCCD internals: SROLKZs8LZA, syLVCcLHEX4, K2F4RyKCi7c, rCg85Qp_BVQ, H7PliJeR7lw (explainers /
+    driving demos); jq2e6ahw0Wk (32 s clip); ocf7HhjdsAc, dlTdZSElJ4M, J8bKzMbBTSI, I0u-0K0pX_E
+    (wiring/controllers); zh_4XOc2SRY, nUJ7E2Bh5g0, uf4tcG5GqDU, mvncfApHuUw, EExTsEUZ3Q0 (swaps);
+    0TOM4RM-NXM (DCCD switch); LhD3HfMbOhU, mRx7ct2w2jI, nMpaujXE6a4 (5-speed / VTD center diffs);
+    uCuD6DsxU6U, t4BR9rpuVKA, nEdOvN2hoj0, 6HhTb981eWw (rear diffs); Fbtf803Q4oY, IAvQo0Xh3ug
+    (5-speed rebuilds); ZbcFjQDKuVA, D35awH1Hhs8, wJiWzrlCSXg, kDPi0QHz7vU, gBi5B_jVVGU, qRZcx486Kp4,
+    PdiD8nW_nlA, ZlFIgnuyqyA (reviews, track days, unrelated faults).

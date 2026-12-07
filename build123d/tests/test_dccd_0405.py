@@ -192,6 +192,44 @@ def test_carrier_is_two_pieces_joined_by_the_screws():
     assert "planetary_carrier" not in labels
 
 
+# --- facts from the teardown videos (docs/video_evidence) ----------------------------------------
+
+def test_pin_layout_matches_the_video_measurement():
+    # LoJvThX5nyk 04:22.5: 49.6 deg within a pair, inner/outer pin radius 0.922.
+    assert PL.pair_angle_deg == pytest.approx(49.6, abs=2.0)
+    assert PL.inner_center_r / PL.outer_center_r == pytest.approx(0.922, abs=0.02)
+
+
+def test_pinion_tips_clear_the_gears_they_do_not_mesh():
+    # Outer pinions pass the sun without meshing; inner pinions pass the ring.
+    from dccd.dccd_0405.parts import gear_data, pinion_form
+    g = gear_data(SPEC)
+    m, add = PL.module_px, pinion_form(SPEC, g).addendum
+    tip = PL.pinion_pitch_r + add * m
+    assert PL.outer_center_r - tip > PL.sun_pitch_r + m + 0.1 * m
+    assert PL.inner_center_r + tip < PL.ring_pitch_r - m - 0.1 * m
+
+
+def test_lsd_plate_on_the_carrier_is_an_outer_plate():
+    lsd = sorted((p for p in ALL if p.label.startswith("lsd_clutch_")), key=lambda p: p.bounding_box().max.Z)
+    assert "outer" in lsd[-1].label                 # highest z = against the carrier front plate
+
+
+def test_lsd_pack_agrees_with_the_rule_measurement():
+    # bohp6JDQqv0 03:06: 12 plates = 16.6 +-0.3 mm. A check on the scale estimate, not an input.
+    from dccd.dccd_0405.layout import mm_per_px
+    c = SPEC["clutches"]["lsd"]
+    pack = (c["outer_plates"] + c["inner_plates"]) * c["plate_thickness_px"] * mm_per_px(SPEC)
+    assert pack == pytest.approx(16.6, abs=1.0)
+
+
+def test_top_cap_and_its_gear_are_separate_parts():
+    labels = {p.label for p in ALL}
+    assert {"top_cap", "oil_pump_drive_gear"} <= labels
+    assert SPEC["rings"]["top_cap"]["holes"]["count"] == 4
+    assert SPEC["rings"]["oil_pump_drive_gear"]["gear"]["hand"] == "left"
+
+
 # --- viewer explode sliders ----------------------------------------------------------------------
 
 def test_explode_parts_never_adds_overlaps():

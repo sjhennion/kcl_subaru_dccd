@@ -148,6 +148,13 @@ def carrier(spec) -> tuple[Solid, Solid]:
     return carrier_parts(spec)
 
 
+def pinion_form(spec, g=None) -> ToothForm:
+    """Pinion tooth form: the gear form with the tips shortened (spec pinion_addendum_modules)."""
+    g = g or gear_data(spec)
+    f = g["form"]
+    return ToothForm(f.pressure_deg, spec["planetary"].get("pinion_addendum_modules", f.addendum), f.dedendum)
+
+
 def pinions(spec) -> list[Solid]:
     px, g, c = Px(spec), gear_data(spec), spec["carrier"]
     x0, x1 = spec["planetary"]["pinion_x_px"]
@@ -155,9 +162,10 @@ def pinions(spec) -> list[Solid]:
     out = []
     from dccd.dccd_0405.carrier import tip_chamfer_tool
     zp = g["pl"].pinion_teeth
-    chamfer = tip_chamfer_tool(g["m"] * zp / 2 + g["m"], z0, z1, c["chamfer_modules"] * g["m"])
+    form = pinion_form(spec, g)
+    chamfer = tip_chamfer_tool(g["m"] * (zp / 2 + form.addendum), z0, z1, c["chamfer_modules"] * g["m"])
     for (cx, cy), phase, kind, k in g["pins"]:
-        gear = external(zp, g["m"], z0, z1, g["form"], g["backlash"], phase) & chamfer
+        gear = external(zp, g["m"], z0, z1, form, g["backlash"], phase) & chamfer
         gear -= annulus(z0 - 1, z1 + 1, 0, px.r(c["pins"]["d_px"]) / 2 + c["pinion_bore_clearance_mm"])
         out.append(_one(Pos(cx, cy, 0) * gear, f"pinion_{kind}_{k}"))
     return out
@@ -228,22 +236,28 @@ def _pilot_plate(spec, z, t, outer: bool):
     if outer:
         sp, (r0, _) = pc["outer_spline"], pc["outer_plate_r_px"]
         ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+    from dccd.dccd_0405.details import pilot_inner_slots, waffle_bars
+    if outer:
+        sp, (r0, _) = pc["outer_spline"], pc["outer_plate_r_px"]
+        ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
         p = external(sp["teeth"], ms, z, z + t, SPLINE, blm * ms)
         p -= annulus(z - 0.5, z + t + 0.5, 0, px.r(r0))
-        from dccd.dccd_0405.details import pilot_outer_slots
-        return p - pilot_outer_slots(spec, z, t)
-    sp, (_, r1) = pc["inner_spline"], pc["inner_plate_r_px"]
-    ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
-    r_bore = ms * sp["teeth"] / 2 - SPLINE.addendum * ms
-    p = annulus(z, z + t, r_bore, px.r(r1))
-    p -= internal_space(sp["teeth"], ms, z - 0.5, z + t + 0.5, SPLINE, blm * ms, 0.0)
-    from dccd.dccd_0405.details import waffle_bars
+        r_face = ms * sp["teeth"] / 2 - SPLINE.dedendum * ms      # waffle stops at the tooth roots
+    else:
+        sp, (_, r1) = pc["inner_spline"], pc["inner_plate_r_px"]
+        ms = 2 * px.r(sp["pitch_r_px"]) / sp["teeth"]
+        r_bore = ms * sp["teeth"] / 2 - SPLINE.addendum * ms
+        p = annulus(z, z + t, r_bore, px.r(r1))
+        p -= internal_space(sp["teeth"], ms, z - 0.5, z + t + 0.5, SPLINE, blm * ms, 0.0)
+        p -= pilot_inner_slots(spec, z, t)
+        r_face = px.r(r1)
     p = p.solids()[0] if hasattr(p, "solids") and len(p.solids()) == 1 else p
-    return p.cut(*[Pos(0, 0, z) * b for b in waffle_bars(spec, px.r(r1))])
+    return p.cut(*[Pos(0, 0, z) * b for b in waffle_bars(spec, r_face)])
 
 
 def clutch_pack(spec, name) -> list[Solid]:
-    """Alternating outer/inner plates, starting and ending with an outer plate."""
+    """Alternating outer/inner plates; the plate next to the carrier (LSD) or the
+    cam end (pilot, i = 0) is an outer plate."""
     px, c = Px(spec), spec["clutches"][name]
     t = px.r(c["plate_thickness_px"])
     n_out, n_in = c["outer_plates"], c["inner_plates"]
@@ -260,9 +274,13 @@ def clutch_pack(spec, name) -> list[Solid]:
             if kind not in made:
                 made[kind] = _pilot_plate(spec, 0.0, t, outer)
             p = Pos(0, 0, z) * made[kind]
+            if not outer and (i // 2) % 2:      # stagger the inner plates' oil slots (narration bohp6JDQqv0 04:22)
+                pitch = 360 / c["inner_spline"]["teeth"]       # whole spline teeth, so the plate still fits the hub
+                p = Rot(0, 0, round(c.get("slot_stagger_deg", 0) / pitch) * pitch) * p
             plates.append(_one(p, f"{name}_clutch_{kind}_{i + 1}"))
             continue
-        outer = i % 2 == 0
+        # LSD: the plate on the carrier (last, highest z) is an outer plate (spec first_plate_on_carrier).
+        outer = (total - 1 - i) % 2 == 0 if c.get("first_plate_on_carrier") == "outer" else i % 2 == 0
         kind = "outer" if outer else "inner"
         if name == "pilot":
             p = _pilot_plate(spec, z, t, outer)

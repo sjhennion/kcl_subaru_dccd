@@ -19,7 +19,20 @@ sources:
   jonny_trans:
     title: "Subaru STI DCCD complete rebuild 'early style' 2004-2006 (YouTube, Jonny trans)"
     url: https://youtu.be/LoJvThX5nyk
-    note: three screenshots supplied by the user; video not fetchable from the cloud session
+    note: >
+      three screenshots supplied by the user, then the whole 04-05 segment
+      (00:00-07:36) analysed frame by frame in docs/video_evidence (the part
+      after 07:37 is a later-style unit and is not used)
+  video_just_send_it:
+    title: "STI DCCD Rebuild (YouTube, Just Send It, 2021-01-15), a 2005 unit"
+    url: https://youtu.be/bohp6JDQqv0
+    note: the only absolute dimension so far (steel rule on the LSD pack)
+  video_tireside:
+    title: "Subaru DCCD Differential Rebuild (YouTube, TIRESIDE, 2019-03-26), 3-ball unit"
+    url: https://youtu.be/c2Zt887PEjc
+  video_mooresport:
+    title: "5 Signs It's Time to Overhaul Your DCCD (YouTube, MooreSport, 2024-08-01), transcript only"
+    url: https://youtu.be/00aPoa7kK-U
   ff_forum_107453:
     title: "DCCD Disassembly Instructions (thefactoryfiveforum.com thread 107453, Dec 2015)"
     url: https://thefactoryfiveforum.com/thread/107453
@@ -103,9 +116,58 @@ facts:
   - id: ring_teeth
     value: 65
     method: >
-      derived from sun 23 and the documented 35:65 split, plus the double-pinion
-      assembly condition; photo IMG20230510081908 FFT gives 64-72 (oblique view)
-    refs: [blingstrom, trb_203 p85]
+      counted in three frames of the empty case from the open end (ellipse
+      unwrap, FFT 65 each time, 64 runner-up; one tooth hidden by glare in two
+      frames); agrees with sun 23, the 35:65 split and the assembly condition.
+      Earlier: blingstrom photo IMG20230510081908 FFT gave 64-72 (oblique).
+    confidence: medium
+    refs: [jonny_trans 03:47-03:49, blingstrom, trb_203 p85]
+  - id: sun_teeth_video
+    value: 23
+    method: counted in two face-on frames
+    refs: [jonny_trans 00:42.5, jonny_trans 04:22.5]
+  - id: carrier_pin_layout
+    value: {pairs: 3, gap_within_pair_deg: 49.6, gap_between_pairs_deg: 70.4, inner_over_outer_radius: 0.922}
+    method: pin ends refined on edge sharpness over three frames; angles about the pins' centroid
+    refs: [jonny_trans 04:22.5-04:23.5]
+  - id: pinion_teeth
+    value: 19
+    confidence: low
+    method: >
+      inferred, not counted: an unshifted 23/Zp/65 double-pinion set fits the
+      pin layout best at Zp = 19 (pair angle 50.9 deg, radius ratio 0.913);
+      Zp = 16 predicts 40.7 deg / 0.796. 23/18/62 fits slightly better but
+      contradicts the ring count. Needs a face-on pinion photo.
+    refs: [jonny_trans 04:22.5]
+  - id: lsd_pack_height
+    value: {mm: 16.6, tolerance_mm: 0.3, plates: 12, mean_plate_mm: 1.38}
+    applies_to: 2004-2005 (worn pack)
+    method: steel rule (0.1 in / 0.02 in) against the stack; narrator reads 0.653 in
+    note: narrator says new aftermarket plates stack to 0.675 in (17.1 mm); not verified on screen
+    refs: [video_just_send_it 03:06]
+  - id: lsd_plate_count_by_year
+    value: {"2002-2005": 12, "2006+": 6}
+    refs: [video_mooresport 02:02]
+  - id: lsd_stack_rules
+    value: "the first plate on the carrier is an outer (tabbed) plate; all inner plates' rectangular windows line up; a 13th thin washer on top is reused"
+    refs: [video_just_send_it 02:00, video_just_send_it 05:40, jonny_trans 04:37]
+  - id: top_cap
+    value: "8 tabs, 4 round holes on the tabs' radial lines, a raised centre ring with 4 rectangular windows and a plain bushing; called the 'pressure plate'"
+    refs: [jonny_trans 01:02.5, video_tireside 03:38]
+  - id: top_cap_gear
+    value: "the helical gear with its internally splined hub is a separate part, lifted off before the cap; left-hand helix"
+    confidence: medium
+    refs: [video_tireside 03:08, video_tireside 03:14, video_just_send_it 00:48]
+  - id: pilot_plate_types
+    value: >
+      both kinds are waffle-faced; outer plates have fine external teeth (more
+      than 60); inner plates have internal teeth, a smooth OD and 4 arc oil
+      slots, staggered from plate to plate; a thick plain steel plate and a
+      Torrington thrust bearing come out with the pack
+    refs: [video_just_send_it 04:04, video_just_send_it 04:22, video_tireside 07:32-08:41, jonny_trans 01:56]
+  - id: case_internal_teeth
+    value: "two sets: ring gear near the open end, fine pilot splines lower down"
+    refs: [video_just_send_it 04:18, jonny_trans 03:27]
   - id: lsd_aftermarket_plates
     value: [Mooresport MSISUB03-00-001, Mooresport MSISUB03-00-002]
     refs: [blingstrom]
@@ -122,6 +184,10 @@ facts:
     applies_to: 2004-2005
     value: "a plate with 4 outer tabs and 4 holes, plus a thin ring (likely a snap ring), sits at the pilot/electromagnet end; probably the armature (unconfirmed)"
     refs: [jonny_trans screenshots 2-3]
+    superseded: >
+      Wrong. The full video shows this is the 8-tab top cap (4 holes), removed
+      from the open end right after the main snap ring (jonny_trans 00:41,
+      01:02.5). The armature is not seen as a tabbed part.
   - id: pilot_plate_teeth
     value: null
     note: >

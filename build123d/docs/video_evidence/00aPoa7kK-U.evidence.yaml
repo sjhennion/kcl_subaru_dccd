@@ -1,0 +1,13 @@
+# Evidence from https://youtu.be/00aPoa7kK-U  "5 Signs It's Time to Overhaul Your DCCD" (MooreSport, 2024-08-01)
+# Transcript only (360p promo, no teardown footage reviewed). MooreSport makes DCCD replacement plates.
+
+- id: lsd_plate_count_by_year
+  value: {"2002-2005": 12, "2006+": 6}
+  unit: count
+  applies_to: 2004-2005 (and 2006+ for contrast)
+  source: {video: 00aPoa7kK-U, timestamp: "02:02.3"}
+  method: "narration 02:02-02:13: 'two options available, one for the 2002 to 2005 cars with 12 plates and an option for 2006 and higher with six plates'"
+  confidence: medium
+  notes: >
+    Manufacturer statement, consistent with blingstrom and bohp6JDQqv0. ('2002' presumably means
+    the JDM/other-market STi with this DCCD; the US STi starts in 2004.)

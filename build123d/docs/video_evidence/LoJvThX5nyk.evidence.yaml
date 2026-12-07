@@ -1,0 +1,298 @@
+# Evidence from https://youtu.be/LoJvThX5nyk
+# "Subaru STI DCCD complete rebuild 'early style' 2004-2006" (Jonny trans, uploaded 2024)
+# 1920x1080 / 30 fps, fixed overhead camera, no ruler or calipers in shot.
+# Timestamps are video time (mm:ss.s). Pixel values are in the native 1920x1080 frame.
+#
+# Segments:
+#   00:00-07:36  early-style unit (2004-2005 features: 3-ball cam, 12-plate LSD) - USED
+#   07:37-end    a second, later-style unit ("this is an example of the later style ... multiple
+#                check balls ... carbon clutch") - NOT used for 2004-2005 facts
+#
+# Orientation used below: the unit sits on the bench with its open end up; the narrator removes
+# the main snap ring and an 8-tab "pressure plate" from that end, then everything else.
+
+- id: unit_identification
+  value: 2004-2005 (early style), 00:00-07:36
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "02:51.1"}
+  method: >
+    narration 02:51 "on the 05s you have three check balls, on the 06 or 07 and onward you
+    have six"; 3 balls visible in the ball cam (03:47.0, 03:48.5, 03:49.0); LSD pack of
+    alternating 8-tab outer / bow-tie inner plates; no torque cam on the sun gear (sun gear is
+    plain at 00:42.5, 04:22.5)
+  proof: [proof/LoJvThX5nyk_00-03-47.0_ball_cam_3_balls_marked.png]
+  confidence: high
+  notes: >
+    The title says 2004-2006 but the narrator ties 3 balls to "05" and 6 balls to "06 or 07".
+    07:37-end shows a different, later-style unit (ramp ring with at least 5 loose balls at
+    08:22.0, "carbon clutch"); nothing from that segment is used here.
+
+- id: ball_cam_ball_count
+  value: 3
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "03:47.0"}
+  method: "balls sitting in the cam plate's ramps, counted face-on in 03:47.0, 03:48.5, 03:49.0, 03:27.5; narration 02:51"
+  proof: [proof/LoJvThX5nyk_00-03-47.0_ball_cam_3_balls_marked.png]
+  confidence: high
+  notes: >
+    Each ball sits in an elongated, tear-drop shaped ramp (deep in the middle, tapering both
+    ways), three ramps at 120 deg. The ramps are on the plate the narrator calls the "apply
+    piston or thrust plate" (02:40), which sits on top of the pilot pack.
+
+- id: sun_gear_teeth
+  value: 23
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "00:42.5"}
+  method: >
+    face-on views of the sun gear end; one numbered dot per tooth around the full circle
+    (polar unwrap, peak per tooth), checked by eye. 00:42.5: 23 marked, FFT peak 23 in three
+    radius bands. 04:22.5 (second frame, carrier installed): 23 marked, FFT peak 23.
+  proof:
+    - proof/LoJvThX5nyk_00-00-42.5_sun_teeth_marked.png
+    - proof/LoJvThX5nyk_00-04-22.5_sun_teeth_marked.png
+  confidence: high
+  notes: confirms the existing value (blingstrom photo FFT).
+
+- id: ring_gear_teeth
+  value: 65
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "03:47.0"}
+  method: >
+    case seen from the open end with the carrier out (03:47.0-03:49.0); the internal teeth form a
+    ring just outside the cam plate. Ellipse fitted to the tooth band (axis ratio 0.98), image
+    unwrapped along it, FFT + one dot per tooth. FFT peak = 65 in 03:47.0, 03:48.5 and 03:49.0
+    (64 is the runner-up each time). Marked counts: 03:47.0 and 03:48.5 = 64 dots + one double
+    gap where a cap tab glare hides a tooth -> 65; 03:49.0 = 65 dots with one doubled dot and
+    one double gap -> 65.
+  proof:
+    - proof/LoJvThX5nyk_00-03-47.0_ring_teeth_marked.png
+    - proof/LoJvThX5nyk_00-03-48.5_ring_teeth_marked.png
+    - proof/LoJvThX5nyk_00-03-49.0_ring_teeth_marked.png
+    - proof/LoJvThX5nyk_00-03-27.5_ring_gear_oblique.png
+  confidence: medium
+  notes: >
+    First direct count (the spec's 65 was derived, not counted). Identification: the pilot pack
+    and cam plate are already in (they go in first, 01:36-03:00), so the teeth visible above the
+    cam plate are the case's upper internal teeth = ring gear; the oblique view at 03:27.5 shows
+    them as long straight teeth running from the cam plate up toward the rim. 64 cannot be ruled
+    out from pixels alone (one tooth is interpolated in two of the three frames), but 65 also
+    matches the documented 35:65 split (23/65 = 0.354) and the assembly condition
+    (65-23)/3 = 14. See pinion_teeth for a geometric check that disagrees with 16-tooth pinions.
+
+- id: carrier_pin_layout
+  value:
+    pins: 6
+    arrangement: 3 pairs
+    gap_within_pair_deg: 49.6
+    gap_between_pairs_deg: 70.4
+    inner_pin_radius_over_outer: 0.922
+  unit: mixed
+  tolerance: {gap_deg: 0.8, radius_ratio: 0.02}
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: >
+    carrier front plate face-on inside the case, three consecutive frames (04:22.5, 04:23.0,
+    04:23.5). Each pin-end centre refined by maximising its radial edge sharpness; radii and
+    angles taken about the centroid of the six pins (= carrier axis by 3-fold symmetry; the sun
+    gear's own centre is not used because it stands higher and shifts with perspective).
+    Gaps within pairs 48.4-50.7 deg, between pairs 69.0-71.1 deg; inner pins 95.8-99.9 px,
+    outer pins 103.1-109.6 px (means 97.6 / 105.9 px). In every pair the inner pin comes first
+    going clockwise in the image.
+  proof:
+    - proof/LoJvThX5nyk_00-04-22.5_pin_layout_marked.png
+    - proof/LoJvThX5nyk_00-04-23.0_pin_layout_marked.png
+    - proof/LoJvThX5nyk_00-04-23.5_pin_layout_marked.png
+  confidence: high
+  notes: >
+    Agrees with the spec's double-pinion reading (blingstrom photo 216: alternating ~69/50 deg,
+    alternating radii). New here is the size of the radius difference: only ~8%.
+
+- id: pinion_teeth
+  value: 19
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: >
+    NOT counted - inferred. For an unshifted double-pinion set with equal pinions:
+    R_inner = (Zs+Zp)m/2, R_outer = (Zr-Zp)m/2, inner-outer pin distance = Zp*m. Least-squares
+    fit of m to the measured pin layout (R_inner 97.6 px, R_outer 105.9 px, 49.6 deg) for each
+    integer Zp with Zs = 23: with Zr = 65, Zp = 19 fits (rms 1.1 px, predicted pair angle 50.9,
+    radius ratio 0.913); Zp = 16 does not (rms 8.7 px; predicted pair angle 40.7 deg, radius
+    ratio 0.796, far from the measured 49.6 deg / 0.922). Best overall fit is Zr = 62, Zp = 18
+    (rms 0.5 px), which contradicts the ring count above and the documented 35:65 split
+    (23/62 = 0.371).
+  confidence: low
+  notes: >
+    Main message: the pin layout is not compatible with 16-tooth pinions unless the gears carry
+    large profile shifts. The side views of the carrier (03:08-03:13, 03:50) show the pinions
+    through the drum windows but not enough to count. What would settle it: a face-on view of a
+    pinion, or the carrier opened.
+
+- id: carrier_screw_count
+  value: 3
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: "carrier front plate face-on; one countersunk cross-recess (Phillips) screw in each gap between pin pairs"
+  proof: [proof/LoJvThX5nyk_00-04-22.5_carrier_screws_drum_slots_marked.png]
+  confidence: high
+  notes: confirms spec (count, type, position between pairs).
+
+- id: carrier_screw_size
+  value: null
+  unit: mm
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: "no scale reference in this video"
+  confidence: low
+  notes: >
+    Unresolved. Relative size only: head diameter ~0.80-0.85 x the pin end-face diameter
+    (~34 px vs ~40 px). Resolve with a ruler/caliper on any carrier part, or the head marking.
+
+- id: carrier_drum_slots
+  value: 8
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: "8 round-bottomed slot ends of the castellated drum around the carrier front plate, roughly 45 deg apart"
+  proof: [proof/LoJvThX5nyk_00-04-22.5_carrier_screws_drum_slots_marked.png]
+  confidence: medium
+  notes: "confirms spec carrier.drum.slots = 8"
+
+- id: top_cap_tab_count
+  value: 8
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:02.5"}
+  method: "cap lying flat, face-on; tabs and holes marked; also seen from the other face at 00:42.5"
+  proof:
+    - proof/LoJvThX5nyk_00-01-02.5_top_cap_tabs_holes_marked.png
+    - proof/LoJvThX5nyk_00-00-42.5_top_cap_underside.png
+  confidence: high
+  notes: >
+    IDENTIFICATION: this is the part the narrator calls the "pressure plate" (00:41). It comes
+    off the open end right after the main snap ring, and the LSD plates and sun gear are directly
+    underneath it (00:42.5). So it is the spec's top cap, NOT the armature. It is the same plate
+    as references.yaml 'pilot_end_four_tab_plate' (Jonny trans screenshots), which has 8 tabs,
+    not 4. The thin ring lying next to it is the main snap ring.
+
+- id: top_cap_hole_count
+  value: 4
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:02.5"}
+  method: "4 round through-holes at ~45/135/225/315 deg relative to a tab, marked h1-h4"
+  proof: [proof/LoJvThX5nyk_00-01-02.5_top_cap_tabs_holes_marked.png]
+  confidence: high
+  notes: spec has holes count 3 (estimate); this unit shows 4.
+
+- id: top_cap_gear
+  value: none visible
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "00:42.5"}
+  method: "both faces of the cap seen (00:42.5 underside held up, 01:02.5 and 03:47 top face, 05:38 flipped)"
+  proof:
+    - proof/LoJvThX5nyk_00-00-42.5_top_cap_underside.png
+    - proof/LoJvThX5nyk_00-01-02.5_top_cap_tabs_holes_marked.png
+  confidence: medium
+  notes: >
+    No external helical gear on this cap in either view. Its centre carries a raised ring with
+    4 rectangular windows and a plain round bushing. Explained by c2Zt887PEjc 03:00-03:38: the
+    helical gear with its splined hub is a separate part that lifts off before the cap; it had
+    already been removed here. Helix hand: see bohp6JDQqv0 / c2Zt887PEjc (left).
+
+- id: lsd_plate_types
+  value:
+    outer: "8 tabs on the OD; radially grooved friction band"
+    inner: "concentric grooves; bow-tie bore with teeth on two opposite arcs, running on the sun gear's teeth"
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "04:22.5"}
+  method: "plates fanned on the bench at 04:22.5; inner plates going onto the sun gear 04:39-05:31"
+  proof: [proof/LoJvThX5nyk_00-04-22.5_lsd_plates_outer_inner.png]
+  confidence: medium
+  notes: >
+    Plate count not recounted here (hands hide most drops; the documented 12 is not contradicted).
+    The installation starts with an outer (tabbed) plate on the carrier (04:37-04:38), which
+    matches the instruction in bohp6JDQqv0 05:40 "start with the outer ring piece first".
+
+- id: pilot_outer_plate_facing
+  value: "plates with external teeth are waffle-faced (the inner plates are too, see bohp6JDQqv0)"
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:56.3"}
+  method: "pilot plates taken off the hub and fanned out in hand (01:55.5-01:57.0)"
+  proof:
+    - proof/LoJvThX5nyk_00-01-56.3_pilot_plates_fanned.png
+    - proof/LoJvThX5nyk_00-01-02.5_pilot_pack_on_hub.png
+  confidence: medium
+  notes: >
+    The spec puts the waffle facing only on the pilot INNER plates (clutches.pilot.inner_plate_waffle);
+    the externally toothed plates are waffle-faced as well. The 4 arc-shaped oil slots belong to the
+    internally toothed plates (smooth OD), which bohp6JDQqv0 04:04 shows clearly; in this fan the
+    two kinds overlap and cannot be separated. A thick, plain steel ring with no visible teeth comes
+    off with the pack. Narration 02:14: "outer spline clutches which spline with the basket, then
+    inner spline clutches that spline with the hub".
+
+- id: pilot_outer_plate_count
+  value: null
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:56.3"}
+  method: "fanned stack overlaps and is partly hidden by hands; plates go into the case 01:57-02:46 mostly under the hands"
+  confidence: low
+  notes: unresolved here; see c2Zt887PEjc / bohp6JDQqv0 entries.
+
+- id: pilot_outer_teeth
+  value: null
+  unit: count
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:02.5"}
+  method: "ellipse-unwrap FFT on the aligned pack (01:02.5, 01:06.0, 01:08.0, 01:14.5)"
+  confidence: low
+  notes: >
+    Unresolved: the FFT jumps between ~61, ~85 and ~99 from frame to frame because the waffle
+    texture (similar period) sits right next to the teeth; the teeth are only ~10 px apart.
+    Fine teeth, clearly more than 60. Needs a closer, face-on shot of a single plate's edge.
+
+- id: pilot_pack_layout
+  value: "pilot plates on the pilot clutch hub, with a Torrington (thrust needle) bearing on the hub face"
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "01:30.7"}
+  method: "narration 01:30 'take the torrington bearing and the inner hub'; pack on the hub at 01:02.5"
+  proof: [proof/LoJvThX5nyk_00-01-02.5_pilot_pack_on_hub.png]
+  confidence: high
+  notes: confirms references.yaml pilot_clutch_pack_layout.
+
+- id: assembly_order_from_open_end
+  value: >
+    main snap ring -> top cap (8 tabs) -> 12 LSD plates (first plate on the carrier = outer) ->
+    carrier with sun gear -> 3 balls -> cam plate ("apply piston / thrust plate") -> pilot plates
+    on the pilot hub with Torrington bearing -> (electromagnet end, not opened)
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "00:37.0"}
+  method: "disassembly 00:37-00:45 and reassembly 01:36-07:21, narration and frames"
+  confidence: medium
+  notes: >
+    The narrator greases the underside of the top cap before fitting it (05:47-06:18) so that
+    the parts under it stay together. The coil end of the case is never opened in this video;
+    the armature is not shown as a separate part.
+
+- id: case_external_features
+  value: "stopper loop (bent wire) and coil lead with a yellow 2-pin connector on the case"
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: "00:03.0"}
+  method: photo
+  proof: [contact_sheet.jpg]
+  confidence: high
+  notes: no dimensions. Visible in the contact sheet frames 01:02.5 and 03:47.0.
+
+- id: case_outside_diameter
+  value: null
+  unit: mm
+  applies_to: 2004-2005
+  source: {video: LoJvThX5nyk, timestamp: ""}
+  method: "no ruler, caliper or known-size object in the plane of the parts anywhere in the video"
+  confidence: low
+  notes: unresolved in this video; see bohp6JDQqv0 for the only absolute dimension found.

@@ -1,0 +1,99 @@
+# Evidence from https://youtu.be/c2Zt887PEjc  "Subaru DCCD Differential Rebuild" (TIRESIDE, uploaded 2019-03-26)
+# 1920x1080, handheld cinema-style close-ups with shallow focus. Unit from an STI-swapped Impreza; rebuilt
+# with a Mooresport LSD kit. Disassembly 02:59-08:53, reassembly from ~11:00.
+
+- id: unit_identification
+  value: 2004-2005 (early style)
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "06:42.2"}
+  method: >
+    narration 06:38-06:48 "those are the balls that ramp ... one, two, three"; the cam plate at 06:52
+    shows 3 elongated ramps; 8-tab cap + LSD pack of 8-tab outer / bow-tie inner plates
+  proof: [proof/c2Zt887PEjc_00-06-52.0_ring_gear_cam_3_ramps.png]
+  confidence: medium
+  notes: model year not stated in the video; the 3-ball cam is the 2004-2005 signature.
+
+- id: top_cap_gear_is_separate_part
+  value: "the helical gear (with its internally splined hub) lifts off the unit by itself, before the 8-tab cap"
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "03:14.0"}
+  method: "gear + hub sits on top of the cap (03:00-03:11), lifted off at 03:14; the 8-tab cap is then shown on its own on the towel (03:35-03:38) with no gear"
+  proof:
+    - proof/c2Zt887PEjc_00-03-14.0_gear_hub_lifted_separately.png
+    - proof/c2Zt887PEjc_00-03-38.0_top_cap_8tabs_4holes_washer.png
+  confidence: medium
+  notes: >
+    Explains why the cap in LoJvThX5nyk has no gear (the gear had already been removed). For CAD:
+    model the helical gear + hub as its own part passing through / sitting on the cap, not as
+    features of the cap plate.
+
+- id: top_cap_tab_count
+  value: 8
+  unit: count
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "03:38.0"}
+  method: "cap lying on the towel, oblique"
+  proof: [proof/c2Zt887PEjc_00-03-38.0_top_cap_8tabs_4holes_washer.png]
+  confidence: medium
+  notes: 4 holes visible (keyhole-like round holes at 90 deg spacing), same as LoJvThX5nyk.
+
+- id: lsd_washer
+  value: "thin ring with small internal tabs, lies between the cap and the first LSD plate"
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "03:38.0"}
+  method: photo (beside the cap on the towel)
+  proof: [proof/c2Zt887PEjc_00-03-38.0_top_cap_8tabs_4holes_washer.png]
+  confidence: low
+  notes: matches spec rings.lsd_washer and the "13th, reused" piece in bohp6JDQqv0 02:00.
+
+- id: top_cap_gear_helix_hand
+  value: left
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "03:08.0"}
+  method: "side view, gear axis vertical; near-face teeth slant upper-left to lower-right; same as bohp6JDQqv0 00:48"
+  proof: [proof/c2Zt887PEjc_00-03-08.0_helical_gear_left_hand.png]
+  confidence: medium
+
+- id: lsd_inner_plate_bore
+  value: "bow-tie: teeth on two opposite arcs of a central circle + two rectangular wings"
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "04:02.0"}
+  method: "worn inner plate lying on white paper, bore as a bright silhouette"
+  proof: [proof/c2Zt887PEjc_00-04-02.0_lsd_inner_plate_bowtie.png]
+  confidence: medium
+  notes: >
+    Attempted to rectify the plate's outer ellipse and measure the bow-tie as fractions of the plate
+    OD; failed (plate partly out of frame and its outline merges with the shadow), so no ratios are
+    reported. A straight-on photo of one plate would give window sizes directly.
+
+- id: ring_gear_teeth
+  value: null
+  unit: count
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "06:52.0"}
+  method: "tooth-end highlights on an ellipse (empty case from above); dot detection + ellipse fit"
+  proof: [proof/c2Zt887PEjc_00-06-52.0_ring_gear_cam_3_ramps.png]
+  confidence: low
+  notes: >
+    Attempt failed (too few clean highlights; left side motion-blurred). The frame is a good
+    candidate for a manual count by a person: the tooth ends are visible over roughly 3/4 of the circle.
+
+- id: pilot_plate_types
+  value: "inner plates with internal teeth (07:32, 07:50) and outer plates with external teeth + waffle facing (08:02); a thick plain ring and a Torrington bearing (08:41) come out with them"
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "08:02.0"}
+  method: plates removed one at a time 07:26-08:41
+  confidence: medium
+  notes: >
+    Pilot plate count unresolved: most removals happen under the hands. Narration calls this the
+    "preload clutch pack" that "pushes against the actuator", and notes the Mooresport kit replaces
+    only the main (LSD) pack (12:17-12:35).
+
+- id: carrier_screw_count
+  value: 3
+  unit: count
+  applies_to: 2004-2005
+  source: {video: c2Zt887PEjc, timestamp: "06:23.0"}
+  method: carrier front plate in the case, 3 cross-recess countersunk screws, 6 pin ends
+  confidence: medium
+  notes: agrees with LoJvThX5nyk.

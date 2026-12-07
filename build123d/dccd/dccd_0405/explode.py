@@ -12,7 +12,7 @@ from dccd.dccd_0405.assembly import EXPLODE
 EXPLODE_CHAIN = ["front_cover", "lsd_clutch", "planetary", "ball_cam", "pilot_clutch", "electromagnet"]
 # The case shell encloses the packs and the planetary, so it cannot move as a block: it stays
 # with the anchor, and the front cover (snap ring, top cap, washer) leads the chain instead.
-FRONT_COVER = ("snap_ring", "top_cap", "lsd_washer")
+FRONT_COVER = ("oil_pump_drive_gear", "snap_ring", "top_cap", "lsd_washer")
 
 
 def chain_of(label, group):
@@ -53,7 +53,7 @@ def part_motion(label, part):
     elif label == "armature":
         out["detail"] = -4                # ahead of the first pilot plate (-3)
     elif label in FRONT_COVER:
-        out["detail"] = {"snap_ring": -2, "top_cap": -1, "lsd_washer": 0}[label]
+        out["detail"] = {"oil_pump_drive_gear": -3, "snap_ring": -2, "top_cap": -1, "lsd_washer": 0}[label]
     if label.startswith(("pinion_inner", "pinion_outer", "pinion_pin_")):
         c = part.bounding_box().center()
         r = hypot(c.X, c.Y) or 1.0
