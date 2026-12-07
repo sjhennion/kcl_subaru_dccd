@@ -99,3 +99,13 @@ turntable frames the page falls back to where WebGL is unavailable, such as
 the Claude iOS app. Serve the
 folder with any static server, e.g. `python -m http.server -d viewer`.
 three.js r147 (MIT, classic script builds, which load in the iOS app) is vendored in `viewer/lib/`.
+
+## Mechanism simulation
+
+`sim/` simulates the DCCD as a mechanism: set the case, front and rear shafts (by torque,
+speed or a tyre-like road load) and the coil voltage, and it computes speeds, the torque split,
+clutch slip, locking and heat. The mechanism is data (`sim/components/dccd_2004_2005.json`,
+generated from the spec and the CAD parts), defined by an engine-neutral specification
+(`sim/SPEC.md`). The JavaScript engine is the reference implementation, and conformance vectors
+pin its results so that a Godot engine (`sim/GODOT.md`) can be checked against it. The viewer's
+Simulation panel runs the same engine. See `sim/README.md`.

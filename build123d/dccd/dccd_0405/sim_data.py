@@ -1,26 +1,30 @@
-"""Parameters for the mechanism simulation, derived from the spec and the built parts.
+"""The DCCD as a drivetrain component (sim/SPEC.md), from the spec and the built parts.
 
-The simulation (sim/dccd_sim.js) needs only numbers: tooth counts, clutch friction radii,
-ball cam geometry and the inertia of each rotating member. This module computes them
-from the same spec and solids that make the CAD model, so the simulation follows any
-change to the geometry (including the scale, module 1.5 vs 2.0).
+The component file is engine-neutral data: bodies with their inertias, the gear meshes that
+tie their speeds together, the ports where the outside connects, and the force elements
+(solenoid, friction clutches with their normal-force sources, heat). The reference engine
+(sim/engine.js) and any other engine (e.g. in Godot) run the same file.
 
-Units in the output: SI (m, kg, kg*m^2, N, ohm, H, s, W/K, J/kg/K, rad).
+Geometry comes from the CAD parts, so the component follows any change to the model
+(including the scale, module 1.5 vs 2.0). Physical constants come from the spec's
+`simulation:` block, where each carries its evidence status.
+
+Units: SI throughout (m, kg, kg*m^2, s, rad, rad/s, N, N*m, V, A, ohm, H, W/K, J/(kg*K), degC).
 """
-from math import radians, tan
+from math import pi, radians, tan
 
 from dccd.dccd_0405.layout import Px, planetary
 
+SCHEMA = "drivetrain-component/1"
 
-def member_of(label: str, spec) -> str | None:
-    """Rotating member of a part: ring, sun, carrier, pinion_inner, pinion_outer, static."""
+
+def body_of(label: str, spec) -> str | None:
+    """Body a part moves with: its own body for a pinion, else the spec's body list (or None)."""
     if label.startswith(("pinion_inner", "pinion_outer")):
-        return "pinion_inner" if label.startswith("pinion_inner") else "pinion_outer"
-    for member, prefixes in spec["simulation"]["members"].items():
-        if member == "note":
-            continue
+        return label
+    for body, prefixes in spec["simulation"]["bodies"].items():
         if any(label.startswith(p) for p in prefixes):
-            return member
+            return body
     return None
 
 
@@ -36,8 +40,7 @@ def clutch_geometry(spec) -> dict:
     out = {}
     # LSD: outer plates r [r0, r1]; inner plates from the sun gear's pitch circle to their OD.
     lo = c["lsd"]["outer_plate_r_px"]
-    li_out = c["lsd"]["inner_plate_r_px"][1]
-    r1, r2 = max(lo[0], pl.sun_pitch_r), min(lo[1], li_out)
+    r1, r2 = max(lo[0], pl.sun_pitch_r), min(lo[1], c["lsd"]["inner_plate_r_px"][1])
     out["lsd"] = {"r_in": px.r(r1) / 1000, "r_out": px.r(r2) / 1000, "r_eff": _effective_radius(px.r(r1), px.r(r2)) / 1000}
     po, pi_ = c["pilot"]["outer_plate_r_px"], c["pilot"]["inner_plate_r_px"]
     r1, r2 = max(po[0], pi_[0]), min(po[1], pi_[1])
@@ -49,70 +52,106 @@ def ball_cam(spec) -> dict:
     px, b = Px(spec), spec["carrier"]["ball_cam"]
     r = px.r(b["ball_center"][1]) / 1000
     a = radians(b["ramp_angle_deg"])
-    return {"balls": b["balls"], "radius": r, "ramp_angle": a,
-            "force_per_torque": 1 / (r * tan(a))}       # N of axial force per N*m of pilot torque
+    return {"balls": b["balls"], "radius": r, "ramp_angle": a, "force_per_torque": 1 / (r * tan(a))}
 
 
 def body_inertias(parts, spec) -> dict:
-    """Mass and inertia of each member about the case axis; pinions also about their own axes.
+    """Mass and inertia per body about its own axis, and plate masses for the heat model.
 
-    Pinions: spin inertia about their own centre (used with their spin speed), plus their mass
-    times the orbit radius squared added to the carrier.
+    Pinions keep their spin inertia; their mass times the orbit radius squared goes to the carrier.
     """
-    rho = spec["simulation"]["density_kg_m3"] * 1e-9         # kg/mm^3
-    skip = tuple(spec["simulation"].get("inertia_exclude", []))
-    members = {m: {"mass": 0.0, "inertia": 0.0} for m in ("ring", "sun", "carrier")}
-    pinions = []
-    thermal = {"lsd": 0.0, "pilot": 0.0}
+    sm = spec["simulation"]
+    rho = sm["density_kg_m3"] * 1e-9                         # kg/mm^3
+    skip = tuple(sm.get("inertia_exclude", []))
+    bodies: dict[str, dict] = {b: {"mass": 0.0, "inertia": 0.0} for b in sm["bodies"] if b != "ground"}
+    pivots, plates = {}, {"lsd": 0.0, "pilot": 0.0}
     for p in parts:
-        m = member_of(p.label, spec)
-        if m in (None, "static") or p.label.startswith(skip):
+        b = body_of(p.label, spec)
+        if b in (None, "ground") or p.label.startswith(skip):
             continue
-        vol = p.volume
-        mass = vol * rho
+        mass = p.volume * rho
         c = p.center()
         izz_cm = p.matrix_of_inertia[2][2] * rho * 1e-6          # kg*m^2 about the part's own centre
-        r2 = (c.X**2 + c.Y**2) * 1e-6                             # m^2
-        if m.startswith("pinion"):
-            pinions.append({"id": p.label, "kind": m, "mass": mass, "spin_inertia": izz_cm,
-                            "orbit_radius": r2**0.5})
-            members["carrier"]["mass"] += mass
-            members["carrier"]["inertia"] += mass * r2
+        r2 = (c.X**2 + c.Y**2) * 1e-6                             # m^2 from the main axis
+        if b.startswith("pinion"):
+            bodies[b] = {"mass": mass, "inertia": izz_cm}
+            pivots[b] = [c.X / 1000, c.Y / 1000]
+            bodies["carrier"]["mass"] += mass
+            bodies["carrier"]["inertia"] += mass * r2
         else:
-            members[m]["mass"] += mass
-            members[m]["inertia"] += izz_cm + mass * r2
+            bodies[b]["mass"] += mass
+            bodies[b]["inertia"] += izz_cm + mass * r2
         if p.label.startswith("lsd_clutch_"):
-            thermal["lsd"] += mass
+            plates["lsd"] += mass
         elif p.label.startswith("pilot_clutch_") and not p.label.startswith("pilot_clutch_hub"):
-            thermal["pilot"] += mass
-    return {"members": members, "pinions": pinions, "plate_mass": thermal}
+            plates["pilot"] += mass
+    return {"bodies": bodies, "pivots": pivots, "plate_mass": plates}
 
 
-def sim_parameters(spec, parts) -> dict:
-    """Everything the simulation needs, as plain numbers."""
+def component(spec, parts, provenance: dict | None = None) -> dict:
+    """The DCCD as a drivetrain-component/1 document."""
     pl, sm = planetary(spec), spec["simulation"]
-    f = sm["friction"]
-    inertia = body_inertias(parts, spec)
-    th = sm["thermal"]
+    f, th, coil, mag, ig = sm["friction"], sm["thermal"], sm["coil"], sm["magnet"], sm["integration"]
+    inert = body_inertias(parts, spec)
+    zs, zp, zr = pl.sun_teeth, pl.pinion_teeth, pl.ring_teeth
+    pinions = sorted(b for b in inert["bodies"] if b.startswith("pinion"))
+
+    bodies = []
+    for b in ["ring", "sun", "carrier"]:
+        bodies.append({"id": b, **inert["bodies"][b], "parts": list(sm["bodies"][b])})
+    for b in pinions:
+        bodies.append({"id": b, **inert["bodies"][b], "orbits": {"carrier": "carrier", "pivot": inert["pivots"][b]},
+                       "parts": [b]})
+    bodies.append({"id": "ground", "fixed": True, "parts": list(sm["bodies"]["ground"])})
+
+    relations = []
+    for k in sorted({b.rsplit("_", 1)[1] for b in pinions}):
+        inner, outer = f"pinion_inner_{k}", f"pinion_outer_{k}"
+        relations += [
+            {"type": "gear_mesh", "a": "sun", "b": inner, "teeth_a": zs, "teeth_b": zp, "carrier": "carrier"},
+            {"type": "gear_mesh", "a": inner, "b": outer, "teeth_a": zp, "teeth_b": zp, "carrier": "carrier"},
+            {"type": "gear_mesh", "a": outer, "b": "ring", "teeth_a": zp, "teeth_b": zr, "internal": True, "carrier": "carrier"},
+        ]
+
+    ports = []
+    for pid, p in sm["ports"].items():
+        if "body" in p:
+            ports.append({"id": pid, "type": "rotational", "body": p["body"], "role": p["role"]})
+        else:
+            ports.append({"id": pid, "type": "voltage", "element": p["element"], "role": p["role"]})
+
+    geo, cam = clutch_geometry(spec), ball_cam(spec)
+    thermal = lambda mass, h: {"mass": mass, "specific_heat": th["specific_heat_j_kg_k"], "h": h, "ambient": th["oil_temp_c"]}
+    elements = [
+        {"id": "coil", "type": "solenoid", "resistance": coil["resistance_ohm"], "inductance": coil["inductance_h"],
+         "max_current": coil["max_current_a"],
+         "force": {"law": "saturating_square", "force_sat": mag["force_sat_n"], "current_knee": mag["current_knee_a"]}},
+        {"id": "pilot", "type": "friction_clutch", "between": ["ring", "carrier"], "mu": f["pilot_mu"],
+         "faces": f["pilot_interfaces"], **geo["pilot"], "normal_force": {"source": "solenoid", "element": "coil"},
+         "thermal": thermal(inert["plate_mass"]["pilot"], th["pilot_h_w_k"])},
+        {"id": "lsd", "type": "friction_clutch", "between": ["sun", "carrier"], "mu": f["lsd_mu"],
+         "faces": f["lsd_interfaces"], **geo["lsd"],
+         "normal_force": {"source": "ball_cam", "clutch": "pilot", **{k: cam[k] for k in ("force_per_torque", "balls", "radius", "ramp_angle")}},
+         "thermal": thermal(inert["plate_mass"]["lsd"], th["lsd_h_w_k"])},
+    ]
     return {
-        "teeth": {"sun": pl.sun_teeth, "pinion": pl.pinion_teeth, "ring": pl.ring_teeth},
-        "inertia": inertia["members"],
-        "pinions": inertia["pinions"],
-        "clutch": {
-            "lsd": {**clutch_geometry(spec)["lsd"], "mu": f["lsd_mu"], "faces": f["lsd_interfaces"]},
-            "pilot": {**clutch_geometry(spec)["pilot"], "mu": f["pilot_mu"], "faces": f["pilot_interfaces"]},
-            "slip_smoothing": f["slip_smoothing_rad_s"],
-        },
-        "ball_cam": ball_cam(spec),
-        "coil": {k: sm["coil"][k] for k in ("resistance_ohm", "max_current_a", "inductance_h")},
-        "magnet": {k: sm["magnet"][k] for k in ("force_sat_n", "current_knee_a")},
-        "thermal": {"oil_temp_c": th["oil_temp_c"], "specific_heat": th["specific_heat_j_kg_k"],
-                    "lsd": {"mass": inertia["plate_mass"]["lsd"], "h": th["lsd_h_w_k"]},
-                    "pilot": {"mass": inertia["plate_mass"]["pilot"], "h": th["pilot_h_w_k"]}},
-        "limits": {"max_speed_rad_s": sm["limits"]["max_speed_rpm"] * 2 * 3.141592653589793 / 60},
-        "status": {
-            "documented": "tooth split 35:65 (TRB), coil 1-2 ohm and 4 A max (TRB)",
-            "derived": "tooth counts, clutch radii, ball cam geometry and inertias from the CAD parts",
+        "format": SCHEMA,
+        "id": sm["component"],
+        "name": spec.get("applies_to", sm["component"]),
+        "frame": {"axis": [0, 0, 1], "model": "viewer/models/dccd_2004_2005.gltf.json",
+                  "note": "the case axis is +Z in the CAD frame, which is the frame of every part node's parent in the glTF file (part nodes carry no transform); the glTF root node turns that frame so +Z becomes +Y, glTF's up. Bodies turn about the axis through the origin."},
+        "integration": {"step": ig["step_s"], "slip_smoothing": ig["slip_smoothing_rad_s"],
+                        "max_speed": ig["max_speed_rpm"] * pi / 30},
+        "coordinates": list(sm["coordinates"]),
+        "bodies": bodies,
+        "relations": relations,
+        "ports": ports,
+        "elements": elements,
+        "provenance": {
+            "spec": "specs/dccd_2004_2005.yaml",
+            "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
+            "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
             "estimate": "friction coefficients, magnet force curve, coil inductance, heat transfer",
+            **(provenance or {}),
         },
     }

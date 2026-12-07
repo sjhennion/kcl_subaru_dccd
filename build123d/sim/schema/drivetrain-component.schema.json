@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "drivetrain-component/1",
+  "title": "Drivetrain component",
+  "description": "An engine-neutral description of a rotating mechanism: rigid bodies turning about fixed or orbiting axes, linear speed relations between them (gear meshes, ratios), ports where the outside drives it, and force elements (friction clutches, solenoids). See sim/SPEC.md for the meaning of every field and the equations an engine must implement. All quantities are SI.",
+  "type": "object",
+  "required": ["format", "id", "integration", "coordinates", "bodies", "relations", "ports", "elements"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "drivetrain-component/1"},
+    "id": {"$ref": "#/$defs/id"},
+    "name": {"type": "string"},
+    "frame": {
+      "type": "object",
+      "description": "Where the rotation axis lies in the visual model (glTF node coordinates). Positive angles are right-handed about this axis.",
+      "properties": {"axis": {"$ref": "#/$defs/vec3"}, "model": {"type": "string"}, "note": {"type": "string"}},
+      "required": ["axis"], "additionalProperties": false
+    },
+    "integration": {
+      "type": "object",
+      "required": ["step", "slip_smoothing", "max_speed"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {"type": "number", "exclusiveMinimum": 0, "description": "Integration step, s. Engines advance in whole steps of exactly this size."},
+        "slip_smoothing": {"type": "number", "exclusiveMinimum": 0, "description": "Friction regularisation eps, rad/s: T = -cap * tanh(slip / eps)."},
+        "max_speed": {"type": "number", "exclusiveMinimum": 0, "description": "Guard on each coordinate speed, rad/s; reaching it raises a warning. Not physics."}
+      }
+    },
+    "coordinates": {
+      "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"},
+      "description": "Bodies whose speeds are the generalised coordinates. Their count is the mechanism's degrees of freedom; every other body's speed follows from the relations."
+    },
+    "bodies": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/body"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+    "ports": {"type": "array", "items": {"$ref": "#/$defs/port"}},
+    "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
+    "provenance": {"type": "object", "description": "Where the numbers came from (free form)."}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "vec2": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "body": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "fixed": {"type": "boolean", "description": "Does not turn (ground, housings). Speed is zero."},
+        "inertia": {"type": "number", "minimum": 0, "description": "kg*m^2 about the body's own axis. For an orbiting body this is its spin inertia only; its orbit (m r^2) belongs to the carrier's inertia."},
+        "mass": {"type": "number", "minimum": 0, "description": "kg (information; inertia is what the dynamics use)."},
+        "orbits": {
+          "type": "object", "required": ["carrier", "pivot"], "additionalProperties": false,
+          "description": "The body's axis is carried round by another body (a planet gear). Its angle is absolute; its pose is: turn about the main axis by the carrier's angle, then about its own pivot by (own angle - carrier angle).",
+          "properties": {"carrier": {"$ref": "#/$defs/id"}, "pivot": {"$ref": "#/$defs/vec2", "description": "The body's axis, m, in the frame of the carrier at angle 0."}}
+        },
+        "parts": {"type": "array", "items": {"type": "string"}, "description": "Visual model nodes (part labels, or label prefixes ending in '_') that move with this body."}
+      }
+    },
+    "relation": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "a", "b", "teeth_a", "teeth_b"],
+          "description": "Gears a and b mesh. With carrier c (absent = fixed axes): external mesh (w_a - w_c) z_a = -(w_b - w_c) z_b; internal mesh (b is the internal gear) (w_a - w_c) z_a = (w_b - w_c) z_b.",
+          "properties": {
+            "type": {"const": "gear_mesh"},
+            "a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/id"},
+            "teeth_a": {"type": "integer", "minimum": 1}, "teeth_b": {"type": "integer", "minimum": 1},
+            "internal": {"type": "boolean", "default": false},
+            "carrier": {"$ref": "#/$defs/id"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "a", "b", "ratio"],
+          "description": "A fixed speed ratio, w_a = ratio * w_b (a shaft, a spline, a gear pair on fixed axes written directly).",
+          "properties": {"type": {"const": "ratio"}, "a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/id"}, "ratio": {"type": "number"}}
+        }
+      ]
+    },
+    "port": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["id", "type", "body"],
+          "description": "A shaft end the outside drives: by torque, by speed, or through a road load (see SPEC.md, Ports).",
+          "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"const": "rotational"}, "body": {"$ref": "#/$defs/id"}, "role": {"type": "string"}}
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["id", "type", "element"],
+          "description": "An electrical input: the average voltage across a solenoid element.",
+          "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"const": "voltage"}, "element": {"$ref": "#/$defs/id"}, "role": {"type": "string"}}
+        }
+      ]
+    },
+    "thermal": {
+      "type": "object", "additionalProperties": false, "required": ["mass", "specific_heat", "h", "ambient"],
+      "description": "Lumped temperature: m c dT/dt = slip power - h (T - ambient).",
+      "properties": {"mass": {"type": "number", "exclusiveMinimum": 0}, "specific_heat": {"type": "number", "exclusiveMinimum": 0},
+                     "h": {"type": "number", "minimum": 0}, "ambient": {"type": "number"}}
+    },
+    "normal_force": {
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["source", "element"],
+         "description": "The pull of a solenoid element.",
+         "properties": {"source": {"const": "solenoid"}, "element": {"$ref": "#/$defs/id"}}},
+        {"type": "object", "additionalProperties": false, "required": ["source", "clutch", "force_per_torque"],
+         "description": "A ball (or ramp) cam driven by another clutch's torque: F = capacity(clutch) * force_per_torque (the cam is taken as wound up). force_per_torque = 1 / (r_cam tan(ramp angle)).",
+         "properties": {"source": {"const": "ball_cam"}, "clutch": {"$ref": "#/$defs/id"}, "force_per_torque": {"type": "number", "minimum": 0},
+                        "balls": {"type": "integer"}, "radius": {"type": "number"}, "ramp_angle": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["source", "force"],
+         "properties": {"source": {"const": "constant"}, "force": {"type": "number", "minimum": 0}}},
+        {"type": "object", "additionalProperties": false, "required": ["source", "input"],
+         "description": "Commanded from outside through an input of this name (e.g. hydraulic pressure times piston area), N.",
+         "properties": {"source": {"const": "input"}, "input": {"$ref": "#/$defs/id"}}}
+      ]
+    },
+    "element": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "type", "between", "mu", "faces", "r_eff", "normal_force"],
+          "description": "Wet multi-plate clutch between two bodies: capacity = mu * faces * r_eff * F_normal; torque on a = -capacity * tanh((w_a - w_b) / eps), and the opposite on b.",
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "type": {"const": "friction_clutch"},
+            "between": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 2, "maxItems": 2},
+            "mu": {"type": "number", "minimum": 0}, "faces": {"type": "integer", "minimum": 1},
+            "r_eff": {"type": "number", "exclusiveMinimum": 0, "description": "Friction radius, m (uniform pressure: 2/3 (r2^3 - r1^3)/(r2^2 - r1^2))."},
+            "r_in": {"type": "number"}, "r_out": {"type": "number"},
+            "normal_force": {"$ref": "#/$defs/normal_force"},
+            "thermal": {"$ref": "#/$defs/thermal"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "type", "resistance", "inductance", "force"],
+          "description": "Coil and armature: L di/dt = V - R i; pull F(i).",
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "type": {"const": "solenoid"},
+            "resistance": {"type": "number", "exclusiveMinimum": 0}, "inductance": {"type": "number", "exclusiveMinimum": 0},
+            "max_current": {"type": "number", "description": "Rated maximum, A; exceeding it is reported, not limited."},
+            "force": {
+              "type": "object", "additionalProperties": false, "required": ["law", "force_sat", "current_knee"],
+              "description": "saturating_square: F = force_sat * x^2 / (1 + x^2), x = |i| / current_knee.",
+              "properties": {"law": {"const": "saturating_square"}, "force_sat": {"type": "number", "minimum": 0}, "current_knee": {"type": "number", "exclusiveMinimum": 0}}
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -72,11 +72,16 @@ ul.open{margin:0;padding-left:18px;font-size:14px}
 footer{padding:0 max(16px,3vw) 20px;color:var(--mute);font-size:13px}
 /* Simulation. Series colours: front = slot 1 (blue), rear = slot 2 (orange), input = slot 3 (aqua);
    validated categorical palette, light and dark steps. */
-.sim{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+.sim{display:flex;flex-direction:column;gap:14px}
 .sim[hidden]{display:none}
 .sim .card{padding:14px 16px}
-.simhead{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.simhead h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+.simhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.simhead h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+/* The right column switches between Inspect and Simulate; simulating widens it and pins the
+   3D view, so the model stays in sight while the controls and charts scroll beside it. */
+.tabs{align-self:flex-start}
+main.simming{grid-template-columns:minmax(0,1fr) 480px}
+main.simming .stage{position:sticky;top:8px}
 select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
 .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:84px}
 .port{border:0;margin:0;padding:12px 0;border-top:1px solid var(--line)}
@@ -96,23 +101,26 @@ select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:
 table.ro{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 table.ro th,table.ro td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 table.ro th:first-child,table.ro td:first-child{text-align:left}
-table.ro th{font-weight:500;color:var(--mute);font-size:13px}
+table.ro th{font-weight:500;color:var(--mute);font-size:13px;line-height:1.25;vertical-align:bottom}
+@media(max-width:600px){table.ro th,table.ro td{padding:4px 5px}}
 .ro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin-top:12px}
 .ro-grid dl{margin:0}
 .viz-root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--grid:light-dark(#dcdee2,#2a2c31)}
 @media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
 :root[data-theme="dark"] .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:6px}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:6px}
 .chart h3{margin:0 0 4px;font-size:14px;font-weight:600}
 .chart h3 span{font-weight:400;color:var(--mute)}
-.chart .plot{position:relative;height:170px}
+.chart .plot{position:relative;height:150px}
 .chart canvas{display:block;width:100%;height:100%;touch-action:none}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;display:none;z-index:2;box-shadow:0 2px 8px rgb(0 0 0/.12)}
 .tip b{font-weight:500}
 .legendrow{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink)}
 .legendrow i{width:14px;height:3px;border-radius:2px;display:inline-block}
 .note{color:var(--mute);font-size:13px;margin:10px 0 0}
-@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+/* Phone, simulating: pin only the 3D view (the explode/section rail would cover the controls;
+   it is back under Inspect). */
+@media(max-width:900px){main.simming{grid-template-columns:minmax(0,1fr)}main.simming .stage{top:0;z-index:5}main.simming #vp{height:40vh;min-height:220px}main.simming .rail{display:none}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#vp{height:min(58vh,560px)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
@@ -138,6 +146,7 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px}
       <div class="ctl"><span>Spread</span><input id="spread" type="range" min="0" max="25" step="0.5" value="0" aria-label="Spread the planetary gears away from the centre"><output id="spreadOut">off</output></div>
       <label class="ctl"><input id="section" type="checkbox" checked> Section</label>
       <div class="ctl"><input id="cut" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Section plane position"><output id="cutOut">centre</output></div>
+      <div class="ctl"><span>Planetary</span><div class="seg" id="planet" role="group" aria-label="Planetary set: show the housing, the gears, or both"><button data-pl="all" aria-pressed="true">All</button><button data-pl="gears" aria-pressed="false">Gears</button><button data-pl="housing" aria-pressed="false">Housing</button></div></div>
       <div class="seg" id="colour" role="group" aria-label="Colour by"><button data-c="part" aria-pressed="true">Parts</button><button data-c="evidence" aria-pressed="false">Evidence</button></div>
       <label class="ctl"><input id="edges" type="checkbox" checked> Edges</label>
       <div class="seg" id="proj" role="group" aria-label="Projection"><button data-p="persp" aria-pressed="true">Perspective</button><button data-p="ortho" aria-pressed="false">Orthographic</button></div>
@@ -145,12 +154,14 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px}
     </div>
   </section>
   <aside>
+    <div class="seg tabs" id="tabs" role="tablist" aria-label="Panel"><button role="tab" data-tab="inspect" aria-selected="true" aria-pressed="true">Inspect</button><button role="tab" data-tab="simulate" aria-selected="false" aria-pressed="false" id="tabSim" hidden>Simulate</button></div>
+    <div id="inspect" style="display:flex;flex-direction:column;gap:14px">
     <div class="card" id="sel"><h3>No part selected</h3><p>Click a part in the model or in the list below.</p></div>
     <div class="card"><h2>Parts</h2><div class="tree" id="tree"></div>
       <div class="row"><button class="btn" id="isolate" disabled>Isolate selected</button><button class="btn" id="showall">Show all</button></div></div>
     <div class="card"><h2>Known so far</h2><dl id="facts"></dl></div>
     <div class="card"><h2>Still open</h2><ul class="open" id="open"></ul></div>
-  </aside>
+    </div>
   <section class="sim viz-root" id="sim" hidden aria-labelledby="simTitle">
     <div class="simhead">
       <h2 id="simTitle">Simulation</h2>
@@ -171,6 +182,7 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px}
       <p class="note" id="simNote"></p>
     </div>
   </section>
+  </aside>
 </main>
 <footer id="foot">Gears are drawn at pitch diameter and masses assume steel. Evidence levels: documented in a source, measured from a photo, read from the factory drawing, or estimated.</footer>
 <script>
@@ -184,6 +196,7 @@ setTimeout(function(){if(!window.__viewerStarted)__viewerFail('The viewer script
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/OrbitControls.js"></script>
+<script src="sim/engine.js"></script>
 <script src="sim/dccd_sim.js"></script>
 <script>
 (async()=>{
@@ -214,7 +227,13 @@ const rim=new THREE.DirectionalLight(0xffffff,0.28);rim.position.set(3,-1,-3);sc
 const plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
 const pivot=new THREE.Group();pivot.rotation.z=-Math.PI/2;scene.add(pivot);
 let data,cur=null,model,meshes=[],parts=[],groups={},selected=null,radius=0.06,center=new THREE.Vector3(),colourMode='part';
-const st={explode:0,detail:0,spread:0,section:true,cut:0,edges:true};
+const st={explode:0,detail:0,spread:0,section:true,cut:0,edges:true,planet:'all'};
+// Planetary selector: the carrier housing (plates, pins, screws) vs the gears (sun, pinions).
+const PLANET_GEARS=['sun_gear','pinion_inner','pinion_outer'],PLANET_HOUSING=['carrier_front','carrier_rear','pinion_pin','carrier_screw'];
+function planetHidden(id){
+  if(st.planet==='gears')return PLANET_HOUSING.some(x=>id.startsWith(x));
+  if(st.planet==='housing')return PLANET_GEARS.some(x=>id.startsWith(x));
+  return false;}
 
 function bgColour(){const c=getComputedStyle(vp.parentElement).backgroundColor;scene.background=new THREE.Color(c);}
 bgColour();
@@ -317,7 +336,7 @@ function startStill(m){
   $('load').style.display='none';
   $('hint').textContent='Pre-rendered views: 3D is not available here. Drag to turn, tap a part.';
   for(const id of ['cut','edges'])$(id).disabled=true;
-  document.querySelectorAll('#proj button').forEach(b=>b.disabled=true);
+  document.querySelectorAll('#proj button,#planet button').forEach(b=>b.disabled=true);
   showStill();
 }
 async function pickStill(e){
@@ -361,24 +380,27 @@ function applyAll(){
     mat.color.copy(colourMode==='evidence'?new THREE.Color(EV[p.evidence]?.[0]||'#9a9ea6').convertSRGBToLinear():mat.userData.base);
     mat.emissive.set(on?0xff4f00:0x000000);mat.emissiveIntensity=on?0.45:0;
     const e=o.getObjectByName('edges');if(e)e.visible=st.edges;
+    o.visible=!planetHidden(p.id);      // mesh level, so Isolate / Show all (part level) still apply
   }
   glow();
   $('legend').classList.toggle('on',colourMode==='evidence');
   if(!renderer)showStill();
 }
 
-// Where each part sits: its base pose, turned about the case axis by its member's angle (the
-// simulation), pinions also about their own pins, plus the explode offsets (dz along the axis,
-// Spread straight out from the centre in the carrier's frame).
-const ang={ring:0,sun:0,carrier:0,pinion_inner:0,pinion_outer:0};
+// Where each part sits: its base pose, turned about the case axis by its body's angle (the
+// simulation; SPEC.md "Bodies"), an orbiting body also about its own pivot, plus the explode
+// offsets (dz along the axis, Spread straight out from the centre in the carrier's frame).
+const ang={};                              // body id -> absolute angle (rad)
+let simBodies={};                          // body id -> component body (for orbits)
 const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion();
 function placeParts(){
   const sp=st.spread;
   for(const p of parts){const i=p.userData.info,b=p.userData.base;if(!b)continue;
-    const m=i.member,r=i.radial;let th=0,phi=0,x=b.x,y=b.y;
-    if(m==='ring'||m==='sun'||m==='carrier')th=ang[m];
-    else if(m==='pinion_inner'||m==='pinion_outer'){th=ang.carrier;phi=ang[m];
-      if(i.pivot_mm){const cx=i.pivot_mm[0]/1000,cy=i.pivot_mm[1]/1000,dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}}
+    const bd=simBodies[i.body],r=i.radial;let th=0,phi=0,x=b.x,y=b.y;
+    if(bd&&!bd.fixed){
+      if(bd.orbits){th=ang[bd.orbits.carrier]||0;phi=(ang[bd.id]||0)-th;
+        const cx=bd.orbits.pivot[0],cy=bd.orbits.pivot[1],dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}
+      else th=ang[bd.id]||0;}
     if(r){x+=r[0]*sp/1000;y+=r[1]*sp/1000;}
     const c=Math.cos(th),s=Math.sin(th);
     p.position.set(c*x-s*y,s*x+c*y,b.z+p.userData.dz/1000);
@@ -431,20 +453,30 @@ function pushPorts(){
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
 function resetSim(){
   if(!sim)return;sim.reset();pushPorts();sim.setSpeed(startSpeed());
-  hist=[];simOut=sim.step(1e-6);for(const k in ang)ang[k]=0;placeParts();drawSim(true);
+  hist=[];simOut=sim.outputs();for(const k in ang)delete ang[k];placeParts();drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();
   for(const k in PORTS)Object.assign(UI[k],p.ui[k]);UI.coil=p.ui.coil;renderPorts();resetSim();}
 
+function showTab(t){
+  if(t==='simulate'&&!simModel)t='inspect';
+  const sim_=t==='simulate';$('inspect').hidden=sim_;$('inspect').style.display=sim_?'none':'flex';$('sim').hidden=!sim_;
+  document.querySelector('main').classList.toggle('simming',sim_);
+  $('tabs').querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.setAttribute('aria-pressed',on);});
+  if(sim_)drawSim(true);
+}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
 function initSim(m){
-  simModel=m.sim?m:null;$('sim').hidden=!simModel;
-  if(!simModel||!window.DCCDSim){sim=null;for(const k in ang)ang[k]=0;return;}
+  simModel=m.sim?m:null;$('tabSim').hidden=!simModel;if(!simModel)showTab('inspect');
+  for(const k in ang)delete ang[k];simBodies={};
+  if(!simModel||!window.DCCDSim){sim=null;return;}
   sim=new DCCDSim.DCCD(m.sim);
+  for(const b of m.sim.bodies)simBodies[b.id]=b;
   $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
   buildCharts();
   applyPreset(PRESETS[0].id);
-  const c=m.sim.clutch,cam=m.sim.ball_cam;
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. Estimates: friction ('+c.lsd.mu+'), the magnet pull curve, coil inductance and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(renderer?'':' 3D animation is not available in this browser; the numbers still run.');
+  const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=lsd.normal_force;
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(renderer?'':' 3D animation is not available in this browser; the numbers still run.');
 }
 
 function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
@@ -456,7 +488,7 @@ function simStep(dt){
   if(!sim||!simRunning)return;
   try{simOut=sim.step(dt*(+$('simRate').value));}catch(e){simRunning=false;$('simRun').textContent='Run';$('simState').textContent='Simulation stopped: '+e.message;return;}
   hist.push(sample(simOut));if(hist.length>60000)hist.splice(0,10000);
-  const a=simOut.angle;for(const k in ang)ang[k]=a[k];
+  Object.assign(ang,simOut.angles);
   placeParts();glow();
 }
 
@@ -527,7 +559,7 @@ function drawSim(force){
   const now=performance.now();
   if(force||now-lastRO>120){lastRO=now;const o=simOut;
     const row=(s,spd,tq,pw)=>'<tr><td><span class="chip"><i style="background:var('+s.v+')"></i>'+s.name+'</span></td><td>'+fmt(spd,0)+'</td><td>'+fmt(tq,0)+'</td><td>'+fmt(pw/1000,1)+'</td></tr>';
-    $('simTable').innerHTML='<tr><th>Shaft</th><th>Speed, rpm</th><th>Torque, N·m</th><th>Power, kW</th></tr>'+
+    $('simTable').innerHTML='<tr><th>Shaft</th><th>Speed<br>rpm</th><th>Torque<br>N·m</th><th>Power<br>kW</th></tr>'+
       row(SERIES[2],o.rpm.input,o.torque.input,o.power.input)+row(SERIES[0],o.rpm.front,o.torque.front,o.power.front)+row(SERIES[1],o.rpm.rear,o.torque.rear,o.power.rear);
     const share=o.frontShare;
     // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
@@ -614,6 +646,9 @@ $('explode').oninput=e=>{st.explode=+e.target.value;applyAll();};
 $('detail').oninput=e=>{st.detail=+e.target.value;applyAll();};
 $('spread').oninput=e=>{st.spread=+e.target.value;applyAll();};
 $('proj').onclick=e=>{const b=e.target.closest('button');if(b)setProjection(b.dataset.p);};
+$('planet').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.planet=b.dataset.pl;
+  $('planet').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(selected&&planetHidden(selected.userData.pid))showSel(null);else applyAll();};
 $('cut').oninput=e=>{st.cut=+e.target.value;applyAll();};
 $('section').onchange=e=>{st.section=e.target.checked;applyAll();};
 $('edges').onchange=e=>{st.edges=e.target.checked;applyAll();};

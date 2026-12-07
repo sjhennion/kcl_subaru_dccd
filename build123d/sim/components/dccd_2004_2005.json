@@ -1,0 +1,339 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "dccd_2004_2005",
+ "name": "2004-2005 WRX STi (US), DCCD electromagnetic only",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the case axis is +Z in the CAD frame, which is the frame of every part node's parent in the glTF file (part nodes carry no transform); the glTF root node turns that frame so +Z becomes +Y, glTF's up. Bodies turn about the axis through the origin."
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "sun",
+  "carrier"
+ ],
+ "bodies": [
+  {
+   "id": "ring",
+   "mass": 1.7541813426335255,
+   "inertia": 0.004600455443834116,
+   "parts": [
+    "differential_case",
+    "top_cap",
+    "snap_ring",
+    "oil_pump_drive_gear",
+    "lsd_washer",
+    "pilot_clutch_outer",
+    "armature"
+   ]
+  },
+  {
+   "id": "sun",
+   "mass": 0.593983041629572,
+   "inertia": 0.0004507157264111195,
+   "parts": [
+    "sun_gear",
+    "lsd_clutch_inner",
+    "front_drive_pinion_shaft"
+   ]
+  },
+  {
+   "id": "carrier",
+   "mass": 2.3470951240431526,
+   "inertia": 0.003128213208773021,
+   "parts": [
+    "carrier_front",
+    "carrier_rear",
+    "pinion_pin",
+    "carrier_screw",
+    "lsd_clutch_outer",
+    "pilot_clutch_hub",
+    "pilot_clutch_inner",
+    "cam_ball",
+    "thrust_needle_bearing"
+   ]
+  },
+  {
+   "id": "pinion_inner_1",
+   "mass": 0.1068881326689472,
+   "inertia": 1.1527924863845644e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     0.03149999999999998,
+     6.765024797575094e-17
+    ]
+   },
+   "parts": [
+    "pinion_inner_1"
+   ]
+  },
+  {
+   "id": "pinion_inner_2",
+   "mass": 0.10688813266894927,
+   "inertia": 1.1527924863845842e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     -0.015749999999999924,
+     0.027279800219209893
+    ]
+   },
+   "parts": [
+    "pinion_inner_2"
+   ]
+  },
+  {
+   "id": "pinion_inner_3",
+   "mass": 0.10688813266894917,
+   "inertia": 1.1527924863845863e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     -0.01574999999999996,
+     -0.02727980021920988
+    ]
+   },
+   "parts": [
+    "pinion_inner_3"
+   ]
+  },
+  {
+   "id": "pinion_outer_1",
+   "mass": 0.10688813266894766,
+   "inertia": 1.152792486384567e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     0.0217500000000001,
+     0.026780356607035708
+    ]
+   },
+   "parts": [
+    "pinion_outer_1"
+   ]
+  },
+  {
+   "id": "pinion_outer_2",
+   "mass": 0.1068881326689479,
+   "inertia": 1.1527924863845795e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     -0.03406746914409945,
+     0.005445874228793795
+    ]
+   },
+   "parts": [
+    "pinion_outer_2"
+   ]
+  },
+  {
+   "id": "pinion_outer_3",
+   "mass": 0.10688813266894931,
+   "inertia": 1.1527924863845807e-05,
+   "orbits": {
+    "carrier": "carrier",
+    "pivot": [
+     0.012317469144099298,
+     -0.032226230835829504
+    ]
+   },
+   "parts": [
+    "pinion_outer_3"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "electromagnet_yoke",
+    "coil",
+    "ball_bearing",
+    "yoke_stopper",
+    "coil_lead"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "gear_mesh",
+   "a": "sun",
+   "b": "pinion_inner_1",
+   "teeth_a": 23,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_inner_1",
+   "b": "pinion_outer_1",
+   "teeth_a": 19,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_outer_1",
+   "b": "ring",
+   "teeth_a": 19,
+   "teeth_b": 65,
+   "internal": true,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "sun",
+   "b": "pinion_inner_2",
+   "teeth_a": 23,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_inner_2",
+   "b": "pinion_outer_2",
+   "teeth_a": 19,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_outer_2",
+   "b": "ring",
+   "teeth_a": 19,
+   "teeth_b": 65,
+   "internal": true,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "sun",
+   "b": "pinion_inner_3",
+   "teeth_a": 23,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_inner_3",
+   "b": "pinion_outer_3",
+   "teeth_a": 19,
+   "teeth_b": 19,
+   "carrier": "carrier"
+  },
+  {
+   "type": "gear_mesh",
+   "a": "pinion_outer_3",
+   "b": "ring",
+   "teeth_a": 19,
+   "teeth_b": 65,
+   "internal": true,
+   "carrier": "carrier"
+  }
+ ],
+ "ports": [
+  {
+   "id": "input",
+   "type": "rotational",
+   "body": "ring",
+   "role": "differential case"
+  },
+  {
+   "id": "front",
+   "type": "rotational",
+   "body": "sun",
+   "role": "front drive pinion shaft"
+  },
+  {
+   "id": "rear",
+   "type": "rotational",
+   "body": "carrier",
+   "role": "transfer drive gear"
+  },
+  {
+   "id": "coil",
+   "type": "voltage",
+   "element": "coil",
+   "role": "average coil voltage from the DCCD ECU (PWM 300-2000 Hz"
+  }
+ ],
+ "elements": [
+  {
+   "id": "coil",
+   "type": "solenoid",
+   "resistance": 1.5,
+   "inductance": 0.05,
+   "max_current": 4.0,
+   "force": {
+    "law": "saturating_square",
+    "force_sat": 3000,
+    "current_knee": 3.0
+   }
+  },
+  {
+   "id": "pilot",
+   "type": "friction_clutch",
+   "between": [
+    "ring",
+    "carrier"
+   ],
+   "mu": 0.12,
+   "faces": 6,
+   "r_in": 0.03923383364854534,
+   "r_out": 0.0470806003782544,
+   "r_eff": 0.04327610741839545,
+   "normal_force": {
+    "source": "solenoid",
+    "element": "coil"
+   },
+   "thermal": {
+    "mass": 0.2629212714312937,
+    "specific_heat": 460,
+    "h": 10,
+    "ambient": 80
+   }
+  },
+  {
+   "id": "lsd",
+   "type": "friction_clutch",
+   "between": [
+    "sun",
+    "carrier"
+   ],
+   "mu": 0.12,
+   "faces": 11,
+   "r_in": 0.029425375236409004,
+   "r_out": 0.04511890869582714,
+   "r_eff": 0.037822792262939754,
+   "normal_force": {
+    "source": "ball_cam",
+    "clutch": "pilot",
+    "force_per_torque": 242.24763087417574,
+    "balls": 3,
+    "radius": 0.01942074765602994,
+    "ramp_angle": 0.20943951023931956
+   },
+   "thermal": {
+    "mass": 0.6816326659730303,
+    "specific_heat": 460,
+    "h": 25,
+    "ambient": 80
+   }
+  }
+ ],
+ "provenance": {
+  "spec": "specs/dccd_2004_2005.yaml",
+  "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
+  "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
+  "estimate": "friction coefficients, magnet force curve, coil inductance, heat transfer"
+ }
+}

@@ -166,9 +166,10 @@ def glb_to_gltf_json(glb: Path) -> Path:
 
 
 from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
-from dccd.dccd_0405.sim_data import member_of, sim_parameters  # noqa: E402
+from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 
-SIM_PARAMS = HERE / "sim" / "params.json"
+SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
+SIM_FILES = ["engine.js", "dccd_sim.js"]          # served next to the page
 
 
 def dims(p):
@@ -194,6 +195,11 @@ def export(asm, name):
     return path
 
 
+def write_component(doc: dict) -> None:
+    SIM_COMPONENT.parent.mkdir(parents=True, exist_ok=True)
+    SIM_COMPONENT.write_text(json.dumps(doc, indent=1) + "\n")
+
+
 def main():
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(parents=True, exist_ok=True)
@@ -214,17 +220,15 @@ def main():
             ch = chain_of(p.label, g.label)
             if ch:
                 rec["chain"] = ch
-            rec["member"] = member_of(p.label, spec)
-            if rec["member"] and rec["member"].startswith("pinion"):
-                c = p.center()
-                rec["pivot_mm"] = [round(c.X, 4), round(c.Y, 4)]      # the pinion's own axis
+            rec["body"] = body_of(p.label, spec)                   # the simulation body it turns with
             parts.append(rec)
     export(asm, "dccd_2004_2005")
     solids = [p for g in asm.children for p in g.children]
-    sim = sim_parameters(spec, solids)
-    SIM_PARAMS.write_text(json.dumps(sim, indent=1) + "\n")
+    sim = component(spec, solids)
+    write_component(sim)
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
-    (OUT / "sim" / "dccd_sim.js").write_text((HERE / "sim" / "dccd_sim.js").read_text())
+    for f in SIM_FILES:
+        (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text())
 
     port = dccd_assembly(spec=load_port())
     port_parts = []

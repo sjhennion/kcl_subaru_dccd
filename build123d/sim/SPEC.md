@@ -1,0 +1,313 @@
+# Drivetrain simulation specification
+
+Version: `drivetrain-component/1`, `drivetrain-scenarios/1`, `drivetrain-expected/1`.
+
+This document defines a rotating-mechanism simulation independently of any language or engine.
+A mechanism is **data** (a *component* document). An **engine** reads that data and steps it in time.
+**Conformance vectors** pin what an engine must produce. The JavaScript engine (`engine.js`) is the
+reference implementation. An engine written for Godot, or anything else, is correct when it
+reproduces the vectors.
+
+The 2004-2005 DCCD is the first component (`components/dccd_2004_2005.json`). The transmission
+will be described the same way, and the two will be joined into one system (section 9).
+
+Contents: 1 Files · 2 Conventions · 3 The component document · 4 Dynamics · 5 The step ·
+6 Outputs · 7 Engine interface · 8 Visual binding · 9 Systems (joining components) ·
+10 Conformance · 11 Assumptions and limits
+
+---
+
+## 1. Files
+
+| file | role |
+|---|---|
+| `schema/drivetrain-component.schema.json` | JSON Schema of a component document |
+| `components/<id>.json` | a component (generated: `build_viewer.py` from the spec and the CAD parts) |
+| `conformance/scenarios.json` | engine-neutral scenarios (inputs over time, checkpoints) |
+| `conformance/<id>.expected.json` | expected values at every checkpoint, with tolerances |
+| `conformance/runner.js` | reference scenario runner (about 40 lines; port it with the engine) |
+| `engine.js` | reference engine |
+| `dccd_sim.js` | DCCD naming layer used by the viewer (optional for other engines) |
+
+## 2. Conventions
+
+- **Units are SI** everywhere: m, kg, kg·m², s, rad, rad/s, N, N·m, V, A, Ω, H, W, J/(kg·K), °C.
+  Interfaces in rpm are a presentation concern (1 rpm = π/30 rad/s).
+- **One rotation axis per component.** Every body turns about an axis parallel to `frame.axis`.
+  Positive angles and speeds are right-handed about `frame.axis`. Most bodies turn about the
+  axis through the origin; an orbiting body turns about its own pivot (section 3.1).
+- **Port torque** is the torque *the outside applies* to the port's body, in the positive sense.
+  A shaft delivering drive has a negative port torque. Presentation layers may flip the sign
+  and call it "delivered torque". `dccd_sim.js` does this for the outputs.
+- **Clutch torque and slip:** for a clutch `between: [a, b]`, slip = ω_a − ω_b, and the reported
+  torque is the torque the clutch applies to `a` (`b` receives its negative).
+- **Speeds are absolute** (relative to ground), including those of orbiting bodies.
+
+## 3. The component document
+
+The schema is authoritative for the structure. This section gives the meaning of each part.
+
+### 3.1 Bodies
+
+A body is a rigid set of parts turning together.
+
+- `inertia`: kg·m² about the body's own axis. An **orbiting** body (`orbits: {carrier, pivot}`, for
+  example a planet pinion) lists only its spin inertia. Its orbit inertia (m·r²) is included in the
+  carrier's `inertia`. `mass` is informational.
+- `fixed: true`: the body does not turn (ground, housings). Its speed is 0.
+- `parts`: the visual nodes that move with the body (section 8).
+
+### 3.2 Relations
+
+Relations are linear equations between body speeds. Each one is a row `r` with `r · ω = 0`.
+
+| type | equation |
+|---|---|
+| `gear_mesh` (external) | z_a (ω_a − ω_c) + z_b (ω_b − ω_c) = 0 |
+| `gear_mesh` with `internal: true` (b is the internal gear) | z_a (ω_a − ω_c) − z_b (ω_b − ω_c) = 0 |
+| `ratio` | ω_a − ratio · ω_b = 0 |
+
+Here ω_c is the speed of `carrier` (0 if absent, i.e. fixed axes). Fixed bodies contribute 0.
+
+### 3.3 Coordinates and degrees of freedom
+
+`coordinates` lists the bodies whose speeds are the generalised coordinates q (dof = their count).
+An engine builds the map **ω = N q** (N is n_bodies × dof):
+
+1. Coordinate body j: N row = unit vector e_j. Fixed bodies: zero row.
+2. Every other ("free") body: for each j, solve the relations for the free speeds with q = e_j, in the
+   least-squares sense: (C_fᵀ C_f) x = −C_fᵀ C_q e_j. Here C_f holds the relation columns of the
+   free bodies, and C_q the column of coordinate j.
+3. **Reject** the component if C_fᵀ C_f is singular. That means some body's speed is not determined:
+   "the relations do not determine the speed of every body from the coordinates".
+4. **Reject** it if any relation is violated: |r · N_j| > 1e-9 · max(1, Σ|r_i N_ij|). That means the
+   gears do not assemble, or the coordinates are not independent: "the relations are inconsistent".
+
+Angles integrate the same way: θ_body = N_body · θ_q, because the relations are linear in angle too.
+
+### 3.4 Ports
+
+`rotational` ports act on a body, with port vector G = N_body. Each port has a *setting*.
+Setting a port **replaces** its whole setting; fields not given take the defaults below. The
+initial setting is `{mode: "torque", torque: 0}`.
+
+| mode | fields (default) | torque the outside applies, T(v) at port speed v = G·q |
+|---|---|---|
+| `torque` | `torque` (0) | T = torque |
+| `speed` | `speed` (0), `follow` (0.05 s) | a constraint: the port speed moves toward `speed` with time constant `follow`; T is the constraint's reaction |
+| `load` | `road_speed` (0), `grip` (1), `stiffness` (400 N·m·s/rad), `load_inertia` (0) | T = −grip · tanh(stiffness · (v − road_speed) / grip), plus `load_inertia` added to the port body |
+
+`load` is a smooth tyre: linear (stiffness) at small slip, limited to ±grip. A low `grip` is a
+wheel on ice. `voltage` ports set the average voltage on a solenoid element (initially 0). Named
+**inputs** (`set_input(name, value)`) feed `normal_force` sources of type `input`.
+
+### 3.5 Elements
+
+**solenoid**: coil current i with L di/dt = V − R i, where V is from its voltage port.
+Pull (law `saturating_square`): F(i) = F_sat · x² / (1 + x²), x = |i| / i_knee. `max_current` is a
+rating. Exceeding it is reported by presentation layers and is not limited.
+
+**friction_clutch** `between: [a, b]`: capacity = mu · faces · r_eff · F_n, where F_n comes from `normal_force`:
+
+| source | F_n |
+|---|---|
+| `solenoid` | F(i) of that solenoid |
+| `ball_cam` | capacity of `clutch` × `force_per_torque` (the cam is taken as wound up; V ramps act both ways) |
+| `constant` | `force` |
+| `input` | the named input's value, floored at 0 |
+
+Sources may chain, like the DCCD's ball cam reading the pilot clutch. A loop is an error.
+Friction torque on `a` is T = −capacity · tanh(slip / ε), with ε = `integration.slip_smoothing`.
+A clutch is *holding* (locked) when |T| < capacity. It then creeps by less than ε.
+
+Optional `thermal` gives one lumped temperature: m c dT/dt = P_slip − h (T − ambient), where P_slip = |T · slip|.
+It starts at `ambient`.
+
+### 3.6 Integration
+
+`step` (s) is the only step size. Engines always advance in whole steps of exactly this size
+(section 5). `slip_smoothing` is ε above. `max_speed` guards each coordinate (section 5, step 6).
+
+## 4. Dynamics
+
+With every force written on a relative speed b · q:
+
+- **Mass matrix** M = Σ_bodies I_b N_bᵀ N_b, plus `load_inertia` · G Gᵀ for each load port.
+- **Generalised force** Q(q) = Σ_terms b_t · T_t(b_t · q). The terms are the ports in torque and load
+  mode (b = G) and the clutches (b = N_a − N_b).
+- Speed ports add constraints G_c · q = target, with reaction torques λ: M q̇ = Q(q) + G_cᵀ λ.
+
+Every term is the derivative of a potential, so the implicit step is a convex minimisation (section 5):
+
+| term | torque T(v) | slope dT/dv | potential Ψ(v) |
+|---|---|---|---|
+| constant torque | T | 0 | T v |
+| load | −g tanh(y), y = c (v − v_r)/g | −c (1 − tanh² y) | −(g²/c) log cosh y |
+| clutch | −C tanh(v/ε) | −(C/ε)(1 − tanh²(v/ε)) | −C ε log cosh(v/ε) |
+
+Compute log cosh x stably as |x| + log1p(exp(−2|x|)) − log 2.
+
+## 5. The step
+
+One step advances time by exactly h = `integration.step`. Inputs (port settings, voltages, named
+inputs) are read at the start of the step and held through it. In order:
+
+1. **Solenoids.** i ← i∞ + (i − i∞) · exp(−h R / L), with i∞ = V / R (exact for constant V).
+2. **Capacities** of all clutches, from the new currents (section 3.5).
+3. **Collect** the mass matrix (with load inertias), the force terms, and the speed ports in
+   component port order. If the speed ports' vectors G are more than the degrees of freedom allow
+   (not linearly independent, or more than dof), drop speed ports **from the start of the port list**
+   until they are independent. A dropped port acts with torque 0, and a warning is reported.
+4. **Allowed speeds.** Each speed port's target is t_k = v_k + h (speed_k − v_k) / max(follow_k, h), where
+   v_k = G_k · w. Particular solution v₀ = w + G_cᵀ (G_c G_cᵀ)⁻¹ (t − G_c w), and Z is an orthonormal
+   basis of the null space of G_c (identity if there are no speed ports). Candidate speeds are v = v₀ + Z z.
+5. **Solve** backward Euler as the minimum of
+   Φ(v) = (v − w)ᵀ M (v − w) / (2h) − Ψ(v),  Ψ(v) = Σ_terms Ψ_t(b_t · v), over z:
+   - start at z = 0;
+   - repeat (at most 40 times): gradient g = Zᵀ(M (v − w)/h − Q(v)), Hessian H = Zᵀ(M/h − J(v))Z, with J = Σ T′_t b_t b_tᵀ.
+     Stop if |g| < 1e-9. Otherwise Newton direction d = −H⁻¹ g, then backtrack: step s = 1, halve
+     (at most 30 times) until Φ(v + s Z d) ≤ Φ(v) + 1e-4 · s · (g · d). Take that step, and stop if
+     the speeds moved by less than 1e-12 (sum of absolute changes).
+
+   Φ is strictly convex (M is positive definite and −J is positive semidefinite), so this converges from
+   any start. That holds when the friction is flat (slipping) and when it is steep (near lock).
+6. **Guard.** Clamp each coordinate speed to ±`max_speed` and report a warning if any is clamped.
+   This is a guard against runaway, not physics; the conformance scenarios never reach it.
+7. **Torques at the new speeds v.** Port torques (torque/load modes) and clutch torques are T_t(b_t · v).
+   These are exactly the torques the step used. Speed-port reactions solve
+   (G_c G_cᵀ) λ = G_c (M (v − w)/h − Q(v)).
+8. **Advance.** q ← v, θ_q ← θ_q + h v, step count += 1, t = step count · h.
+9. **Heat.** For each clutch with `thermal`: T ← T + h (P_slip − h_th (T − ambient)) / (m c), with P_slip at the new speeds.
+
+**Energy check** (not part of the step; useful in tests): Σ_ports T_p ω_p = Σ_clutches P_slip + dKE/dt,
+with KE = ½ qᵀ M q (load inertias included). The reference engine holds this within 1% at every step.
+
+## 6. Outputs
+
+Engines expose values by these names. The conformance files use them.
+
+| name | meaning |
+|---|---|
+| `t` | time, s |
+| `bodies.<id>.speed`, `bodies.<id>.angle` | absolute, rad/s and rad |
+| `ports.<id>.torque`, `.speed`, `.power` | rotational ports: torque applied by the outside, port speed, their product |
+| `ports.<id>.voltage` | voltage ports |
+| `elements.<id>.current`, `.force`, `.voltage`, `.power` | solenoids (power = i² R) |
+| `elements.<id>.torque`, `.capacity`, `.slip`, `.power`, `.normal_force`, `.temperature` | clutches |
+| `energy.ports`, `energy.heat`, `energy.kinetic` | Σ port power, Σ slip power, dKE/dt over the last step |
+
+Values that depend on forces (torques, slip power) are those of the last completed step.
+Before the first step, an engine may evaluate them at the current state without advancing time.
+
+## 7. Engine interface
+
+Language-neutral. Names may follow each language's conventions (e.g. `SetPort` in C#).
+
+```
+load(component)                    validate (section 3.3) and reset
+reset()                            t = 0, speeds and angles 0, currents 0, temperatures ambient, default settings
+set_speed(w)                       every coordinate at w (rad/s)
+set_port(id, setting)              rotational port; replaces the setting (section 3.4)
+set_input(id, value)               voltage port, or a named input
+step()                             one step of exactly h (section 5)
+advance(dt)                        whole steps covering dt; the remainder carries to the next call
+read(name)                         section 6
+body_angle(id), body_speed(id)     shortcuts
+warnings                           messages from the last step
+```
+
+A frame-driven host (a game loop) calls `advance(frame_dt × playback_rate)` each frame, then reads
+angles for the visuals.
+
+## 8. Visual binding
+
+- `frame.axis` is the rotation axis in the frame of the visual model's part nodes (for the DCCD:
+  +Z of the CAD frame; the glTF root node turns it to +Y).
+- Each body's `parts` lists the nodes it moves. An entry matches a node whose label equals it or
+  starts with it (`lsd_clutch_inner` covers `lsd_clutch_inner_2`). If entries of several bodies
+  match, the longest entry wins. A node no entry matches does not move. In glTF the label is the
+  node name. `viewer/data/model.json` also records each part's body (`parts[].body`).
+- **Pose of a node** with rest transform X (its transform with all angles 0):
+  - body on the main axis, angle θ: R(axis, θ) · X;
+  - orbiting body (carrier angle θ_c, own absolute angle θ, pivot p): R(axis, θ_c) · T(p) · R(axis, θ − θ_c) · T(−p) · X;
+  - fixed body: X.
+
+  R(axis, a) is a rotation about the axis through the origin. T is a translation in the plane
+  normal to the axis. Explode-style offsets, if any, are applied after (outside) these.
+
+## 9. Systems: joining components
+
+The transmission and the DCCD will run as **one** system in **one** solver, not as separate
+simulations exchanging values each frame. Locked clutches and gear meshes make the couplings
+infinitely stiff, and splitting them across solvers makes them oscillate or lag.
+
+Planned format `drivetrain-system/1` (to be specified with the transmission):
+
+```json
+{ "format": "drivetrain-system/1", "id": "gr6_6mt",
+  "components": [{"id": "trans", "file": "components/gr6_6mt.json"},
+                 {"id": "dccd", "file": "components/dccd_2004_2005.json"}],
+  "connections": [{"type": "ratio", "a": "dccd.ring", "b": "trans.driven_gear_x", "ratio": -0.89}],
+  "ports": [{"id": "engine", "from": "trans.input"}, {"id": "front", "from": "dccd.front"}, {"id": "rear", "from": "dccd.rear"}] }
+```
+
+An engine **merges** a system into one component:
+
+- prefix every body, element, port and input id with `<component>.`;
+- concatenate the bodies, relations and elements;
+- add the connections as relations;
+- choose coordinates (each component's, minus one per connection; the format will say which);
+- expose the listed ports.
+
+Everything in sections 3 to 8 then applies unchanged. The DCCD's port `input` becomes a relation
+to the transmission's output gear, and its `coil` port is driven by the transmission-side ECU model.
+
+## 10. Conformance
+
+`conformance/scenarios.json` lists scenarios. Each has:
+
+- `initial.speed` (rad/s), applied with `set_speed`;
+- `events` at times t (s), each giving port settings (`set_port`) and inputs (`set_input`);
+- `checkpoints` (s).
+
+All times are whole multiples of the component's step.
+
+**Runner** (as `conformance/runner.js`):
+
+```
+set_speed(initial.speed)
+for n = 0 .. last checkpoint step:
+    apply every event with round(t / h) == n          (ports first, then inputs, in file order)
+    if n > 0: step()
+    if n is a checkpoint step: record read(name) for each name in the expected file's `values`
+```
+
+**Pass** when, for every recorded value, |got − expected| ≤ abs + rel · |expected|.
+`rel` and `abs` (per quantity name, or `default`) come from the expected file. The current tolerance
+is rel 1e-6, abs 1e-6. An engine following section 5 in double precision lands far inside it: the
+reference engine reproduced the original DCCD implementation to 1.2e-7. Single precision (32-bit
+float) is not enough. Use doubles.
+
+`component_sha256` in the expected file ties the vectors to the exact component file.
+When the component or the engine changes on purpose:
+
+1. run `node sim/tools/make_conformance.js <id>`;
+2. review the diff;
+3. commit both files.
+
+Every engine is then held to the new values.
+
+Run the reference checks: `node --test sim/test` (engine, DCCD physics, conformance); pytest runs these too.
+
+## 11. Assumptions and limits
+
+- Rigid bodies and gears: no backlash, mesh compliance, or shaft twist. Spline play is not modelled.
+- Gear meshes are kinematic: no mesh friction or efficiency loss. Bearings and oil drag are lossless.
+- Clutches: constant `mu` (no Stribeck curve or temperature dependence), one lumped temperature per pack.
+- Ball cam: wound up at once. The few degrees of cam travel and its axial stiffness are not modelled.
+- Solenoid: no back-EMF from armature motion, and no magnetic hysteresis.
+- Load mode stands in for a tyre on a road moving at `road_speed`. Vehicle dynamics are outside the component.
+- The `max_speed` guard is not physics (section 5, step 6).
+
+Each of these could become a new element type or field. Version the format (`drivetrain-component/2`)
+when a change would alter results for an existing document.

@@ -269,18 +269,25 @@ def test_explode_chain_preserves_gaps_between_assemblies():
 
 # --- mechanism simulation (sim/) ---------------------------------------------------------------
 
-def test_every_part_belongs_to_a_simulation_member():
-    from dccd.dccd_0405.sim_data import member_of
-    assert [p.label for p in ALL if member_of(p.label, SPEC) is None] == []
+def test_every_part_belongs_to_a_simulation_body():
+    from dccd.dccd_0405.sim_data import body_of
+    assert [p.label for p in ALL if body_of(p.label, SPEC) is None] == []
 
 
-def test_committed_sim_parameters_match_the_model():
-    # sim/params.json is what the simulation and its tests run on; build_viewer.py rewrites it.
+def _component_file():
     import json
     from pathlib import Path
-    from dccd.dccd_0405.sim_data import sim_parameters
-    want = json.loads(json.dumps(sim_parameters(SPEC, ALL)))
-    have = json.loads((Path(__file__).parents[1] / "sim" / "params.json").read_text())
+    return json.loads((Path(__file__).parents[1] / "sim" / "components" / "dccd_2004_2005.json").read_text())
+
+
+def test_committed_component_matches_the_model():
+    # sim/components/dccd_2004_2005.json is what every engine runs; build_viewer.py rewrites it.
+    # If this fails after a model change: rebuild, then review and regenerate the conformance
+    # vectors (node sim/tools/make_conformance.js), since engines are held to them.
+    import json
+    from dccd.dccd_0405.sim_data import component
+    want = json.loads(json.dumps(component(SPEC, ALL)))
+    have = _component_file()
 
     def same(a, b, where=""):
         if isinstance(a, dict):
@@ -292,10 +299,18 @@ def test_committed_sim_parameters_match_the_model():
             for i, (x, y) in enumerate(zip(a, b)):
                 same(x, y, f"{where}[{i}]")
         elif isinstance(a, float):
-            assert b == pytest.approx(a, rel=1e-6), where
+            assert b == pytest.approx(a, rel=1e-6, abs=1e-12), where
         else:
             assert a == b, where
     same(want, have)
+
+
+def test_component_follows_the_schema():
+    import json
+    from pathlib import Path
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((Path(__file__).parents[1] / "sim" / "schema" / "drivetrain-component.schema.json").read_text())
+    jsonschema.validate(_component_file(), schema)
 
 
 def test_simulated_motion_keeps_the_gears_meshed():
@@ -322,13 +337,24 @@ def test_simulated_motion_keeps_the_gears_meshed():
 
 
 def test_simulation_physics():
-    # The simulation's own tests (node): kinematics, 35:65 split, capacity chain, power balance.
+    # The simulation's own tests (node): the generic engine, the DCCD's physics (35:65 split,
+    # capacity chain, power balance) and the conformance vectors every engine must reproduce.
     import shutil
     import subprocess
     from pathlib import Path
     node = shutil.which("node") or ("/opt/node22/bin/node" if Path("/opt/node22/bin/node").exists() else None)
     if not node:
         pytest.skip("node is not installed")
-    test_file = Path(__file__).parents[1] / "sim" / "test" / "dccd_sim.test.js"
-    r = subprocess.run([node, "--test", str(test_file)], capture_output=True, text=True, timeout=300)
+    tests = sorted(str(f) for f in (Path(__file__).parents[1] / "sim" / "test").glob("*.test.js"))
+    r = subprocess.run([node, "--test", *tests], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
+
+
+def test_part_to_body_rule_matches_the_spec():
+    # SPEC.md section 8: a label belongs to the body with the longest matching entry.
+    from dccd.dccd_0405.sim_data import body_of
+    doc = _component_file()
+    for p in ALL:
+        hits = [(len(e), b["id"]) for b in doc["bodies"] for e in b.get("parts", []) if p.label.startswith(e)]
+        assert hits, p.label
+        assert max(hits)[1] == body_of(p.label, SPEC), p.label
