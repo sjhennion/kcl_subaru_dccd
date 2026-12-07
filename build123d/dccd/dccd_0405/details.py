@@ -116,7 +116,7 @@ def stopper(spec) -> Solid:
     """Bent loop on the yoke that sits between the extension case guides."""
     px, y = Px(spec), spec["rings"]["electromagnet_yoke"]
     s = y["stopper"]
-    r0 = px.r(313) - 0.5                     # yoke outside radius (rings), loop starts just inside it
+    r0 = px.r(313) + 0.01                    # loop ends sit on the yoke's outside surface
     w, L, d = s["width_mm"], s["reach_mm"], s["rod_d_mm"]
     z = px.z(s["x_px"])
     # U-shaped path in the XY plane, pointing along +X, then rotated to its angle.
@@ -135,9 +135,10 @@ def coil_lead(spec) -> Solid:
     zb = px.z(1030)                          # rear face of the yoke
     r = px.r(250)
     d, L = c["cable_d_mm"], c["length_mm"]
-    pts = [(r, 0, zb + 0.3), (r + 4, 0, zb + 8), (r + 20, 0, zb + 18), (r + 45, 0, zb + 22), (r + L * 0.75, 0, zb + 15)]
-    path = Spline(*pts)
-    prof = Plane(origin=pts[0], z_dir=path.tangent_at(0)) * Circle(d / 2)
+    z0 = zb + 0.05                           # starts on the yoke's rear face, leaving along +Z
+    pts = [(r, 0, z0), (r, 0, z0 + 6), (r + 14, 0, z0 + 16), (r + 40, 0, z0 + 22), (r + L * 0.75, 0, z0 + 15)]
+    path = Spline(*pts, tangents=[(0, 0, 1), (1, 0, -0.4)])   # leaves the face square to it
+    prof = Plane(origin=pts[0], z_dir=(0, 0, 1)) * Circle(d / 2)
     cable = sweep(prof, path)
     cx, cy, cz = pts[-1]
     bw, bh, bl = c["connector_mm"]
