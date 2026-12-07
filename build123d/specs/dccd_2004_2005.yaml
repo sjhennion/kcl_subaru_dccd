@@ -152,20 +152,3 @@ clutches:
     plate_thickness_px: 6
     outer_plate_r_px: [200, 279]
     inner_plate_r_px: [158, 240]
-    # Lug counts from the user's KCL plates (clutch_plate_front_*_spline.kcl),
-    # which the user counted. HYPOTHESIS: they are the pilot clutch plates; the
-    # 2004-05 LSD plates have 8 tabs / a bow-tie sun opening instead (blingstrom
-    # photos 4, 31). Support: FFT of trb_203 photo 214 (pilot plate in place)
-    # gives ~48-51 inner teeth. Unconfirmed: the source of the user's counts.
-    outer_spline:                    # external lugs into the case's lower splines
-      lug_count: 30
-      arc_top_deg: 6
-      arc_bottom_deg: 8
-      lug_height_px: 10              # 2 mm in the KCL, at module 1.5 scale
-      status: hypothesis (user KCL counts)
-    inner_spline:                    # internal grooves onto the pilot clutch hub
-      lug_count: 50
-      arc_top_deg: 4
-      arc_bottom_deg: 6
-      lug_height_px: 8               # 1.5 mm in the KCL
-      status: hypothesis (user KCL counts)

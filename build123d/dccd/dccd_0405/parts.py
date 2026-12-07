@@ -7,8 +7,6 @@ from build123d import (
 )
 
 from dccd.dccd_0405.layout import Px, planetary
-from dccd.features import lug_profile
-from build123d import extrude
 
 A = (Align.CENTER, Align.CENTER, Align.MIN)
 
@@ -136,22 +134,6 @@ def _plate(px, z, t, r0, r1, tabs=0, tab_r=None, tab_w_px=30):
     return p
 
 
-def _splined_plate(px, z, t, r0, r1, spl, outer: bool):
-    """Plate with lugs on its outer edge (outer=True) or grooves in its bore."""
-    h = px.r(spl["lug_height_px"])
-    if outer:
-        land = px.r(r1) - h
-        p = annulus(z, z + t, px.r(r0), land + 0.05)
-        lugs = Pos(0, 0, z) * extrude(lug_profile(spl["lug_count"], land, h,
-                                                  spl["arc_top_deg"], spl["arc_bottom_deg"]), t)
-        p = p + (lugs - annulus(z, z + t, 0, px.r(r0)))
-    else:
-        p = annulus(z, z + t, px.r(r0), px.r(r1))
-        p -= Pos(0, 0, z) * extrude(lug_profile(spl["lug_count"], px.r(r0), h,
-                                                spl["arc_top_deg"], spl["arc_bottom_deg"]), t)
-    return p
-
-
 def clutch_pack(spec, name) -> list[Solid]:
     """Alternating outer/inner plates, starting and ending with an outer plate."""
     px, c = Px(spec), spec["clutches"][name]
@@ -163,13 +145,6 @@ def clutch_pack(spec, name) -> list[Solid]:
     plates = []
     for i in range(total):
         z = z0 + i * (t + gap)
-        if "outer_spline" in c:
-            outer = i % 2 == 0
-            r0, r1 = c["outer_plate_r_px"] if outer else c["inner_plate_r_px"]
-            spl = c["outer_spline"] if outer else c["inner_spline"]
-            p = _splined_plate(px, z, t, r0, r1, spl, outer)
-            plates.append(_one(p, f"{name}_clutch_{'outer' if outer else 'inner'}_{i + 1}"))
-            continue
         if i % 2 == 0:
             tabs = spec["rings"]["differential_case"]["rim_slots"] if name == "lsd" else 0
             p = _plate(px, z, t, *c["outer_plate_r_px"], tabs=tabs,
