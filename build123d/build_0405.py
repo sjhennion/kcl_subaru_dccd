@@ -9,7 +9,7 @@ from build123d import Box, Compound, Pos, export_gltf, export_step, Align
 
 from build import add_extras
 from dccd.dccd_0405.assembly import dccd_0405
-from dccd.dccd_0405.layout import load, planetary
+from dccd.dccd_0405.layout import load, mm_per_px, planetary
 
 OUT = Path(__file__).parent / "out" / "dccd_2004_2005"
 
@@ -33,7 +33,7 @@ def main():
     spec = load()
     OUT.mkdir(parents=True, exist_ok=True)
     pl = planetary(spec)
-    s = spec["scale"]["mm_per_px"]
+    s = mm_per_px(spec)
     extras = {}
     rows = []
     for g in dccd_0405(spec).children:
@@ -55,7 +55,9 @@ def main():
     summary = {
         "scale_mm_per_px": s,
         "planetary_mm": {k: round(v * s, 2) for k, v in pl.__dict__.items()
-                         if k not in ("pair_angle_deg", "pairs")},
+                         if k.endswith("_r")},
+        "teeth": {"sun": pl.sun_teeth, "ring": pl.ring_teeth, "pinion": pl.pinion_teeth},
+        "module_mm": round(pl.module_px * s, 3),
         "pair_angle_deg": round(pl.pair_angle_deg, 1),
         "front_share": round(pl.front_share, 3),
         "parts": rows,

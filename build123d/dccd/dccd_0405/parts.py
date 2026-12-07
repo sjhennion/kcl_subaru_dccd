@@ -36,12 +36,23 @@ def ring_part(spec, name, overrides=None) -> Solid:
     return _one(shape, name)
 
 
+def _slot_angles(n):
+    return [i * 360 / n + 360 / n / 2 for i in range(n)]
+
+
 def differential_case(spec) -> Solid:
     px, pl = Px(spec), planetary(spec)
+    c = spec["rings"]["differential_case"]
     case = ring_part(spec, "differential_case")
-    x0, x1 = spec["rings"]["differential_case"]["ring_gear_x_px"]
+    x0, x1 = c["ring_gear_x_px"]
     # Ring gear (internal teeth), shown as a band down to the pitch radius.
     case = case + annulus(*px.ring(x0, x1, pl.ring_pitch_r, 280))
+    # 8-slot rim at the open front end; the LSD outer plates' tabs sit in it.
+    z0, z1 = px.z(c["rim_slot_x_px"][0]), px.z(c["rim_slot_x_px"][1])
+    R = px.r(320)
+    slot = Pos(0, R / 2, z0 - 1) * Box(px.r(c["rim_slot_width_px"]), R, z1 - z0 + 1, align=A)
+    for a in _slot_angles(c["rim_slots"]):
+        case -= Rot(0, 0, a) * slot
     case = _one(case, "differential_case")
     RigidJoint("axis", case, Location((0, 0, 0)))
     return case
@@ -49,7 +60,7 @@ def differential_case(spec) -> Solid:
 
 def sun_gear(spec) -> Solid:
     pl = planetary(spec)
-    return ring_part(spec, "sun_gear", overrides={1: [600, 725, 40, pl.sun_pitch_r]})
+    return ring_part(spec, "sun_gear", overrides={0: [468, 725, 40, pl.sun_pitch_r]})
 
 
 def _pin_positions(spec):
@@ -67,13 +78,6 @@ def carrier(spec) -> Solid:
     px, c = Px(spec), spec["carrier"]
     body = annulus(*px.ring(*c["front_plate"])) + annulus(*px.ring(*c["rear_plate"]))
     body += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"]))
-    drum = annulus(*px.ring(*c["drum"]))
-    zd0, zd1, _, rd1 = px.ring(*c["drum"])
-    w = px.r(c["drum_slot_width_px"])
-    slot = Pos(0, rd1, zd0) * Box(w, rd1, zd1 - zd0 - px.r(10), align=A)
-    for i in range(c["drum_slots"]):
-        drum -= Rot(0, 0, i * 360 / c["drum_slots"] + 360 / c["drum_slots"] / 2) * slot
-    body += drum
     z0, z1 = px.z(c["front_plate"][0]), px.z(c["rear_plate"][1])
     for a, r, _ in _pin_positions(spec):
         pin = Pos(px.r(r) * cos(radians(a)), px.r(r) * sin(radians(a)), z0) * Cylinder(
@@ -125,8 +129,8 @@ def _plate(px, z, t, r0, r1, tabs=0, tab_r=None, tab_w_px=30):
     if tabs:
         tab = Pos(0, (px.r(r1) + px.r(tab_r)) / 2, z) * Box(
             px.r(tab_w_px), px.r(tab_r) - px.r(r1) + 0.2, t, align=A)
-        for i in range(tabs):
-            p += Rot(0, 0, i * 360 / tabs + 360 / tabs / 2) * tab
+        for a in _slot_angles(tabs):
+            p += Rot(0, 0, a) * tab
     return p
 
 
@@ -142,12 +146,15 @@ def clutch_pack(spec, name) -> list[Solid]:
     for i in range(total):
         z = z0 + i * (t + gap)
         if i % 2 == 0:
-            tabs = spec["carrier"]["drum_slots"] if name == "lsd" else 0
+            tabs = spec["rings"]["differential_case"]["rim_slots"] if name == "lsd" else 0
             p = _plate(px, z, t, *c["outer_plate_r_px"], tabs=tabs,
                        tab_r=c.get("outer_plate_tab_r_px"))
             kind = "outer"
         else:
-            p = _plate(px, z, t, *c["inner_plate_r_px"])
+            r0, r1 = c["inner_plate_r_px"]
+            if r0 is None:                      # splined straight onto the sun gear
+                r0 = planetary(spec).sun_pitch_r
+            p = _plate(px, z, t, r0, r1)
             kind = "inner"
         plates.append(_one(p, f"{name}_clutch_{kind}_{i + 1}"))
     return plates

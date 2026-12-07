@@ -14,13 +14,27 @@ ALL = [p for g in groups(SPEC).values() for p in g]
 
 def test_documented_counts():
     # sm_6mt 6MT-2: 6 pinions, 1 sun, 1 internal gear. trb_203 p85: 3 balls.
+    # blingstrom teardown: 12 LSD plates on a 2004-2005 USDM DCCD.
     assert len([p for p in ALL if p.label.startswith("pinion_")]) == 6
     assert len([p for p in ALL if p.label.startswith("cam_ball_")]) == 3
+    assert len([p for p in ALL if p.label.startswith("lsd_clutch_")]) == 12
 
 
-def test_documented_torque_split():
-    # Double-pinion, ring input: front (sun) share = Zs/Zr = 35% (trb_203 p73, p85).
-    assert PL.front_share == pytest.approx(0.35, abs=1e-9)
+def test_tooth_counts_give_the_documented_split():
+    # Double-pinion, ring input: front (sun) share = Zs/Zr; documented 35:65.
+    assert PL.front_share == pytest.approx(SPEC["planetary"]["front_share_documented"], abs=0.006)
+
+
+def test_double_pinion_assembly_condition():
+    # Equally spaced pinion pairs need (Zr - Zs) divisible by the number of pairs.
+    assert (PL.ring_teeth - PL.sun_teeth) % PL.pairs == 0
+
+
+def test_gears_share_one_module():
+    m = PL.module_px
+    assert PL.sun_pitch_r == pytest.approx(PL.sun_teeth * m / 2)
+    assert PL.ring_pitch_r == pytest.approx(PL.ring_teeth * m / 2)
+    assert PL.pinion_pitch_r == pytest.approx(PL.pinion_teeth * m / 2)
 
 
 def test_pinion_pairs_mesh():

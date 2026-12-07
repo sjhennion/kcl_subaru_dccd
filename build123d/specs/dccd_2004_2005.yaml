@@ -13,14 +13,16 @@ applies_to: 2004-2005 WRX STi (US), DCCD electromagnetic only
 references: specs/references.yaml
 
 scale:
-  mm_per_px: 0.193
-  status: estimate
+  # The scale is set by the gear module: mm_per_px = module_mm / module_px,
+  # where module_px = ring pitch diameter (px) / ring teeth.
+  module_mm: 1.5
+  status: estimate (two candidates)
   note: >
-    Chosen so the case OD (596px) = 115 mm, the user's original KCL housing
-    estimate. Alternative reading: if the carrier output stub (r~70px at the
-    right edge of the figure) carries the 36.3mm-ID transfer drive gear thrust
-    washer (sm_6mt 6MT-52), the scale would be ~0.26 mm/px (case OD ~154 mm).
-    One caliper measurement of the case OD settles it.
+    Two independent readings land on standard modules. Case OD = 115 mm (the
+    original KCL estimate) gives module 1.48 -> 1.5 (case OD ~117 mm). The
+    carrier output stub carrying the 36.3 mm-ID thrust washer (sm_6mt 6MT-52)
+    gives module 1.99 -> 2.0 (case OD ~156 mm). One caliper measurement of any
+    part, or the gear module from a parts listing, settles it.
   axial_origin_px: 455        # front face of the differential case -> z = 0
 
 planetary:
@@ -38,27 +40,44 @@ planetary:
       Torque balance: with the ring (case) as input, a single-pinion set cannot
       send torque out of both the sun and the carrier; a double-pinion set can,
       with front share = Zs/Zr.
-  front_share: 0.35             # documented (trb_203 p73, p85) -> Zs/Zr = 0.35
+  front_share_documented: 0.35  # trb_203 p73, p85; checked against the tooth counts in tests
+  sun_teeth: 23                 # measured_photo: blingstrom teardown photo 23 (carrier top), FFT around the gear, 43 of the top 50 fits = 23
+  ring_teeth: 65                # derived: Zs/Zr ~0.35 gives 65-66; 65 satisfies the 3-pair assembly condition (Zr-Zs)/3 integer.
+                                # measured_photo cross-check: blingstrom photo 28 (ring inside case) FFT spread 64-72, centred ~68
   pairs: 3
   outer_pinion_center_r_px: 186 # measured_drawing: pin centre line in fig 224
   pinion_tip_d_px: 133          # measured_drawing: pinion section height
-  pinion_pitch_over_tip: 0.94   # estimate (about 30 teeth); exact once teeth are counted
+  pinion_pitch_over_tip: 0.94   # only used to estimate the pinion tooth count, which is then snapped to an integer
   pinion_x_px: [600, 725]       # measured_drawing
   measured_sun_tip_r_px: 108    # measured_drawing; implies Zs/Zr ~0.40 vs documented 0.35
   note: >
-    Gears are pitch-diameter cylinders until tooth counts are known. The sun
-    is sized from the documented 35:65 split, not from the drawing, which
-    reads closer to 40:60.
+    Gears are pitch-diameter cylinders sized from the tooth counts (module in
+    drawing pixels = ring pitch diameter / ring teeth). The drawing's sun
+    reads closer to 40:60; the counted teeth give 23/65 = 35.4:64.6.
 
 # Simple revolved parts: lists of annular rings [x0_px, x1_px, r_in_px, r_out_px].
 rings:
   differential_case:
     status: measured_drawing / adjusted
     rings:
-      - [455, 472, 128, 298]    # front wall
-      - [472, 880, 280, 298]    # shell (ring gear teeth inside at the pinion zone)
+      - [455, 880, 280, 298]    # shell; open at the front, closed by the top cap
+    rim_slots: 8                # blingstrom photo 28, trb_203 photos 213-215: 8-slot rim
+    rim_slot_x_px: [455, 575]   # slots run from the front edge over the LSD pack
+    rim_slot_width_px: 40
     ring_gear_x_px: [600, 725]  # internal teeth (trb_203 photo 213 "upper teeth")
     pilot_spline_x_px: [800, 860]  # internal splines for the pilot clutch (photo 213 "lower splines")
+  top_cap:
+    status: estimate (position from fig 224; shape from blingstrom photos 16-18)
+    note: >
+      closes the front of the case, held by a snap ring; carries an external
+      gear (likely the oil pump drive gear named in sm_6mt 6MT-60) and an
+      internal spline. Removed to service the plates.
+    rings:
+      - [438, 455, 100, 298]
+  lsd_washer:
+    status: estimate
+    note: sits between the top cap and the first plate (blingstrom photos 18-20)
+    rings: [[456, 462, 150, 255]]
   electromagnet_yoke:
     status: measured_drawing
     note: stationary; holds the coil; rides on the double-row ball bearing
@@ -88,10 +107,12 @@ rings:
     rings: [[880, 886, 100, 128]]
   sun_gear:
     status: measured_drawing
-    note: sleeve splined to the front drive pinion shaft; gear teeth at the pinion zone
+    note: >
+      one straight-cut gear along its whole length (blingstrom photo 24); the
+      LSD inner plates and the inner pinions both run on its teeth; splined
+      inside to the front drive pinion shaft
     rings:
-      - [485, 600, 40, 70]      # hub carrying the LSD inner plates (spline at r 70)
-      - [600, 725, 40, null]    # gear: outer radius = sun pitch radius (derived)
+      - [468, 725, 40, null]    # outer radius = sun pitch radius (derived)
   front_drive_pinion_shaft:
     status: measured_drawing
     note: belongs to the transmission; shown for context, passes through the sun
@@ -99,13 +120,10 @@ rings:
 
 carrier:
   status: measured_drawing / adjusted
-  front_plate: [585, 598, 72, 268]
-  rear_plate:  [728, 745, 72, 268]
+  front_plate: [585, 598, 95, 268]
+  rear_plate:  [728, 745, 95, 268]
   hub:         [745, 1050, 50, 70]   # output sleeve to the transfer drive gear (off figure to the right)
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball recesses)
-  drum:        [475, 585, 262, 275]  # skirt around the LSD pack
-  drum_slots: 8                      # trb_203 photos 217/218 and 221: 8-slot skirt, 8-tab LSD plates
-  drum_slot_width_px: 40
   pin_d_px: 40
   ball_cam:
     balls: 3                         # documented, trb_203 p82, p85
@@ -114,15 +132,18 @@ carrier:
 
 clutches:
   lsd:
-    status: estimate (plate count read from fig 224; ~9 lines between x 500 and 560)
-    x_px: [497, 565]
-    outer_plates: 5                  # 8 tabs into the carrier drum
-    inner_plates: 4                  # internal spline onto the sun hub
+    status: >
+      documented by teardown: 12 plates on a 2004-2005 USDM DCCD, alternating
+      case / sun gear (blingstrom). Radii and thickness: measured_drawing.
+    x_px: [466, 568]
+    outer_plates: 6                  # 8 tabs into the case rim slots (blingstrom photos 22, 30)
+    inner_plates: 6                  # splined onto the sun gear teeth
     plate_thickness_px: 7
-    outer_plate_r_px: [150, 255]
-    outer_plate_tab_r_px: 270
-    inner_plate_r_px: [70, 230]
-    sun_spline_teeth: 36             # estimate from trb_203 photo 222 (internal spline, not yet counted reliably)
+    outer_plate_r_px: [150, 272]
+    outer_plate_tab_r_px: 292
+    inner_plate_r_px: [null, 230]    # inner radius = sun pitch radius
+    service_check: "wear: measure from the top of the case to the snap ring (blingstrom)"
+    aftermarket: "Mooresport MSISUB03-00-001, MSISUB03-00-002 (blingstrom)"
   pilot:
     status: estimate (fig 224 shows ~7 lines between x 805 and 850)
     x_px: [803, 850]

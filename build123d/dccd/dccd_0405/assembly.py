@@ -11,6 +11,7 @@ EXPLODE = {"case": -5.0, "lsd_clutch": -1.5, "planetary": 0.0,
 STEEL = Color(0.62, 0.64, 0.67)
 COLORS = {
     "differential_case": Color(0.45, 0.47, 0.5),
+    "top_cap": Color(0.4, 0.42, 0.45),
     "planetary_carrier": Color(0.75, 0.55, 0.25),
     "sun_gear": Color(0.85, 0.35, 0.3),
     "pinion": Color(0.95, 0.75, 0.3),
@@ -35,7 +36,8 @@ def _color(shape):
 def groups(spec=None) -> dict[str, list]:
     spec = spec or load()
     return {
-        "case": [P.differential_case(spec)],
+        "case": [P.differential_case(spec), P.ring_part(spec, "top_cap"),
+                 P.ring_part(spec, "lsd_washer")],
         "planetary": [P.carrier(spec), P.sun_gear(spec), *P.pinions(spec)],
         "lsd_clutch": P.clutch_pack(spec, "lsd"),
         "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),

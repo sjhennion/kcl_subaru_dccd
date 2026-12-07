@@ -69,17 +69,21 @@ and proportion, sized from the cross-section in the 2008 technician reference
 booklet (p85, fig 224). Run `python build_0405.py` for STEP/GLB files (assembled,
 exploded, cutaway) in `out/dccd_2004_2005/`.
 
-- **One scale factor.** Dimensions are stored in drawing pixels; `scale.mm_per_px`
-  turns them into millimetres. It is currently an estimate (case OD = 115 mm, from
-  the original KCL). One real measurement rescales everything.
+- **One scale input: the gear module.** Dimensions are stored in drawing pixels;
+  the module (1.5 mm, or the other candidate 2.0 mm) sets mm per pixel. One real
+  measurement picks between them and rescales everything.
 - **Double-pinion planetary**, derived rather than assumed: the carrier photo
   (TRB p82) shows the six pins in three pairs, and only a double-pinion set can
   split ring-gear input between the sun and the carrier. The documented 35:65
   split then fixes the sun size; the pinion pairs are placed so they mesh.
-- **Gears are pitch-diameter cylinders** until tooth counts are known.
-- **Clutch plate counts are estimates** read from the drawing.
+- **Tooth counts:** sun 23 (counted in a teardown photo), ring 65 (derived;
+  photo agrees within its accuracy), pinions 16 (drawing, snapped). Gears are
+  still pitch-diameter cylinders.
+- **LSD clutch: 12 plates**, alternating case / sun gear (blingstrom teardown);
+  the case has an 8-slot rim closed by a top cap, washer and snap ring.
+  Pilot clutch plate counts are still estimates.
 - `tests/test_dccd_0405.py` checks the documented counts and split, that each
   pinion pair meshes, and that none of the 35 parts overlap.
 
-Open items, in order of value: one real dimension (case OD or a bearing number),
-tooth counts for the sun or ring gear, and LSD/pilot plate counts.
+Open items, in order of value: one real dimension (anything: case OD, plate OD,
+or the gear module), a clean ring-gear count, pilot plate count, plate thickness.

@@ -12,6 +12,10 @@ sources:
     title: "Technician Reference Booklet, 6 Speed Manual Transmission, Module 203 (MSA5P0473C)"
     kind: Subaru of America technical training, June 2008
     note: "p80: DCCD pages are 'for general information only'; the DCCD is not serviceable."
+  blingstrom:
+    title: "2004-2005 DCCD plate replacement (blingstrom.com DIY, Aug 2024)"
+    kind: hands-on teardown with ~20 high-resolution photos of a 2004-2005 USDM DCCD
+    url: https://www.blingstrom.com/diy-project/2024/8/1/2004-2005-dccd-plate-replacement-freshening-up-that-burnt-out-center-diff
   new_dccd:
     title: "New DCCD for IMPREZA WRX STi"
     kind: Subaru technical description (describes the hybrid mechanical + electromagnetic DCCD)
@@ -75,6 +79,28 @@ facts:
   - id: coil
     value: {resistance_ohm: [1.0, 2.0], max_current_a: 4, pwm_hz: [300, 2000]}
     refs: [trb_203 p81, trb_203 p94]
+
+  - id: lsd_plate_count
+    value: 12
+    applies_to: 2004-2005 USDM
+    note: "alternating: splined to the case (8 outer tabs) / to the sun gear"
+    refs: [blingstrom]
+  - id: lsd_stack_order
+    value: "snap ring -> top cap -> washer -> 12 plates -> carrier"
+    refs: [blingstrom]
+  - id: sun_teeth
+    value: 23
+    method: FFT of intensity around the gear in blingstrom photo IMG20230510080827 (43 of the top 50 fits)
+    refs: [blingstrom]
+  - id: ring_teeth
+    value: 65
+    method: >
+      derived from sun 23 and the documented 35:65 split, plus the double-pinion
+      assembly condition; photo IMG20230510081908 FFT gives 64-72 (oblique view)
+    refs: [blingstrom, trb_203 p85]
+  - id: lsd_aftermarket_plates
+    value: [Mooresport MSISUB03-00-001, Mooresport MSISUB03-00-002]
+    refs: [blingstrom]
 
   # --- Hard dimensions around the DCCD (from shim tables) -------------------
   - id: transfer_drive_gear_thrust_washer
