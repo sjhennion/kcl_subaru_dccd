@@ -90,7 +90,12 @@ or the gear module), a clean ring-gear count, pilot plate count, plate thickness
 
 ## Web viewer
 
-`viewer/index.html` is a three.js page to inspect the current model: orbit,
+`viewer/index.html` opens on a 2D page with no WebGL: sections of the CAD parts (an end view
+through the planetary with the real gear teeth, and a cross-section through the axis) drawn
+on a canvas from `viewer/data/sections.json`, with the parts list and the simulation; the
+end view turns with the simulation. It works where WebGL does not (e.g. inside some app web
+views) and downloads about 0.3 MB instead of the 16 MB model.
+`viewer/3d.html` is a three.js page to inspect the current model: orbit,
 explode, a movable section plane, click a part for its size, mass and evidence,
 and colour parts by how well each is known. `python build_viewer.py` writes the
 files it loads (`viewer/models/*.glb`, `viewer/data/model.json`); then

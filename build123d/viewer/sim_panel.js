@@ -1,0 +1,210 @@
+/*
+ * Simulation panel shared by the 2D page (index.html) and the 3D page (3d.html): port and coil
+ * controls, scenarios, readouts, charts and CSV export, running sim/dccd_sim.js.
+ * The page supplies the markup (#sim, #tabs, #inspect ...) and hooks:
+ *   onInit(component)   a model with a simulation was loaded (component, or null)
+ *   onPose(angles, out) after each step and on reset (angles: body id -> rad; null on reset)
+ *   note                text appended to the panel's note
+ */
+(function(){
+"use strict";
+window.SimPanel={create:function(opts){
+opts=opts||{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- Simulation (sim/dccd_sim.js) -------------------------------------------------------
+const RPM=Math.PI/30;
+const SERIES=[{k:'front',name:'Front (sun)',short:'Front',v:'--s1'},{k:'rear',name:'Rear (carrier)',short:'Rear',v:'--s2'},{k:'input',name:'Input (case)',short:'Input',v:'--s3'}];
+const PORTS={
+  input:{title:'Input',sub:'differential case, driven by the transmission',modes:['torque','speed']},
+  front:{title:'Front output',sub:'sun gear, to the front drive shaft',modes:['load','speed','torque']},
+  rear:{title:'Rear output',sub:'carrier, to the transfer drive gear',modes:['load','speed','torque']}};
+const MODE={torque:'Torque',speed:'Speed',load:'Road load'};
+const SLIDERS={ // per mode: [key, label, min, max, step, unit]
+  torque:{input:[['torque','Drive torque',-500,1500,10,'N·m']],out:[['torque','Load torque',0,1500,10,'N·m']]},
+  speed:[['speed','Speed',0,3000,10,'rpm']],
+  load:[['road','Road speed',0,3000,5,'rpm'],['grip','Grip',0,3000,5,'N·m']]};
+const PRESETS=[
+  {id:'cruise',name:'Cruising, open',ui:{input:{mode:'torque',torque:150},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:0}},
+  {id:'ice',name:'Front wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:0}},
+  {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:6}},
+  {id:'rearice',name:'Rear wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:30},coil:0}},
+  {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:6}},
+  {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:3}}];
+const UI={coil:0};
+let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
+
+function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?150:0,speed:955,road:955,grip:2000};UI.coil=0;}
+function slidersFor(k){const m=UI[k].mode;return m==='torque'?SLIDERS.torque[k==='input'?'input':'out']:SLIDERS[m];}
+function fmt(v,d){return v==null||!isFinite(v)?'–':(+v).toFixed(d);}
+
+function renderPorts(){
+  const h=[];
+  for(const k in PORTS){const P=PORTS[k],u=UI[k];
+    h.push('<fieldset class="port" data-port="'+k+'"><legend>'+P.title+' <span>'+P.sub+'</span></legend>'+
+      '<div class="seg" role="group" aria-label="'+P.title+' drive">'+P.modes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(u.mode===m)+'">'+MODE[m]+'</button>').join('')+'</div>'+
+      slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
+      '</fieldset>');}
+  h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>average coil voltage (the ECU drives it by PWM)</span></legend>'+
+    '<div class="prow"><span>Voltage</span><input type="range" data-key="coil" min="0" max="12" step="0.1" value="'+UI.coil+'" aria-label="Coil voltage"><output>'+fmt(UI.coil,1)+' V</output></div></fieldset>');
+  $('simPorts').innerHTML=h.join('');
+}
+function pushPorts(){
+  if(!sim)return;
+  for(const k in PORTS){const u=UI[k],p=sim.ports[k];
+    p.mode=u.mode;p.torque=k==='input'?u.torque:-u.torque;p.speed=u.speed*RPM;p.roadSpeed=u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
+  sim.coil.voltage=UI.coil;
+}
+function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
+function resetSim(){
+  if(!sim)return;sim.reset();pushPorts();sim.setSpeed(startSpeed());
+  hist=[];simOut=sim.outputs();if(opts.onPose)opts.onPose(null,simOut);drawSim(true);
+}
+function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();
+  for(const k in PORTS)Object.assign(UI[k],p.ui[k]);UI.coil=p.ui.coil;renderPorts();resetSim();}
+
+function showTab(t){
+  if(t==='simulate'&&!simModel)t='inspect';
+  const sim_=t==='simulate';$('inspect').hidden=sim_;$('inspect').style.display=sim_?'none':'flex';$('sim').hidden=!sim_;
+  document.querySelector('main').classList.toggle('simming',sim_);
+  $('tabs').querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.setAttribute('aria-pressed',on);});
+  if(sim_)drawSim(true);
+}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
+function initSim(m){
+  simModel=m&&m.sim?m:null;$('tabSim').hidden=!simModel;if(!simModel)showTab('inspect');
+  if(opts.onInit)opts.onInit(simModel?simModel.sim:null);
+  if(!simModel||!window.DCCDSim){sim=null;return;}
+  sim=new DCCDSim.DCCD(m.sim);
+  $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+  buildCharts();
+  applyPreset(PRESETS[0].id);
+  const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=lsd.normal_force;
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+}
+
+function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
+  torque_input:o.torque.input,torque_front:o.torque.front,torque_rear:o.torque.rear,
+  lsd_torque:o.lsd.torque,lsd_capacity:o.lsd.capacity,lsd_slip_rpm:o.lsd.slipRpm,lsd_temp_c:o.lsd.temp,
+  pilot_torque:o.pilot.torque,cam_force_n:o.camForce,coil_voltage:o.coil.voltage,coil_current:o.coil.current,magnet_force_n:o.coil.magnetForce};}
+
+function simStep(dt){
+  if(!sim||!simRunning)return;
+  try{simOut=sim.step(dt*(+$('simRate').value));}catch(e){simRunning=false;$('simRun').textContent='Run';$('simState').textContent='Simulation stopped: '+e.message;return;}
+  hist.push(sample(simOut));if(hist.length>60000)hist.splice(0,10000);
+  if(opts.onPose)opts.onPose(simOut.angles,simOut);
+}
+
+// Charts: one measure per chart, the same colour for a shaft in every chart.
+// Canvas needs resolved colours: custom properties may hold light-dark(), so let CSS compute them.
+const probe=document.createElement('span');probe.style.display='none';
+function css(v){if(!probe.parentNode)$('sim').appendChild(probe);probe.style.color='var('+v+')';return getComputedStyle(probe).color;}
+function buildCharts(){
+  // Torque and current include zero; speed zooms to the data (a few rpm apart is the story there).
+  const defs=[{id:'torque',title:'Torque',unit:'N·m',keys:['torque_front','torque_rear','torque_input'],series:SERIES,zero:true},
+              {id:'speed',title:'Speed',unit:'rpm',keys:['rpm_front','rpm_rear','rpm_input'],series:SERIES,zero:false,minSpan:20},
+              {id:'coil',title:'Coil current',unit:'A',keys:['coil_current'],series:[{k:'coil',name:'Coil current',short:'',v:'--ink'}],zero:true}];
+  $('simCharts').innerHTML='<div class="legendrow" style="grid-column:1/-1">'+SERIES.map(s=>'<span class="chip"><i style="background:var('+s.v+')"></i>'+s.name+'</span>').join('')+'<span style="color:var(--mute)">Torque: applied at the input, delivered at the outputs</span></div>'+
+    defs.map(d=>'<div class="chart"><h3>'+d.title+' <span>'+d.unit+'</span></h3><div class="plot"><canvas data-c="'+d.id+'" role="img" aria-label="'+d.title+' over time"></canvas><div class="tip"></div></div></div>').join('');
+  charts=defs.map(d=>{const cv=$('simCharts').querySelector('canvas[data-c="'+d.id+'"]');const ch={...d,cv,tip:cv.nextElementSibling,hover:null};
+    cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();ch.hover=e.clientX-r.left;try{drawChart(ch);}catch(err){console.error(err);}});
+    cv.addEventListener('pointerleave',()=>{ch.hover=null;ch.tip.style.display='none';drawChart(ch);});
+    return ch;});
+}
+function windowed(){
+  if(!hist.length)return [];
+  const span=Math.max(6*(+$('simRate').value),0.02),t1=hist[hist.length-1].t,t0=t1-span;
+  let lo=0,hi=hist.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(hist[mid].t<t0)lo=mid+1;else hi=mid;}
+  const out=hist.slice(lo),step=Math.max(1,Math.floor(out.length/600));
+  return step>1?out.filter((_,i)=>i%step===0||i===out.length-1):out;
+}
+function niceStep(range){const r=range/3,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
+function drawChart(ch,pts){
+  pts=pts||windowed();const cv=ch.cv,dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const ink=css('--ink'),mute=css('--mute'),grid=css('--grid');
+  const L=44,R=ch.keys.length>1?52:10,T=8,B=20,pw=W-L-R,ph=H-T-B;
+  g.font='11px Geist,system-ui,sans-serif';
+  if(pts.length<2){g.fillStyle=mute;g.fillText('Press Run to start',L,T+ph/2);return;}
+  let mn=ch.zero?0:Infinity,mx=ch.zero?0:-Infinity;for(const p of pts)for(const k of ch.keys){const v=p[k];if(v<mn)mn=v;if(v>mx)mx=v;}
+  const span=Math.max(mx-mn,ch.minSpan||1e-9);if(mx-mn<span){const c=(mx+mn)/2;mn=c-span/2;mx=c+span/2;}
+  if(mx-mn<1e-9)mx+=1;const pad=(mx-mn)*0.08;mx+=pad;if(mn<0||!ch.zero)mn-=pad;
+  const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>L+(t-t0)/Math.max(t1-t0,1e-9)*pw,Y=v=>T+(mx-v)/(mx-mn)*ph;
+  const stp=niceStep(mx-mn);g.lineWidth=1;g.textAlign='right';g.textBaseline='middle';
+  for(let v=Math.ceil(mn/stp)*stp;v<=mx;v+=stp){const y=Math.round(Y(v))+0.5;g.strokeStyle=Math.abs(v)<stp/1e3?mute:grid;g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillStyle=mute;g.fillText(Math.abs(v)<stp/1e3?'0':(+v.toPrecision(4)).toString(),L-6,y);}
+  const ms=(t1-t0)<2;g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=mute;
+  g.fillText((ms?(t0*1000).toFixed(0)+' ms':t0.toFixed(1)+' s'),L,H-5);g.textAlign='right';g.fillText((ms?(t1*1000).toFixed(0)+' ms':t1.toFixed(1)+' s')+' sim time',L+pw,H-5);
+  const ends=[];
+  ch.keys.forEach((k,j)=>{const s=ch.series[j],col=s.v==='--ink'?ink:css(s.v);g.strokeStyle=col;g.lineWidth=2;g.lineJoin='round';g.beginPath();
+    pts.forEach((p,i)=>{const x=X(p.t),y=Y(p[k]);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+    ends.push({y:Y(pts[pts.length-1][k]),s,col});});
+  if(ch.keys.length>1){ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<12)ends[i].y=ends[i-1].y+12;
+    g.textAlign='left';g.textBaseline='middle';for(const e of ends){g.strokeStyle=e.col;g.lineWidth=2;g.beginPath();g.moveTo(L+pw+4,e.y);g.lineTo(L+pw+10,e.y);g.stroke();g.fillStyle=ink;g.fillText(e.s.short,L+pw+13,e.y);}}
+  if(ch.hover!=null&&ch.hover>=L&&ch.hover<=L+pw){
+    const t=t0+(ch.hover-L)/pw*(t1-t0);let best=pts[0];for(const p of pts)if(Math.abs(p.t-t)<Math.abs(best.t-t))best=p;
+    const x=Math.round(X(best.t))+0.5;g.strokeStyle=mute;g.lineWidth=1;g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();
+    ch.keys.forEach((k,j)=>{const s=ch.series[j];g.fillStyle=s.v==='--ink'?ink:css(s.v);g.strokeStyle=css('--panel');g.lineWidth=2;g.beginPath();g.arc(X(best.t),Y(best[k]),4,0,7);g.fill();g.stroke();});
+    ch.tip.innerHTML='<div>'+(best.t*1000).toFixed(1)+' ms</div>'+ch.keys.map((k,j)=>'<div><span class="chip"><i style="background:var('+ch.series[j].v+')"></i>'+esc(ch.series[j].name)+'</span> <b>'+fmt(best[k],ch.unit==='A'?2:0)+' '+ch.unit+'</b></div>').join('');
+    ch.tip.style.display='block';const tw=ch.tip.offsetWidth;ch.tip.style.left=Math.min(Math.max(0,x+10),W-tw)+'px';ch.tip.style.top='4px';
+  }
+}
+function drawSim(force){
+  if(!sim||!simOut)return;
+  const now=performance.now();
+  if(force||now-lastRO>120){lastRO=now;const o=simOut;
+    const row=(s,spd,tq,pw)=>'<tr><td><span class="chip"><i style="background:var('+s.v+')"></i>'+s.name+'</span></td><td>'+fmt(spd,0)+'</td><td>'+fmt(tq,0)+'</td><td>'+fmt(pw/1000,1)+'</td></tr>';
+    $('simTable').innerHTML='<tr><th>Shaft</th><th>Speed<br>rpm</th><th>Torque<br>N·m</th><th>Power<br>kW</th></tr>'+
+      row(SERIES[2],o.rpm.input,o.torque.input,o.power.input)+row(SERIES[0],o.rpm.front,o.torque.front,o.power.front)+row(SERIES[1],o.rpm.rear,o.torque.rear,o.power.rear);
+    const share=o.frontShare;
+    // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
+    const split=share==null?'–':share<0?'binding: front dragged':share>1?'binding: rear dragged':fmt(share*100,0)+' : '+fmt(100-share*100,0);
+    $('simMore').innerHTML='<dl><dt>Front : rear</dt><dd>'+split+'</dd><dt>LSD torque</dt><dd>'+fmt(Math.abs(o.lsd.torque),0)+' of '+fmt(o.lsd.capacity,0)+' N·m</dd><dt>LSD slip</dt><dd>'+fmt(o.lsd.slipRpm,1)+' rpm</dd><dt>LSD pack</dt><dd>'+fmt(o.lsd.temp,1)+' °C, '+fmt(o.lsd.power/1000,2)+' kW heat</dd></dl>'+
+      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.voltage,1)+' V, '+fmt(o.coil.current,2)+' A</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Ball cam force</dt><dd>'+fmt(o.camForce/1000,2)+' kN</dd></dl>';
+    const lock=o.lsd.capacity<1?['','Open: no coil current']:o.lsd.locked?['lock','Locked']:['slip','Slipping'];
+    const w=o.warnings.slice();if(o.coil.overCurrent)w.push('Coil current is above the 4 A the ECU allows.');
+    $('simState').innerHTML='<span class="badge '+lock[0]+'"><i></i>LSD '+lock[1]+'</span><span class="badge"><i style="background:var(--s1)"></i>t = '+fmt(o.t,3)+' s</span>'+w.map(x=>'<span class="badge warn"><i></i>'+esc(x)+'</span>').join('');
+  }
+  const pts=windowed();for(const ch of charts)drawChart(ch,pts);
+}
+// Inside the Claude artifact viewer, files go through its downloads capability (the viewer
+// confirms the save); opened anywhere else, a plain download link works.
+let saver=null;
+if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(n=>{saver=n;}).catch(()=>{});
+function csvNote(t){const n=$('simCsvNote');n.textContent=t;n.hidden=!t;}
+async function downloadCsv(){
+  if(!hist.length){csvNote('Run the simulation first: there is nothing recorded yet.');return;}
+  const keys=Object.keys(hist[0]);
+  const csv=keys.join(',')+'\n'+hist.map(r=>keys.map(k=>+r[k].toPrecision(7)).join(',')).join('\n');
+  csvNote('');
+  if(saver){
+    try{await saver.save({filename:'dccd_sim.csv',data:csv});}
+    catch(e){const c=e&&e.code;
+      csvNote(c==='declined'?'':c==='rate_limited'?'A save is already waiting for an answer; try again in a moment.':c==='host_unavailable'?'This app cannot save files; open the viewer in a browser to download the CSV.':'Saving is not available here.');}
+    return;
+  }
+  if(window.claude){csvNote('Saving is not available in this view.');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='dccd_sim.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('simRun').onclick=()=>{simRunning=!simRunning;$('simRun').textContent=simRunning?'Pause':'Run';};
+$('simReset').onclick=()=>resetSim();
+$('simPreset').onchange=e=>applyPreset(e.target.value);
+$('simCsv').onclick=downloadCsv;
+$('simRate').onchange=()=>drawSim(true);
+$('simPorts').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
+$('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
+  if(k==='coil')UI.coil=v;else UI[k][key]=v;
+  const unit=k==='coil'?'V':(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=(k==='coil'?v.toFixed(1):v)+' '+unit;pushPorts();});
+
+
+return {
+  init:initSim,
+  frame(dt){simStep(dt);if(sim&&simRunning)drawSim();},
+  redraw(){drawSim(true);},
+  showTab,
+  get out(){return simOut;},
+  get running(){return simRunning;},
+  get model(){return simModel;},
+};
+}};
+})();

@@ -2,7 +2,8 @@
 
     python build_viewer.py
 
-The viewer (viewer/index.html) explodes and sections the model in the browser,
+The viewer opens on a 2D page (viewer/index.html: sections of the parts drawn on a canvas,
+no WebGL); viewer/3d.html explodes and sections the 3D model in the browser,
 so only the assembled models are exported. Part metadata (group, volume, mass,
 evidence level, source) is written to data/model.json from the specs.
 """
@@ -166,6 +167,7 @@ def glb_to_gltf_json(glb: Path) -> Path:
 
 
 from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
+from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
@@ -224,6 +226,8 @@ def main():
             parts.append(rec)
     export(asm, "dccd_2004_2005")
     solids = [p for g in asm.children for p in g.children]
+    # 2D sections for the default (no WebGL) page.
+    (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
     sim = component(spec, solids)
     write_component(sim)
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code

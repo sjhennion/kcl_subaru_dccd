@@ -1,0 +1,117 @@
+/* VOICE work: an engineering inspection tool, quiet and exact
+   IDEA a CAD inspection bench: the part on the table, readouts on an instrument rail
+   PICTURE the live 3D model, sectioned and exploded by the controls under it
+   COLOUR aluminium ground, black ink, safety orange for the cut face, selection and weak evidence
+   TYPE Geist throughout, weights for hierarchy
+   LAYOUT laptop: viewport left with controls rail beneath, inspector column right; phone: title, viewport, controls, inspector */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#111214,#ececee);--mute:light-dark(#5a5d63,#a2a5ab);--line:light-dark(#cdd0d4,#2c2e33);--vp:light-dark(#dfe1e4,#0d0e10);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;padding:18px max(16px,3vw) 12px}
+h1{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em;font-weight:600}
+.sub{color:var(--mute);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 max(16px,3vw) 24px}
+.stage{align-self:start;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--vp)}
+#vp{position:relative;height:min(68vh,720px);min-height:340px;touch-action:none}
+#vp canvas{display:block;width:100%;height:100%}
+#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+#hint{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mute);pointer-events:none}
+#legend{position:absolute;right:12px;bottom:10px;display:none;gap:6px;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+#legend.on{display:flex}
+.chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.rail{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.ctl{display:flex;align-items:center;gap:10px;font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;min-width:4.5em;color:var(--mute);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:28px;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-7.5px;border:3px solid var(--panel)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--panel)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0}
+label.ctl{cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:15px;font-weight:600}
+#sel h3{margin:0;font-size:20px;line-height:1.15;letter-spacing:-.01em;font-weight:600}
+#sel p{margin:8px 0 0;color:var(--mute);font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:14px}
+dt{color:var(--mute)}
+dd{margin:0;font-variant-numeric:tabular-nums}
+.tree{max-height:330px;overflow:auto;margin:0 -6px}
+.grp{border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+.grow{display:flex;align-items:center;gap:8px;padding:6px}
+.grow button{flex:1;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-weight:500;cursor:pointer;min-height:32px;padding:0}
+.grow span{color:var(--mute);font-size:13px}
+.plist{display:none;padding:0 6px 6px 32px}
+.grp.open .plist{display:block}
+.plist button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.plist button:hover,.plist button.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+ul.open{margin:0;padding-left:18px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+footer{padding:0 max(16px,3vw) 20px;color:var(--mute);font-size:13px}
+/* Simulation. Series colours: front = slot 1 (blue), rear = slot 2 (orange), input = slot 3 (aqua);
+   validated categorical palette, light and dark steps. */
+.sim{display:flex;flex-direction:column;gap:14px}
+.sim[hidden]{display:none}
+.sim .card{padding:14px 16px}
+.simhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.simhead h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+/* The right column switches between Inspect and Simulate; simulating widens it and pins the
+   3D view, so the model stays in sight while the controls and charts scroll beside it. */
+.tabs{align-self:flex-start}
+main.simming{grid-template-columns:minmax(0,1fr) 480px}
+main.simming .stage{position:sticky;top:8px}
+select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:84px}
+.port{border:0;margin:0;padding:12px 0;border-top:1px solid var(--line)}
+.port:first-of-type{border-top:0;padding-top:0}
+.port legend{float:left;width:100%;padding:0;font-weight:600;font-size:15px}
+.port legend+*{clear:both}
+.port legend span{font-weight:400;color:var(--mute);font-size:13px}
+.port .seg{margin:8px 0 4px}
+.port .seg button{min-height:34px;font-size:13px;padding:0 10px}
+.prow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;align-items:center;gap:8px;font-size:14px}
+.prow input[type=range]{width:100%}
+.prow output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.state{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.badge.lock i{background:#008a17}.badge.slip i{background:#f2a600}.badge.warn{border-color:var(--acc)}.badge.warn i{background:var(--acc)}
+table.ro{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.ro th,table.ro td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.ro th:first-child,table.ro td:first-child{text-align:left}
+table.ro th{font-weight:500;color:var(--mute);font-size:13px;line-height:1.25;vertical-align:bottom}
+@media(max-width:600px){table.ro th,table.ro td{padding:4px 5px}}
+.ro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin-top:12px}
+.ro-grid dl{margin:0}
+.viz-root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--grid:light-dark(#dcdee2,#2a2c31)}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme="dark"] .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:6px}
+.chart h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.chart h3 span{font-weight:400;color:var(--mute)}
+.chart .plot{position:relative;height:150px}
+.chart canvas{display:block;width:100%;height:100%;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;display:none;z-index:2;box-shadow:0 2px 8px rgb(0 0 0/.12)}
+.tip b{font-weight:500}
+.legendrow{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink)}
+.legendrow i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+/* Phone, simulating: pin only the 3D view (the explode/section rail would cover the controls;
+   it is back under Inspect). */
+@media(max-width:900px){main.simming{grid-template-columns:minmax(0,1fr)}main.simming .stage{top:0;z-index:5}main.simming #vp{height:40vh;min-height:220px}main.simming .rail{display:none}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#vp{height:min(58vh,560px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
