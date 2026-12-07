@@ -95,4 +95,4 @@ explode, a movable section plane, click a part for its size, mass and evidence,
 and colour parts by how well each is known. `python build_viewer.py` writes the
 files it loads (`viewer/models/*.glb`, `viewer/data/model.json`). Serve the
 folder with any static server, e.g. `python -m http.server -d viewer`.
-three.js r170 (MIT) is vendored in `viewer/lib/`.
+three.js r147 (MIT, classic script builds, which load in the iOS app) is vendored in `viewer/lib/`.
