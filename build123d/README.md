@@ -87,3 +87,12 @@ exploded, cutaway) in `out/dccd_2004_2005/`.
 
 Open items, in order of value: one real dimension (anything: case OD, plate OD,
 or the gear module), a clean ring-gear count, pilot plate count, plate thickness.
+
+## Web viewer
+
+`viewer/index.html` is a three.js page to inspect the current model: orbit,
+explode, a movable section plane, click a part for its size, mass and evidence,
+and colour parts by how well each is known. `python build_viewer.py` writes the
+files it loads (`viewer/models/*.glb`, `viewer/data/model.json`). Serve the
+folder with any static server, e.g. `python -m http.server -d viewer`.
+three.js r170 (MIT) is vendored in `viewer/lib/`.
