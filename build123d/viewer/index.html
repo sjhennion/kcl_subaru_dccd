@@ -245,7 +245,7 @@ function showSel(id){
     '<dt>In view</dt><dd>'+(inSec.length?inSec.map(k=>({end:'end view',side:'side section',output:'rear output view'})[k]).join(', '):'not cut by any section (see the 3D view)')+'</dd></dl>';
 }
 function buildPanel(m){
-  const byG={};for(const p of m.parts)(byG[p.group]??=[]).push(p);
+  const byG={};for(const p of m.parts)(byG[p.group]=byG[p.group]||[]).push(p);
   $('tree').innerHTML=m.groups.map(gr=>'<div class="grp" data-g="'+esc(gr.id)+'"><div class="grow"><input type="checkbox" checked aria-label="Show '+esc(gr.name)+'"><button>'+esc(gr.name)+'</button><span>'+(byG[gr.id]||[]).length+'</span></div><div class="plist">'+
     (byG[gr.id]||[]).map(p=>'<button data-id="'+esc(p.id)+'"><span>'+esc(nice(p.id))+'</span><span class="chip"><i style="background:'+(EV[p.evidence]||EV.estimate)[0]+'"></i></span></button>').join('')+'</div></div>').join('');
   $('facts').innerHTML=m.facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');

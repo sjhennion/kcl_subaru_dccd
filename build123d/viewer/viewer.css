@@ -4,7 +4,10 @@
    COLOUR aluminium ground, black ink, safety orange for the cut face, selection and weak evidence
    TYPE Geist throughout, weights for hierarchy
    LAYOUT laptop: viewport left with controls rail beneath, inspector column right; phone: title, viewport, controls, inspector */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#111214,#ececee);--mute:light-dark(#5a5d63,#a2a5ab);--line:light-dark(#cdd0d4,#2c2e33);--vp:light-dark(#dfe1e4,#0d0e10);--acc:#ff4f00}
+/* Plain values plus a dark override, not light-dark(): that needs iOS Safari 17.5 or later. */
+:root{color-scheme:light dark;--bg:#e9eaec;--panel:#f6f6f7;--ink:#111214;--mute:#5a5d63;--line:#cdd0d4;--vp:#dfe1e4;--acc:#ff4f00;--grid:#dcdee2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141517;--panel:#1c1d20;--ink:#ececee;--mute:#a2a5ab;--line:#2c2e33;--vp:#0d0e10;--grid:#2a2c31}}
+:root[data-theme=dark]{--bg:#141517;--panel:#1c1d20;--ink:#ececee;--mute:#a2a5ab;--line:#2c2e33;--vp:#0d0e10;--grid:#2a2c31}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -97,7 +100,7 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px;line-height:1.25;ve
 @media(max-width:600px){table.ro th,table.ro td{padding:4px 5px}}
 .ro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin-top:12px}
 .ro-grid dl{margin:0}
-.viz-root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--grid:light-dark(#dcdee2,#2a2c31)}
+.viz-root{--s1:#257de0;--s2:#f47230;--s3:#00b894}
 @media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
 :root[data-theme="dark"] .viz-root{--s1:#338ced;--s2:#e76624;--s3:#00a888}
 .charts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:6px}
