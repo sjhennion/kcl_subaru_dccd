@@ -81,7 +81,9 @@ exploded, cutaway) in `out/dccd_2004_2005/`.
   still pitch-diameter cylinders.
 - **LSD clutch: 12 plates**, alternating case / sun gear (blingstrom teardown);
   the case has an 8-slot rim closed by a top cap, washer and snap ring.
-  Pilot clutch plate counts are still estimates.
+  Pilot clutch: your KCL plates' lug counts (30 outer, 50 inner) are used
+  here as a working assumption; a factory photo suggests ~50 inner teeth.
+  Plate count is still an estimate.
 - `tests/test_dccd_0405.py` checks the documented counts and split, that each
   pinion pair meshes, and that none of the 35 parts overlap.
 

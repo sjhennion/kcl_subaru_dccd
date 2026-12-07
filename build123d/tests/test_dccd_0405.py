@@ -65,6 +65,18 @@ def test_neighbouring_pairs_do_not_clash():
             assert d > 2 * PL.pinion_pitch_r
 
 
+def test_pilot_plates_carry_the_user_lug_counts():
+    # Outer pilot plates: 30 external lugs; inner: 50 internal grooves.
+    # Each lug/groove adds side faces, so face counts grow with lug count.
+    plates = [p for p in ALL if p.label.startswith("pilot_clutch_")]
+    outer = [p for p in plates if "_outer_" in p.label]
+    inner = [p for p in plates if "_inner_" in p.label]
+    assert outer and inner
+    assert all(len(p.solids()) == 1 for p in plates)
+    assert len(outer[0].faces()) >= 30 * 3
+    assert len(inner[0].faces()) >= 50 * 3
+
+
 def test_all_parts_valid():
     assert all(p.is_valid for p in ALL)
 
