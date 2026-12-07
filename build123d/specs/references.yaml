@@ -16,6 +16,10 @@ sources:
     title: "2004-2005 DCCD plate replacement (blingstrom.com DIY, Aug 2024)"
     kind: hands-on teardown with ~20 high-resolution photos of a 2004-2005 USDM DCCD
     url: https://www.blingstrom.com/diy-project/2024/8/1/2004-2005-dccd-plate-replacement-freshening-up-that-burnt-out-center-diff
+  jonny_trans:
+    title: "Subaru STI DCCD complete rebuild 'early style' 2004-2006 (YouTube, Jonny trans)"
+    url: https://youtu.be/LoJvThX5nyk
+    note: three screenshots supplied by the user; video not fetchable from the cloud session
   new_dccd:
     title: "New DCCD for IMPREZA WRX STi"
     kind: Subaru technical description (describes the hybrid mechanical + electromagnetic DCCD)
@@ -101,6 +105,25 @@ facts:
   - id: lsd_aftermarket_plates
     value: [Mooresport MSISUB03-00-001, Mooresport MSISUB03-00-002]
     refs: [blingstrom]
+
+  - id: pilot_clutch_pack_layout
+    applies_to: 2004-2005
+    value: >
+      the pilot clutch pack comes out as one unit on the pilot clutch hub, with
+      the thrust needle bearing on its face; the hub's other face has the three
+      ball ramps (cam 1) with the balls in them. Pilot plates have a waffle
+      friction pattern and 4 arc-shaped oil slots.
+    refs: [jonny_trans screenshots 2-3]
+  - id: pilot_end_four_tab_plate
+    applies_to: 2004-2005
+    value: "a plate with 4 outer tabs and 4 holes, plus a thin ring (likely a snap ring), sits at the pilot/electromagnet end; probably the armature (unconfirmed)"
+    refs: [jonny_trans screenshots 2-3]
+  - id: pilot_plate_teeth
+    value: null
+    note: >
+      FFT on the screenshots locks onto the waffle friction texture (~90 periods),
+      not the teeth; 2556x1179 compressed frames are too coarse. Still open.
+    refs: [jonny_trans screenshots 2-3]
 
   # --- Hard dimensions around the DCCD (from shim tables) -------------------
   - id: transfer_drive_gear_thrust_washer
