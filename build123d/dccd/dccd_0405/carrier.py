@@ -204,5 +204,10 @@ def carrier_screws(spec) -> list[Solid]:
         s = CounterSunkScrew(size=sc["size"], length=sc["length_mm"], fastener_type=sc["type"], simple=False)
         # The library builds the head at z=0 with the shank toward -Z; flip it to point into the plate.
         s = Pos(x, y, zf0) * Rot(0, 0, a) * Rot(180, 0, 0) * s
+        # The library tags screws with a zinc-plated steel material; the glTF exporter then
+        # assigns materials by position and other parts lose their colours. Colour by part instead.
+        for piece in [s, *s.children, *s.solids()]:
+            if hasattr(piece, "material"):
+                piece.material = None
         out.append(_one(s, f"carrier_screw_{i + 1}"))
     return out
