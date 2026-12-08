@@ -386,6 +386,11 @@ simulation:
       specific_heat_j_kg_k: 385  # copper
       h_w_k: 5                   # estimate: to the transfer case oil through the yoke
     status: documented (R range, 4 A, PWM range) / estimate (inductance, supply, temperature reference, thermal)
+    check_2026_12: >
+      Diagnostics manual (user_manuals_2026_12, 6MT-8): 1.0-2.0 ohm across the connector (agrees), and
+      6.0-7.0 V at the output when locked with the engine off. With a resting battery of about 12.3 V the
+      full_lock_duty above gives 0.539 x 12.3 = 6.6 V, inside that range: an independent check on the duty
+      taken from the 2008 booklet.
   magnet:                        # armature pull vs coil current: F = F_sat * x^2 / (1 + x^2), x = i / i_knee
     force_sat_n: 3000            # estimate: magnetic pressure at ~1.2 T over the armature pole area
     current_knee_a: 3.0          # estimate

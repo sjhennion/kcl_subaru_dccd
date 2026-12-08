@@ -61,9 +61,9 @@ GROUP_NAMES = {
     "front_output": "Front output shaft",
     "rear_output": "Rear output (transfer drive gear)",
     "transfer_driven": "Transfer driven gear (to the propshaft)",
-    "extension_case": "Extension case",
+    "extension": "Extension case",
 }
-DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension_case": 9.0}
+DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0}
 
 
 def with_drivetrain(asm):
@@ -77,7 +77,7 @@ def with_drivetrain(asm):
         m.color = Color(*next(v for k, v in sorted(extension_case.COLOURS.items(), key=lambda kv: -len(kv[0]))
                               if m.label.startswith(k)))
     asm.children = list(asm.children) + [Compound(children=members, label="transfer_driven"),
-                                         Compound(children=case, label="extension_case")]
+                                         Compound(children=case, label="extension")]   # not "extension_case": that is a part
     return asm
 
 
@@ -217,6 +217,10 @@ def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     export_gltf(asm, path, binary=True, linear_deflection=linear_deflection, angular_deflection=angular_deflection)
     merge_primitives(path)
     tags = {}
+    labels = {p.label for g in asm.children for p in g.children}
+    clash = sorted(g.label for g in asm.children if g.children and g.label in labels)
+    if clash:   # tags are keyed by label: a group named like a part would lose its group tag
+        raise ValueError(f"group labels equal to part labels: {clash}")
     for g in asm.children:
         if g.children:
             tags[g.label] = {"gid": g.label}
@@ -256,7 +260,7 @@ def main():
     asm = with_drivetrain(dccd_0405(spec))
     parts, groups = [], []
     driven = {p.label: p for p in next(g for g in asm.children if g.label == "transfer_driven").children}
-    static = {p.label for p in next(g for g in asm.children if g.label == "extension_case").children}
+    static = {p.label for p in next(g for g in asm.children if g.label == "extension").children}
     for g in asm.children:
         grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
                "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5))}

@@ -19,6 +19,9 @@ joint_z_mm: 62               # estimate: the extension case meets the transmissi
                              # of this, in the oil pump cover.
 case:
   status: "figure (shape: MT-00475, MT-00476, MT-00945, MT-00973) / estimate (all sizes)"
+  shape_note: >
+    Modelled as a straight prism from the joint to the rear wall. Photos (rallispec_restored_my01_05,
+    gearbox6mt04 and _2) show it tapering from the joint to a long output neck with a sleeve: to do.
   wall_mm: 5
   clearance_mm: 3            # inside the shell, round the parts it encloses
   # Outline of the joint face, from the liquid-gasket bead MT-00476 (traced, drawing units, x right,

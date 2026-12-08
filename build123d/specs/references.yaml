@@ -17,6 +17,20 @@ sources:
       transfer gear helical, 1.000; front and rear final drive hypoid, 3.900. Exploded view MT-00945
       (6MT-7); transfer drive gear MT-00505..00509 (6MT-56/57); transfer driven gear MT-00951,
       MT-00511..00514 (6MT-58/59); thrust washer tables 6MT-51/52; centre differential MT-00952 (6MT-60).
+  user_manuals_2026_12:
+    title: "Subaru service manual sections supplied by the user (2026-12-08): 6MT Manual Transmission and Differential (132 pp), 6MT Diagnostics (58 pp), Control Systems (50 pp), Wiring System (198 pp)"
+    kind: Subaru factory service manual sections; PDFs made Feb 2006, contents for the 2004-2005 box
+    note: >
+      The 6MT section contains every 2004 section used so far (fsm_2004) word for word, so its facts
+      hold for 2004-2005 (spec table: transfer 1.000, rear final 3.900, oil pump). 6MT Diagnostics,
+      DCCD control module I/O signal table (6MT-8, 6MT-9): coil ("driver's control center differential
+      output", terminal 20) 1.0-2.0 ohm between connector terminals; 6.0-7.0 V output with the
+      differential locked (ignition ON, engine OFF), under 0.5 V when free (parking brake applied).
+      Indicator lock ratios 0, 15, 35, 65, 85, 100 % plus AUTO. Control module inputs: four ABS wheel
+      speed sensors, lateral G sensor (2.3-2.7 V level), accelerator position (0.3-1.8 V released,
+      2.8-4.7 V full), stop light switch, parking brake switch, ABS operating signal, manual mode
+      switch, centre differential control dial, rear differential oil temperature switch. Component
+      locations MT-00956. Not stored in this repo.
   rallispec:
     title: "RalliSpec product pages (parts vendor): transfer gear sets, transfer output shaft rear bearing, 6MT extension housing"
     kind: vendor descriptions, read 2026-12-08
@@ -25,6 +39,18 @@ sources:
       Rear (larger) transfer driven shaft bearing: tapered roller, cone 30 x 20 mm, cup 62 x 17 mm,
       Subaru 806322061/806322062, shim between cup and housing. Standard output spline 25 teeth
       (xshift-transfer-gear-set pages). Fits STI MY01-21 (6MT TY856).
+  rallispec_restored_my01_05:
+    title: "RalliSpec: restored STI 6-speed transmission, MY01-05 DCCD (product page, read 2026-12-08)"
+    url: https://www.rallispec.com/products/restored-sti-6-speed-transmission-my01-05-dccd
+    note: >
+      Text: MY01-05 box has an internal oil pump, a 35:65 front:rear DCCD and a 1.0 transfer ratio needing
+      a 3.90 rear diff; the transfer drive bearing is replaced as standard; stub axles at the front diff
+      MY01 to early MY04 (female inner joint on the axle), male axle shafts from late MY04 (no stub axle).
+      Photos (not stored): gearbox6mt04, _2 (whole box, both sides: the extension case tapers from the joint
+      to a long output neck with a sleeve; the DCCD harness runs along the side of the main case),
+      _3 (bell housing), _4 (front diff side output with stub axle), gearbox6mt08_4 (a 2008 gear stack:
+      the output shaft's rear end carries a coarse spline with the front drive pinion shaft's thinner
+      splined end standing out of it; a 2008 box, details may differ from 2004-2005).
   legacypic_ty856wb6ja:
     title: "LegacyPic transmission type TY856WB6JA (JDM Impreza WRX STi spec C, 2004-2005)"
     url: https://legacypic.uk/transmission/search.php?type=ty856wb6ja

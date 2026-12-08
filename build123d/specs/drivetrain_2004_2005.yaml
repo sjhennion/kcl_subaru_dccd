@@ -92,6 +92,15 @@ stages:
     evidence_needed: [as the front wheels]
 
 coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (manual for now)"}
+dccd_ecu:                       # not modelled yet: the controller that will drive coil_port
+  status: documented (inputs, outputs; user_manuals_2026_12 6MT-8, 6MT-9) / not built
+  inputs: [wheel speeds x4 (ABS sensors), lateral G sensor, accelerator position, stop light switch,
+           parking brake switch, ABS operating signal, manual mode switch, centre differential control dial,
+           rear differential oil temperature switch]
+  outputs: [coil PWM (6.0-7.0 V average at lock, engine off), DCCD relay, indicator lock ratio 0/15/35/65/85/100 %, AUTO light]
+  note: >
+    The parking brake frees the differential (output under 0.5 V with it applied). The wheel speeds
+    are what the stages out to the tyres will provide once built.
 note: >
   Left and right sides share one stub per axle until each differential is built; the wheels then
   split into four. Stub connections are 1:1 and keep the direction of rotation. The transfer gears
