@@ -51,6 +51,14 @@ sources:
       _3 (bell housing), _4 (front diff side output with stub axle), gearbox6mt08_4 (a 2008 gear stack:
       the output shaft's rear end carries a coarse spline with the front drive pinion shaft's thinner
       splined end standing out of it; a 2008 box, details may differ from 2004-2005).
+  rallispec_extension_housing:
+    title: "RalliSpec: extension housing 6MT (product page)"
+    url: https://www.rallispec.com/products/extension-housing-6mt
+    note: "Subaru 32130AA271; fits STI MY08-21, MY01-07 (updated part)"
+  rallispec_transfer_drive_bearing:
+    title: "RalliSpec: transfer drive bearing 6MT (product page)"
+    url: https://www.rallispec.com/products/transfer-dirve-bearing-6mt
+    note: "Subaru 806245030, ball bearing with 4-bolt flange; most commonly failing bearing in the STI 6MT"
   legacypic_ty856wb6ja:
     title: "LegacyPic transmission type TY856WB6JA (JDM Impreza WRX STi spec C, 2004-2005)"
     url: https://legacypic.uk/transmission/search.php?type=ty856wb6ja

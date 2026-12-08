@@ -1,0 +1,45 @@
+# Evidence from https://youtu.be/yUJaT_3eyJM  "Subaru STI 6 Speed Transmission Rebuild Part 1 of 2 |
+# Rebuilding A Neglected STI Ep. 17" (Sleeper, uploaded 2024-05-25), 3840x2160 24 fps, 18:53.
+# Rebuild of the two gear shafts of the same gearbox as sWKKvqmp4TA (year unknown, see there): synchros
+# replaced (IAG carbon), gears pressed back on the driven (output) shaft and the main (input) shaft.
+# No DCCD content. Reviewed on 4 s sheets (2 fps dump), with two native 4K frames.
+#
+# Little here sets a number in the model: the gear ratios are documented (sm_6mt 6MT-2), the views of the
+# gears are oblique close-ups, and tooth counts were not attempted. Kept for the gearbox stage later.
+# transcript.json (parseable) / transcript.txt: full auto-caption transcript with chapters and caption corrections.
+
+- id: driven_shaft_hollow_end
+  category: geometry
+  value: >
+    The driven (output) shaft is hollow. The end shown upward at 00:44 (bearing and nut end) has an internal
+    spline inside an externally threaded end; the shaft nut is torqued by a driveline shop ("400 plus foot
+    pounds", 09:44, spoken).
+  applies_to: STI 6MT (year unknown)
+  source: {video: yUJaT_3eyJM, timestamp: "00:44.0"}
+  method: native 4K frame
+  proof: [proof/yUJaT_3eyJM_00-44.0_driven_shaft_hollow_end.png]
+  confidence: "medium (what the internal spline mates with is not shown; possibly the splined collar that drives the DCCD case, sWKKvqmp4TA 30:59 / 21:39)"
+
+- id: driven_shaft_gear_stack
+  category: geometry
+  value: >
+    Helical gears 1st-6th on the driven shaft, pressed on in a shop press; the rear bearing is a separate
+    "three-piece roller bearing" whose race has a snap-ring groove that locates it in the case (17:30-18:00).
+  applies_to: STI 6MT (year unknown)
+  source: {video: yUJaT_3eyJM, timestamp: "06:30.0"}
+  method: frames 06:10-07:20 and narration
+  proof: [proof/yUJaT_3eyJM_06-30.0_driven_gear_stack_press.png]
+  confidence: medium
+  notes: tooth counts not attempted (no face-on views).
+
+- id: synchro_details
+  category: procedure
+  value: >
+    2nd gear: three-piece synchro (inner ring, steel friction ring, outer ring); the selector ring carries three
+    small spring pins evenly spaced (the wider gap marks their slots); 2nd gear runs on a symmetric needle bearing
+    and has six locating slots. 3-4 hub: grooved side down, paint mark aligned, a small hole placed opposite the hole
+    in the shaft (from Sam Pickering's video, KGHEGijCQc0).
+  applies_to: STI 6MT (year unknown)
+  source: {video: yUJaT_3eyJM, timestamp: "03:00.0"}
+  method: narration 02:00-13:00
+  confidence: medium

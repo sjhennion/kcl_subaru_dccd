@@ -63,8 +63,9 @@ def built():
 def test_transfer_specs_agree_and_mesh_at_their_pitch_circles():
     spec, dccd = transfer.load(), load_dccd()
     g = transfer.geometry(spec, dccd)              # raises if the two specs disagree
-    assert g["teeth_drive"] == g["teeth_driven"] == 22 and spec["pair"]["ratio"] == 1.0
-    assert abs(g["centre_distance"] - g["mt"] * 22) < 1e-9          # 1:1: centre distance = pitch diameter
+    z = spec["pair"]["teeth"]
+    assert g["teeth_drive"] == g["teeth_driven"] == z and spec["pair"]["ratio"] == 1.0
+    assert abs(g["centre_distance"] - g["mt"] * z) < 1e-9           # 1:1: centre distance = pitch diameter
     x, y = g["axis"]
     assert abs(x) < 1e-6 and y > 0                                    # straight above the DCCD axis
 
@@ -77,7 +78,7 @@ def test_driven_gear_meshes_the_drive_gear_without_overlap(built):
     assert vol < 1.0, f"gear teeth overlap by {vol:.2f} mm^3"
     # and they do mesh: the tip circles overlap by about two addenda
     g = transfer.geometry(transfer.load(), load_dccd())
-    tip = g["mt"] * (22 / 2 + 1)
+    tip = g["mt"] * (g["teeth_driven"] / 2 + 1)
     assert 2 * tip - g["centre_distance"] > 1.5 * g["mt"]
 
 
@@ -103,7 +104,8 @@ def test_transfer_component_matches_the_parts(built):
     assert doc == want, "run python -m drivetrain.transfer (or build_viewer.py)"
     b = {x["id"]: x for x in doc["bodies"]}
     assert b["driven_gear"]["orbits"]["carrier"] == "ground" and 0.5 < b["driven_gear"]["mass"] < 3
-    assert doc["relations"] == [{"type": "gear_mesh", "a": "drive_gear", "b": "driven_gear", "teeth_a": 22, "teeth_b": 22}]
+    z = transfer.load()["pair"]["teeth"]
+    assert doc["relations"] == [{"type": "gear_mesh", "a": "drive_gear", "b": "driven_gear", "teeth_a": z, "teeth_b": z}]
 
 
 # ---- extension case (specs/extension_case_2004_2005.yaml) -----------------------------------
@@ -150,3 +152,20 @@ def test_extension_case_holds_its_bearings():
     assert zf + ts["bearings"]["front"]["cone_width"] <= spec["joint_z_mm"] + 1.0
     # ten flange bolts, as the liquid-gasket drawing has
     assert spec["case"]["flange"]["bolts"] == 10
+
+
+# ---- OEM part numbers (specs/part_numbers.yaml) -----------------------------------------------
+def test_part_numbers_name_real_parts_and_cite_sources(built, case_parts):
+    import yaml
+    from drivetrain.system import ROOT as R
+    reg = yaml.safe_load((R / "specs" / "part_numbers.yaml").read_text())["parts"]
+    refs = yaml.safe_load((R / "specs" / "references.yaml").read_text())["sources"]
+    labels = {p.label for p in built["dccd"] + built["driven"] + case_parts}
+    for key, entries in reg.items():
+        hits = [l for l in labels if l == key or (key.endswith("_") and l.startswith(key))]
+        assert hits, f"{key} names no part"
+        for e in entries:
+            nums = e["number"] if isinstance(e["number"], list) else [e["number"]]
+            assert all(str(n).strip() for n in nums), key
+            src = str(e["source"]).split()[0]
+            assert src.startswith("http") or src in refs, f"{key}: source {src} is not in references.yaml"

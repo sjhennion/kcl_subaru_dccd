@@ -16,7 +16,7 @@ from bd_warehouse.fastener import CounterSunkScrew
 from build123d import Align, Axis, Box, Cone, Cylinder, Polyline, Pos, Rot, Solid, extrude, make_face, revolve
 
 from dccd.dccd_0405.layout import Px, planetary
-from dccd.gears import SPLINE, external
+from dccd.gears import SPLINE, external, internal_space
 
 A = (Align.CENTER, Align.CENTER, Align.MIN)
 
@@ -137,13 +137,19 @@ def carrier_parts(spec) -> tuple[Solid, Solid]:
         drum -= Rot(0, 0, i * 360 / d["slots"] + 360 / d["slots"] / 2) * slot
     front += drum
 
-    # Output spline on the hub end.
-    o = c["output_spline"]
+    # Splines on the outside of the rear end (PLmh4UDFyMY 05:48; what mates with them is not known).
+    o = c["outer_spline"]
     r_hub = px.r(c["output_stub"][3])
     mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)           # tips at the stub radius
     zo0, zo1 = px.z(o["x_px"][0]), px.z(o["x_px"][1])
     rear -= annulus(zo0, zo1 + 1, mo * (o["teeth"] / 2 - SPLINE.dedendum) - 0.01, r_hub + 1)
     rear += external(o["teeth"], mo, zo0, zo1, SPLINE) - annulus(zo0 - 1, zo1 + 1, 0, px.r(c["output_stub"][2]))
+    # The output: an internal spline in the bore of the rear end; the transfer drive gear's stub enters it.
+    i = c["output_spline"]
+    mi = 2 * i["pitch_r_mm"] / i["teeth"]
+    zi0, zi1 = px.z(i["x_px"][0]), px.z(i["x_px"][1])
+    rear -= annulus(zi0, zi1 + 1, 0, i["pitch_r_mm"] - SPLINE.addendum * mi)
+    rear -= internal_space(i["teeth"], mi, zi0, zi1 + 1, SPLINE, 0.15 * mi)
 
     # Pin holes through both plates (pins are separate parts).
     rpin = px.r(c["pins"]["d_px"]) / 2

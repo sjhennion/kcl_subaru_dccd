@@ -48,8 +48,8 @@
   },
   {
    "id": "carrier",
-   "mass": 2.2823243104654316,
-   "inertia": 0.002921685567802997,
+   "mass": 2.1148783887347524,
+   "inertia": 0.0028923316023265395,
    "parts": [
     "carrier_front",
     "carrier_rear",

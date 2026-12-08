@@ -1,0 +1,32 @@
+# OEM (Subaru) part numbers for the modelled parts, wherever a source gives one.
+# Keyed by part label, or by a label prefix ending in "_" for numbered parts (longest match wins).
+# Each number carries its source (specs/references.yaml ids, or a URL) and, where it matters, what it
+# applies to: a superseding number may not be the one fitted in 2004-2005. build_viewer.py attaches
+# these to the viewer's parts; tests check every key names a part and every number has a source.
+
+parts:
+  extension_case:
+    - {number: 32130AA271, what: "extension complete (the casting)", source: rallispec_extension_housing,
+       note: "listed for STI MY08-21 and MY01-07 as an updated part; the original 2004-2005 number is not known"}
+    - {number: "004403007", what: "liquid gasket THREE BOND 1215, case joint", source: fsm_2004 6MT-47}
+  extension_drive_bearing:
+    - {number: 806245030, what: "transfer drive gear ball bearing with 4-bolt flange", source: rallispec_transfer_drive_bearing,
+       note: "fits STI MY01-21; 45 x 85 x 18 mm in a parts listing (not confirmed)"}
+  extension_drive_snap_ring:
+    - {number: [805045050, 805045060, 805045070], what: "selectable 1.76 / 1.88 / 2.00 mm", source: fsm_2004 6MT-57}
+  extension_propshaft_seal:
+    - {number: 806735210, what: "extension housing (propeller shaft) oil seal", source: "https://parts.subaru.com/p/Subaru_2005_STI/Oil-Seal/49287557/806735210.html",
+       note: "supersedes 806735070, 806735180, 806735190; size not listed"}
+  transfer_drive_gear_thrust_washer:
+    - {number: [803036075, 803036070, 803036071, 803036072, 803036073, 803036074], what: "36.3 x 52 x 0.65 / 0.80 / 0.95 / 1.10 / 1.25 / 1.40 mm, selectable",
+       source: fsm_2004 6MT-52}
+  transfer_driven_thrust_washer:
+    - {number: [803050060, 803050062, 803050064, 803050066, 803050068, 803050070, 803050074, 803050076, 803050078],
+       what: "50 x 61 x 0.50 / 0.60 / 0.70 / 0.80 / 0.90 / 1.00 / 1.20 / 1.30 / 1.40 mm, selectable", source: fsm_2004 6MT-51}
+  transfer_driven_front_bearing:
+    - {number: 806322032, what: "cone, 22 x 18 mm", source: rallispec}
+    - {number: 806322031, what: "race (cup), 50 x 15 mm, in the oil pump cover", source: rallispec}
+  transfer_driven_rear_bearing:
+    - {number: 806322062, what: "cone, 30 x 20 mm", source: rallispec,
+       note: "RalliSpec's 6-speed bearing kit lists the rear cone as 806330062 instead: conflicting"}
+    - {number: 806322061, what: "race (cup), 62 x 17 mm", source: rallispec}

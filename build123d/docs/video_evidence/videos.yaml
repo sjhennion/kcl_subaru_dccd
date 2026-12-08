@@ -2,6 +2,8 @@
 # "DCCD teardown", "STI center diff plates", "6 speed DCCD disassembly", "DCCD pilot clutch",
 # "2005 STI DCCD rebuild", "subaru DCCD center differential rebuild").
 # unit: 04-05 = early electromagnetic-only DCCD (3 balls); 06+ = hybrid / later units.
+# 2026-12-08: XobyzwOsyno, sWKKvqmp4TA and yUJaT_3eyJM re-reviewed in full, on request, for the drivetrain
+# outward from the DCCD (transfer gears, pinion shaft, gearbox).
 # reviewed: full = downloaded at best resolution and frames analysed; transcript = metadata + subtitles only;
 #           title = title/description only.
 
@@ -105,10 +107,24 @@
   url: https://youtu.be/XobyzwOsyno
   title: STI 6MT Disassembly DIY
   channel: Jonny trans
-  unit: unknown
-  reviewed: transcript
-  status: rejected
-  why: "transmission teardown; the center differential is only removed as a unit (06:50), not opened"
+  uploaded: 2023-01-27
+  resolution: 3840x2160
+  unit: "STI 6MT, year not stated (narration 12:22: an 05 'looks slightly different inside ... oil pump', so probably not an 05); DCCD not opened"
+  reviewed: full (re-reviewed 2026-12-08 for the drivetrain round the DCCD; transcript included)
+  status: used (drivetrain)
+  why: >
+    first rejected for DCCD internals (diff only removed as a unit). Processed on request for the outward drivetrain:
+    the DCCD rear end face-on (07:45) shows an INTERNAL spline in the carrier hub, and the extension case on the bench
+    (08:40) shows the transfer drive gear's hollow stub with an EXTERNAL spline; settles the output-spline question.
+
+- id: 0W7ogXc9fQU
+  url: https://youtu.be/0W7ogXc9fQU
+  title: STI 6MT advanced disassembly and failure analysis
+  channel: Jonny trans
+  unit: unknown (sequel to XobyzwOsyno)
+  reviewed: title
+  status: not reviewed
+  why: linked from XobyzwOsyno as the next part (main plate / gear shafts); a candidate for the gearbox stage.
 
 - id: qyRcfK_wHJE
   url: https://youtu.be/qyRcfK_wHJE
@@ -123,19 +139,30 @@
   url: https://youtu.be/sWKKvqmp4TA
   title: Subaru STI 6 Speed Transmission Rebuild Part 2 of 2 | Rebuilding A Neglected STI Ep. 18
   channel: Sleeper
-  unit: unknown
-  reviewed: transcript
-  status: rejected
-  why: transmission reassembly; transcript has no sign of DCCD disassembly ("ball bearings" refer to detents)
+  uploaded: 2024-06-09
+  resolution: 3840x2160
+  unit: "STI 6MT, year not stated (came with an STI-swapped 2002 WRX, Sleeper Ep. 1 0ap7zEVb3xU); DCCD installed as a unit"
+  reviewed: full (re-reviewed 2026-12-08; transcript included)
+  status: used (drivetrain)
+  why: >
+    first rejected (no DCCD disassembly). Processed on request: needle bearings go on the front drive pinion shaft
+    before the diff, the upper one stands out of the DCCD's rear end (30:49-31:35); transfer driven gear (one piece
+    with its shaft, right hand, ~27 teeth, 22 excluded), the thrust washer on the diff, the oil pump plate and the
+    cup for the driven shaft's front bearing (19:00-25:00, 33:17-34:20).
 
 - id: yUJaT_3eyJM
   url: https://youtu.be/yUJaT_3eyJM
   title: Subaru STI 6 Speed Transmission Rebuild Part 1 of 2 | Rebuilding A Neglected STI Ep. 17
   channel: Sleeper
-  unit: unknown
-  reviewed: transcript
-  status: rejected
-  why: gear shafts and synchros only; DCCD not mentioned
+  uploaded: 2024-05-25
+  resolution: 3840x2160
+  unit: same gearbox as sWKKvqmp4TA (year unknown)
+  reviewed: full (4 s sheets; transcript included)
+  status: used (gearbox, minor)
+  why: >
+    gear shafts and synchros only, no DCCD content. Processed on request; little that sets a number (ratios are
+    documented, views oblique). Kept for the gearbox stage: hollow driven shaft with an internally splined,
+    threaded end; synchro assembly notes.
 
 - id: KGHEGijCQc0
   url: https://youtu.be/KGHEGijCQc0

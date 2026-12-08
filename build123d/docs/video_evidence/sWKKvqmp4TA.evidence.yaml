@@ -1,0 +1,190 @@
+# Evidence from https://youtu.be/sWKKvqmp4TA  "Subaru STI 6 Speed Transmission Rebuild Part 2 of 2 |
+# Rebuilding A Neglected STI Ep. 18" (Sleeper, uploaded 2024-06-09), 3840x2160 24 fps, 47:08.
+# Reassembly of a 6MT. The DCCD goes in as a unit (not opened). Reviewed: whole video on 4 s sheets
+# (2 fps dump), 19:00-25:40 (oil pump plate) and 30:45-34:45 (pinion shaft, centre diff, transfer
+# gears, extension case) at 0.5-2 s, key moments as native 4K frames.
+#
+# Which gearbox: "a DCCD capable STI six-speed with the R180 rear diff" that came in an STI-swapped 2002
+# WRX (Sleeper Ep. 1, 0ap7zEVb3xU 03:06 and 09:34). The gearbox's model year is NOT stated and was not
+# determined (the DCCD was not opened, so its ball count is unknown). Treat everything here as
+# "STI 6MT, year unknown" unless a 2004 source agrees.
+#
+# transcript.json (parseable) / transcript.txt: full auto-caption transcript with chapters and caption
+# corrections. Torque values below are as spoken by the narrator, not checked against the service manual.
+# `category`: drivetrain = how the parts round the DCCD fit together; geometry = shape/counts; procedure =
+# assembly facts from the narration.
+
+- id: front_drive_pinion_shaft_layout
+  category: geometry
+  value: >
+    The front drive pinion shaft stands out of the gearbox's rear face, from inside the hollow output shaft.
+    From the bottom: an external spline (the part that enters the sun gear), a plain section, a lower plain
+    journal, a larger-diameter plain section, an upper plain journal, and a collar at the tip with a centre hole.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "30:59.0"}
+  method: native 4K frame, shaft side-on; also 30:57-31:13 while the bearings go on
+  proof: [proof/sWKKvqmp4TA_30-59.0_pinion_shaft_needle_journals.png]
+  confidence: high
+  notes: >
+    Matches the DCCD spec's front_drive_pinion_shaft (splined into the sun gear) and its role as the front
+    output. The collar round its base, with an external spline, is the output shaft's end (next entry).
+
+- id: pinion_shaft_needle_bearings
+  category: drivetrain
+  value: >
+    Two split (two-piece cage) needle bearings, one on each plain journal of the front drive pinion shaft, are
+    fitted to the SHAFT before the centre differential: "next up I'm going to get these bearings all lubed up so
+    these go right [here] and right [here] and then our center diff slides right over".
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "30:59.0"}
+  method: narration 30:49-31:23; frames 30:57-31:13 (lower cage already on at 30:59, upper one fitted by 31:13)
+  proof: [proof/sWKKvqmp4TA_30-59.0_pinion_shaft_needle_journals.png]
+  confidence: high
+  notes: these are MT-00945 items 8 and 9 (sm_6mt 6MT-7 "needle bearings (8)(9)").
+
+- id: needle_bearing_positions_vs_dccd
+  category: drivetrain
+  value: >
+    With the centre differential seated, the UPPER needle bearing stands fully out of the DCCD's rear end (its
+    cage is visible above the rear face); the LOWER one is inside the DCCD, i.e. inside the carrier hub.
+    So the upper bearing must run inside the transfer drive gear's hollow stub, and the lower one inside the
+    carrier hub, both on the pinion shaft (sun speed) while the stub and hub turn with the carrier.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "31:23.0"}
+  method: frames 31:19, 31:23 (side), 31:35, 33:45-34:09 (from above)
+  proof: [proof/sWKKvqmp4TA_31-23.0_dccd_seated_upper_needle_proud.png, proof/sWKKvqmp4TA_31-35.0_dccd_rear_hub_spline.png]
+  confidence: "high (positions) / medium (which bore each runs in: inferred from where they sit)"
+  notes: >
+    Bears on specs/dccd_2004_2005.yaml carrier.output_spline_conflict: this is the service manual's reading
+    (needle bearings inside the drive gear's stub, on the pinion shaft). See XobyzwOsyno.evidence.yaml for the
+    two spline faces seen directly.
+
+- id: dccd_rear_end_hub
+  category: geometry
+  value: >
+    Rear end of the DCCD (electromagnet face) with the pinion shaft through it: a seal with a red rubber lip,
+    a steel ring (the hub's end face) inside it, and spline teeth round the shaft between the shaft and that
+    ring, i.e. the carrier hub's internal spline seen past the shaft. Nothing splined stands out of the rear face.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "31:35.0"}
+  method: native 4K frame from above; same view in 33:45-34:09
+  proof: [proof/sWKKvqmp4TA_31-35.0_dccd_rear_hub_spline.png]
+  confidence: medium
+  notes: >
+    I first read the teeth as an external spline on a short stub; XobyzwOsyno 07:45 (shaft removed, face-on)
+    shows the same end with an internal spline, which is the consistent reading. Text is stamped on the rear
+    face at about 7 o'clock ("...C12-45..." legible in part; not resolved).
+
+- id: transfer_drive_gear_in_extension_case
+  category: drivetrain
+  value: >
+    The transfer drive gear stays in the extension case (it is installed there with its flanged bearing before
+    the case goes on); its hollow stub points forward, toward the DCCD.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "33:21.0"}
+  method: frames 33:19-33:31, extension case on the bench face-up
+  proof: [proof/sWKKvqmp4TA_33-21.0_drive_gear_stub_in_extension_case.png]
+  confidence: "high (position) / low (spline detail)"
+  notes: >
+    In this frame (focus is on the hands, the case is soft) the stub looks smooth outside and teeth show
+    inside its bore. That contradicts the sharp XobyzwOsyno 08:40 view (stub splined OUTSIDE). Not resolved
+    here; possibly a different model year, possibly blur. Do not use this frame alone to set the spline.
+
+- id: transfer_driven_gear_construction
+  category: geometry
+  value: >
+    The transfer driven gear is one piece with its shaft: helical gear, plain shaft forward of it carrying the
+    front tapered roller cone, the rear tapered roller cone behind the gear, and the output spline at the rear
+    end. It goes into the gearbox before the extension case, its front bearing dropping into a cup in the oil
+    pump plate beside the output shaft, and the gear then sits beside the DCCD, level with the DCCD's rear face.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "34:09.0"}
+  method: frames 33:21-33:33 (in hand), 33:53-34:09 (installed)
+  proof: [proof/sWKKvqmp4TA_33-29.0_driven_gear_shaft.png, proof/sWKKvqmp4TA_34-09.0_driven_gear_beside_dccd.png]
+  confidence: high
+  notes: agrees with specs/transfer_gears_2004_2005.yaml (MT-00945 item 2; front bearing in the oil pump cover).
+
+- id: transfer_driven_gear_teeth
+  value: 27
+  range: [26, 29]
+  unit: count
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "34:09.0"}
+  method: >
+    No face-on view exists; best frame is 34:09 (gear about 55 deg oblique, tip ellipse 265 x ~153 px).
+    (1) Outline trace of the right edge: tips at y 821, 838, ~853, 870, 888, 906, 921; at the edge extreme
+    they are 17-18 px apart against a 76-80 px half-height of the tip ellipse -> pitch 12.5-13.5 deg -> 26-29.
+    (2) Count by eye on 5x crops: about 14 teeth top-to-bottom on the right half, 13-14 on the left -> 27-28.
+    (3) Unrolled strip / peak fits gave 29-32 but are disturbed by the helical flanks on the near side.
+  proof: [proof/sWKKvqmp4TA_34-09.0_driven_gear_teeth_marked.png]
+  confidence: "low-medium (22 is excluded: it would put the edge tips ~22 px apart, measured 17-18)"
+  notes: >
+    The spec has 22 (figure, low confidence, from MT-00505). If the pair is 1.000 the drive gear has the same
+    count. Size check: the gear's tip width is about 0.80 of the DCCD rear face's width in the same frame
+    (265 px vs ~330 px; the gear is slightly nearer the camera, so 0.75-0.80). With the spec's 85 mm centre
+    distance a 1:1 pair has pitch diameter 85 mm: 27 teeth -> transverse module ~3.15 mm (normal ~2.85 at
+    25 deg helix), tip ~91 mm, which agrees with the spec's tip estimate (~92 mm); only the count and module
+    change, not the centre distance. A 2006+ box would have 1.100 (counts differ by ~10%); the drive gear
+    count was not seen.
+
+- id: transfer_gear_helix_hand
+  value: {driven_gear: right, drive_gear: left (implied, external helical mesh)}
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "34:09.0"}
+  method: >
+    gear installed with its axis pointing up/rear in the image; the near-side teeth run from lower left to upper
+    right ("/"), i.e. a right-hand helix (seen side-on with the axis vertical, a right-hand helix rises to the right).
+    Same in 34:01 and 33:21-33:33 (in hand).
+  proof: [proof/sWKKvqmp4TA_34-09.0_driven_gear_teeth_marked.png]
+  confidence: medium
+  notes: agrees with specs/transfer_gears_2004_2005.yaml (drive left, driven right; MT-00508, MT-00951).
+
+- id: transfer_drive_gear_thrust_washer_position
+  category: drivetrain
+  value: >
+    A thin flat washer ("this shim") is laid on top of the centre differential (its rear end) just before the
+    extension case goes on, and has to be aligned ("kind of a pain to get lined up").
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "34:05.0"}
+  method: narration 34:04-34:25; frame 34:05 (washer in hand)
+  proof: [proof/sWKKvqmp4TA_34-05.0_thrust_washer.png]
+  confidence: high
+  notes: >
+    The thrust washer between the transfer drive gear and the centre differential (sm_6mt 6MT-52, 36.3 x 52).
+    Size not measured (no scale, washer partly out of frame).
+
+- id: oil_pump_plate
+  category: geometry
+  value: >
+    An oil pump plate (steel plate with an integral pump body) bolts over the gearbox's rear face, round the
+    output shaft's end; no gasket. Its cup (with a plastic insert) beside the output shaft takes the transfer
+    driven shaft's front bearing. Fasteners: T40; four in countersunk holes take cone-head screws.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "21:39.0"}
+  method: narration 19:44-25:23; frames 19:47-20:15 (plate in hand), 20:43, 21:39 (installed, from above)
+  proof: [proof/sWKKvqmp4TA_21-39.0_oil_pump_plate_rear_face.png]
+  confidence: medium
+  notes: >
+    Spoken torque 25 N.m (23:47, 25:11) with threadlocker. A pump part with "two flat edges" must be lined up
+    before it seats (22:45-24:40). The output shaft's splined collar (which drives the DCCD case) shows its end
+    face at 21:39, but the frame is focused on the pinion shaft and its tooth count could not be resolved
+    (fits gave 44-46 with a poor ellipse; not reported as a count).
+
+- id: dccd_connector_and_harness
+  category: procedure
+  value: >
+    The DCCD's connector clip rests in a small tray and its clip passes out through a hole in the case (an
+    O-ring seals it); the harness is led over the gearbox.
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "31:31.5"}
+  method: narration 31:31-33:15; frames 31:45-32:43
+  confidence: medium
+
+- id: spoken_torques
+  category: procedure
+  value: {detent_plugs: "37 N.m (11:10)", reverse_assembly_bolt: "25 N.m (12:49)", center_case_to_front: "34 N.m (15:39)",
+          case_bolts: "50 N.m (16:52)", oil_pump_plate_bolts: "25 N.m (23:47, 25:11)"}
+  applies_to: STI 6MT (year unknown)
+  source: {video: sWKKvqmp4TA, timestamp: "11:10.2"}
+  method: narration only
+  confidence: "low (not checked against the service manual)"

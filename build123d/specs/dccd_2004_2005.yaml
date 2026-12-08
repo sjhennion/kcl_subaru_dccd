@@ -196,26 +196,37 @@ rings:
     rings:
       - [468, 725, 40, null]    # outer radius = sun pitch radius (derived)
   front_drive_pinion_shaft:
-    status: measured_drawing
+    status: "measured_drawing (length) / video (layout, sWKKvqmp4TA 30:59) / estimate (diameters)"
     note: >
-      the front output: belongs to the transmission, splined into the sun gear, runs forward to
-      the front differential's hypoid pinion (not modelled)
-    rings: [[300, 1050, 0, 22]]
-  transfer_drive_gear:               # the rear output: splined onto the carrier's output stub (sm_6mt 6MT-7 item 10)
-    status: documented (exists, transfer ratio 1.000 and helical, fsm_2004 6MT-6) / figure (teeth, hand) / estimate (module, helix angle)
+      the front output: belongs to the transmission, rises out of the hollow output shaft, splined into the
+      sun gear, runs forward to the front differential's hypoid pinion (not modelled). Above the spline: a
+      lower plain journal, a larger plain section, an upper plain journal and a tip collar with a centre
+      hole (sWKKvqmp4TA 30:59). The two needle bearings (service manual MT-00945 items 8, 9) run on the
+      journals: the lower inside the carrier hub, the upper inside the transfer drive gear's stub.
+      Was 8.6 mm across (thinner than its own spline at the sun); now 16 mm.
+    rings:
+      - [300, 1050, 0, 40.75]   # 16 mm journals and body (estimate: needle bearing K 16 x 20 x 13)
+      - [882, 958, 0, 44]       # the larger plain section between the journals (17.3 mm, estimate)
+      - [1040, 1050, 0, 36]     # tip collar (centre hole not modelled)
+    journals_x_px: {lower: [810, 876], upper: [966, 1032]}   # where the needle bearings sit (estimate)
+  transfer_drive_gear:               # the rear output: its hollow stub splines into the carrier hub (sm_6mt 6MT-7 item 10)
+    status: "documented (exists, transfer ratio 1.000 and helical, fsm_2004 6MT-6) / video (stub into the carrier, XobyzwOsyno 08:40; ~27 teeth) / figure (hand) / estimate (module, helix angle)"
     note: >
       Drives the transfer driven gear on the rear drive shaft at 1:1 (sm_6mt 6MT-2). A thrust
       washer (ID 36.3 mm, OD 52 mm, sm_6mt 6MT-52) sits between it and the centre differential,
-      with a flanged ball bearing and a snap ring behind (6MT-7). Not modelled yet: the washer
-      ID is larger than this model's hub at module 1.5 (it fits a module-2.0 scale), so it is
-      left out until the scale is settled.
+      round its stub, with a flanged ball bearing and a snap ring behind (6MT-7). It stays in the
+      extension case when that comes off (sWKKvqmp4TA 33:21).
     x_px: [1040, 1125]
     # Teeth, module, helix and hand: specs/transfer_gears_2004_2005.yaml `pair` (the two gears must agree;
-    # tests check it). fsm_2004: helical, ratio 1.000; ~22 teeth and left hand from the drawings; module estimate.
-    teeth: 22                        # figure, low confidence (MT-00505); was 40
-    normal_module_mm: 3.5            # estimate (tip ~92 mm); replaces tip_r_px 165 (65 mm, too small for the drawings)
+    # tests check it). fsm_2004: helical, ratio 1.000; ~27 teeth (video), left hand (drawings); module estimate.
+    teeth: 27                        # video, low confidence: the driven gear counts ~27 (26-29, sWKKvqmp4TA 34:09) and the
+                                     # pair is 1:1; the drawings suggested ~22. Was 40, then 22
+    normal_module_mm: 2.85           # keeps the 85 mm centre distance (tip ~91 mm); estimate
     helix_deg: 25                    # estimate
     hand: left                       # figure (MT-00508); was right
+    stub: {length_mm: 15.4}          # forward, externally splined into the carrier hub (carrier.output_spline);
+                                     # the upper needle bearing runs inside it (XobyzwOsyno 08:40)
+    bore_mm: 20.4                    # the needle bearing's 20 mm OD, through the gear
     hub: {length_mm: 19, od_mm: 45}  # behind the teeth: carries the flanged ball bearing (bore 45, specs/
                                      # extension_case_2004_2005.yaml); length = bearing width + snap ring (estimate)
   transfer_drive_gear_thrust_washer: # documented: between the transfer drive gear and the centre differential
@@ -233,26 +244,33 @@ carrier:
   status: measured_drawing / adjusted; features from blingstrom photos 23, 25-27, 29 and trb_203 photos 216-218
   front_plate: [572, 598, 98, 268]   # thickened from the drawing's 13 px: the photos show a stout plate
   rear_plate:  [728, 745, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
-  hub:         [745, 886, 50, 70]    # sleeve under the cam boss and pilot hub (drawing)
-  output_stub: [886, 1130, 50, 90]   # the splined stub the transfer drive gear sits on. The drawing stops at x 1050
+  hub:         [745, 886, 52, 70]    # sleeve under the cam boss and pilot hub (drawing); bore 20.4 mm: the lower
+                                     # needle bearing (20 mm OD) runs in it on the pinion shaft (sWKKvqmp4TA 31:23)
+  output_stub: [886, 1035, 69, 90]   # the carrier's rear end. Ends at the DCCD's rear face (XobyzwOsyno 07:45: nothing
+                                     # splined stands out of it); its bore takes the transfer drive gear's stub.
+                                     # (was [886, 1130, 50, 90]: a stub the gear sat on.) The drawing stops at x 1050
                                      # ("off figure to the right"); extended so the gear sits behind the electromagnet.
                                      # Radius: photo (video PLmh4UDFyMY 05:48, stub OD / carrier body OD 0.37 side-on,
                                      # ~0.32 oblique at 01:31.5) bounded by the documented thrust washer: its 36.3 mm
                                      # bore must pass over the stub, so r <= 92 px at module 1.5. 90 px = 35.3 mm OD.
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball ramps)
   output_spline_conflict: >
-    OPEN (2026-12-08): the 2004 service manual suggests the opposite arrangement. The exploded view
-    MT-00945 and the drive gear figure MT-00505 draw the transfer drive gear with its own hollow,
-    externally splined stub; MT-00951 shows only a thin shaft (the front drive pinion shaft) standing
-    out of the centre differential; the two needle bearings (MT-00945 items 8, 9) would then run
-    inside that stub on the pinion shaft, which fits blingstrom's "two split needle bearings that sit
-    just above the dccd". That reading puts an internal spline in the carrier's hub and no stub on
-    the carrier. Against it: the splined stub read off video PLmh4UDFyMY 05:48. Kept as modelled
-    until the video frame is re-checked (or a photo of the gear shows which way its splines face).
-  output_spline:                     # external spline on the hub end (blingstrom photo 27, splined stub)
-    x_px: [1035, 1130]               # where the transfer drive gear sits (estimate: behind the electromagnet)
-    teeth: 32                        # photo, low confidence: 30-34 from one side view (PLmh4UDFyMY 05:48); was 30
-    status: photo (low confidence)
+    RESOLVED 2026-12-08, the service manual's way: the carrier hub's bore has an INTERNAL spline and the
+    transfer drive gear's hollow forward stub, externally splined, goes into it (XobyzwOsyno 07:45 and 08:40,
+    face-on; fsm_2004 MT-00945, MT-00505, MT-00951). The two needle bearings ride on the front drive pinion
+    shaft: the upper inside the gear's stub, the lower inside the carrier hub (sWKKvqmp4TA 30:49-31:35).
+    The bare early carrier in PLmh4UDFyMY 05:48 also shows splines on the OUTSIDE of its rear end; kept below
+    as outer_spline (what mates with it is not known).
+  output_spline:                     # internal, in the rear of the carrier hub: the transfer drive gear's stub enters it
+    kind: internal
+    x_px: [960, 1035]                # estimate: engagement length about 15 mm
+    teeth: 32                        # estimate (the outside count from PLmh4UDFyMY 05:48, 30-34; the bore's not counted)
+    pitch_r_mm: 13.5                 # estimate: leaves the stub 2.6 mm of wall over the 20 mm needle bearing
+    status: video (internal, XobyzwOsyno 07:45) / estimate (count, size, length)
+  outer_spline:                      # splines on the outside of the carrier's rear end (PLmh4UDFyMY 05:48, bare carrier)
+    x_px: [960, 1035]
+    teeth: 32                        # photo, low confidence: 30-34 from one side view
+    status: photo (low confidence; what mates with it is not known)
   drum:                              # castellated drum on the front plate; LSD outer plates key into it
     x_px: [463, 572]                 # (blingstrom photos 25-27, trb_203 photos 217/218)
     r_px: [262, 277]

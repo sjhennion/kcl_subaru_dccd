@@ -32,6 +32,7 @@ COLOURS = {
     "extension_propshaft_seal": (0.16, 0.16, 0.17),
     "extension_dust_cover": (0.25, 0.26, 0.28),
     "extension_case_bolt": (0.35, 0.36, 0.38),
+    "needle_bearing": (0.62, 0.64, 0.68),
 }
 EVIDENCE = {
     "extension_case": ("estimate", "Extension case (service manual 2004, MT-00945 item 14): joint-face outline from the liquid-gasket drawing MT-00476 with its 10 bolts, sized to enclose the parts it holds; shell, rear wall, bearing bosses and output neck estimated. Bosses for the reverse check and selector rod (parts left to the gearbox)"),
@@ -42,7 +43,8 @@ EVIDENCE = {
     "extension_oil_plate": ("estimate", "Oil plate behind the transfer driven gear's rear bearing washer (MT-00945 item 5, 6MT-48); sizes estimated"),
     "extension_propshaft_seal": ("estimate", "Propeller shaft oil seal (MT-00945 item 16; Subaru 806735210); size estimated"),
     "extension_dust_cover": ("estimate", "Dust cover on the output neck (MT-00945 item 17); sizes estimated"),
-    "extension_case_bolt": ("documented", "Extension case bolts, 10 (MT-00476), 48 N.m (6MT-7, 6MT-47); M8 estimated"),
+    "extension_case_bolt": ("documented", "Extension case bolts, 10 (MT-00476), 48 N.m (6MT-7, 6MT-47); 14 mm heads (video XobyzwOsyno 01:18), so M10"),
+    "needle_bearing": ("estimate", "Needle bearings (MT-00945 items 8, 9), split cages on the front drive pinion shaft's journals: the lower inside the carrier hub, the upper inside the transfer drive gear's stub (videos sWKKvqmp4TA 30:49-31:35); 16 x 20 x 13 estimated"),
 }
 
 
@@ -146,8 +148,8 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     # flange bolts: holes through the flange, counterbores for the heads into the shell
     holes = _inset_points(pts, 4.5, fl["bolts"])
     for x, y in holes:
-        case -= Pos(x, y, zj - 1) * Cylinder(4.25, fl["thickness_mm"] + 2, align=A)
-        case -= Pos(x, y, zj + fl["thickness_mm"]) * Cylinder(7.5, 6.5, align=A)
+        case -= Pos(x, y, zj - 1) * Cylinder(5.25, fl["thickness_mm"] + 2, align=A)
+        case -= Pos(x, y, zj + fl["thickness_mm"]) * Cylinder(8.6, 7.4, align=A)
     out.append((case, "extension_case"))
 
     # --- transfer drive gear bearing, flange, bolts, snap ring --------------------------------
@@ -193,9 +195,15 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     out.append((Pos(ax, ay, 0) * cover, "extension_dust_cover"))
 
     # --- the case's flange bolts --------------------------------------------------------------
-    for i, (x, y) in enumerate(holes, 1):
-        bolt = _hex(12, zj + fl["thickness_mm"], 5.5, x, y) + Pos(x, y, zj - 20) * Cylinder(3.9, 20 + fl["thickness_mm"], align=A)
+    for i, (x, y) in enumerate(holes, 1):            # M10: 14 mm across flats
+        bolt = _hex(14, zj + fl["thickness_mm"], 6.4, x, y) + Pos(x, y, zj - 20) * Cylinder(4.9, 20 + fl["thickness_mm"], align=A)
         out.append((bolt, f"extension_case_bolt_{i}"))
+
+    # --- needle bearings on the front drive pinion shaft (MT-00945 items 8, 9) ---------------
+    nb = spec["needle_bearings"]
+    for name, (x0, x1) in dccd["rings"]["front_drive_pinion_shaft"]["journals_x_px"].items():
+        z0 = px.z(x0)
+        out.append((annulus(z0, z0 + nb["width"], nb["bore"] / 2, nb["od"] / 2), f"needle_bearing_{name}"))
 
     res = []
     for shape, label in out:

@@ -14,11 +14,11 @@ sources: [fsm_2004, sm_6mt, rallispec, legacypic_ty856wb6ja]   # specs/reference
 pair:
   ratio: 1.000                 # documented: fsm_2004 6MT-6 "Transfer gear ratio 1.000"; 2006 and later: 1.100 (not this car)
   type: helical                # documented: fsm_2004 6MT-6
-  teeth: 22                    # figure, low confidence: ~22 counted round the end view MT-00505. A 1.000 ratio means
-                               # both gears have the same count. (Line drawings are not always tooth-accurate.)
-  normal_module_mm: 3.5        # estimate: tip diameter read as 83-91 mm from MT-00505 (against the 36.3 mm washer
-                               # bore), MT-00508 and MT-00951 (against the yoke); 3.5 also lets the driven shaft's
-                               # front bearing clear the electromagnet yoke beside it (3.25 would not)
+  teeth: 27                    # video, low confidence: ~27 (26-29) on the driven gear by tip spacing (sWKKvqmp4TA 34:09;
+                               # no face-on view). A 1.000 ratio means both gears have it. The drawings (MT-00505)
+                               # suggested ~22, but line drawings are not tooth-accurate.
+  normal_module_mm: 2.85       # estimate: keeps the 85 mm centre distance at 27 teeth (tip ~91 mm; the video puts the
+                               # driven gear's tip at 0.75-0.80 of the DCCD's rear face, ~92-98 mm at this scale)
   helix_deg: 25                # estimate: the drawings show a clear slant; not measurable from them
   drive_hand: left             # figure: MT-00508 shows the drive gear's teeth leaning "\" (left hand); the
                                # driven gear is then right hand (MT-00951 agrees, medium confidence)
@@ -28,7 +28,13 @@ pair:
                                # driven shaft runs on the main shaft's axis: the centre distance below is the
                                # gearbox's main-to-output shaft distance (not found published; 85 mm here lets the
                                # 50 mm front cup clear the DCCD's 117 mm case by 1.5 mm).
-  status: documented (ratio, helical) / figure (teeth, hand, side) / estimate (module, helix angle)
+  status: documented (ratio, helical) / video (teeth ~27, right-hand driven gear) / figure (side) / estimate (module, helix angle)
+  centre_distance_note: >
+    OPEN. Two photo readings disagree with the 85 mm used here: sWKKvqmp4TA 34:09 has the axes about
+    0.79 x the DCCD's rear face apart (~97 mm at the DCCD model's scale); a 2004 teardown photo from the user
+    (gearbox rear face, oil pump plate) gives ~57 mm if its bright ring is the 50 mm front bearing cup, but
+    21:39 shows that seat with a plastic insert, so the ring may be the plate's bore. A measurement across
+    the rear face (output shaft to the cup's centre) would settle it, and with it the DCCD model's scale.
 
 driven_gear:
   status: figure (layout, MT-00945) / estimate (sizes unless noted)

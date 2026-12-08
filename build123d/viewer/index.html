@@ -241,6 +241,7 @@ function showSel(id){
   const p=info[selected],ev=EV[p.evidence]||EV.estimate,inSec=['end','side','output'].filter(k=>sec[k]&&sec[k].parts.some(x=>x.id===selected));
   $('sel').innerHTML='<h3>'+esc(nice(p.id))+'</h3><p>'+esc(p.note||'')+'</p><dl>'+
     '<dt>Evidence</dt><dd><span class="chip"><i style="background:'+ev[0]+'"></i>'+ev[1]+'</span></dd>'+
+    (p.oem&&p.oem.length?'<dt>OEM part no.</dt><dd>'+p.oem.map(o=>'<b>'+esc([].concat(o.number).join(', '))+'</b> '+esc(o.what||'')+(o.note?' <span style="color:var(--mute)">('+esc(o.note)+')</span>':'')).join('<br>')+'</dd>':'')+
     (p.diameter_mm!=null?'<dt>Diameter</dt><dd>'+(+p.diameter_mm).toFixed(1)+' mm</dd><dt>Length</dt><dd>'+(+p.length_mm).toFixed(1)+' mm</dd>':'')+
     (p.volume_mm3!=null?'<dt>Volume</dt><dd>'+(p.volume_mm3/1000).toFixed(1)+' cm³</dd><dt>Mass</dt><dd>'+p.mass_g.toFixed(0)+' g if steel</dd>':'')+
     '<dt>In view</dt><dd>'+(inSec.length?inSec.map(k=>({end:'end view',side:'side section',output:'rear output view'})[k]).join(', '):'not cut by any section (see the 3D view)')+'</dd></dl>';

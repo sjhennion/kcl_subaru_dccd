@@ -81,6 +81,15 @@ def with_drivetrain(asm):
     return asm
 
 
+def part_numbers(label: str) -> list:
+    """OEM part numbers for a part (specs/part_numbers.yaml): a key is a part label, or a label prefix
+    ending in "_" (for numbered parts); the longest match wins."""
+    import yaml
+    reg = yaml.safe_load((HERE / "specs" / "part_numbers.yaml").read_text())["parts"]
+    keys = [k for k in reg if label == k or (k.endswith("_") and label.startswith(k))]
+    return reg[max(keys, key=len)] if keys else []
+
+
 def evidence(label):
     if label in transfer.EVIDENCE:
         return transfer.EVIDENCE[label]
@@ -270,6 +279,9 @@ def main():
             rec = {"id": p.label, "group": g.label, "volume_mm3": round(p.volume, 1),
                    "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note, **dims(p)}
             rec.update(part_motion(p.label, p))
+            oem = part_numbers(p.label)
+            if oem:
+                rec["oem"] = oem
             ch = chain_of(p.label, g.label)
             if ch:
                 rec["chain"] = ch
@@ -331,8 +343,7 @@ def main():
                       "Pilot clutch plate count and spline teeth",
                       "Top cap helical gear teeth",
                       "Pressure angle (20 degrees assumed)",
-                      "Carrier output: external splined stub (video) or internal spline (2004 service manual drawings)?",
-                      "Transfer gears: tooth count (~22 from drawings), module and helix angle",
+                      "Transfer gears: tooth count (~27 from video), module, helix angle and centre distance (85 mm used; photos read ~57 or ~97)",
                       "Extension case size: fitted round its parts (221 x 230 mm face); the manual's MT-00973 reads ~175 mm across"]},
             {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",
              "groups": [{"id": "housing", "name": "Housing", "explode": -2},

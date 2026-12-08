@@ -8,7 +8,7 @@ from build123d import (
 )
 
 from dccd.dccd_0405.layout import Px
-from dccd.gears import GEAR, SPLINE, ToothForm, internal_space, outline
+from dccd.gears import GEAR, SPLINE, ToothForm, external, internal_space, outline
 
 A = (Align.CENTER, Align.CENTER, Align.MIN)
 AMIN_X = (Align.MIN, Align.CENTER, Align.MIN)      # starts at x = 0, centred on the x axis
@@ -125,11 +125,14 @@ def transfer_drive_gear(spec) -> Solid:
     z2 = z1 + (h["length_mm"] if h else 0)
     if h:
         gear += annulus(z1 - 0.01, z2, 0, h["od_mm"] / 2)
-    # Bore: the internal spline that mates the carrier's output spline (same module and teeth).
-    o, r_hub = c["output_spline"], px.r(c["output_stub"][3])
-    mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)
-    gear -= annulus(z0 - 1, z2 + 1, 0, mo * o["teeth"] / 2 - SPLINE.addendum * mo)
-    gear -= internal_space(o["teeth"], mo, z0 - 1, z2 + 1, SPLINE, 0.15 * mo)
+    # Forward stub, externally splined into the carrier hub's internal spline (XobyzwOsyno 08:40).
+    o = c["output_spline"]
+    mo = 2 * o["pitch_r_mm"] / o["teeth"]
+    zs = z0 - t["stub"]["length_mm"]
+    gear += external(o["teeth"], mo, zs, z0 + 0.01, SPLINE, 0.15 * mo)
+    gear += annulus(zs, z0 + 0.01, 0, o["pitch_r_mm"] - SPLINE.dedendum * mo + 0.05)
+    # Bore through it all: the upper needle bearing runs inside, on the front drive pinion shaft.
+    gear -= annulus(zs - 1, z2 + 1, 0, t["bore_mm"] / 2)
     return _one(gear, "transfer_drive_gear")
 
 

@@ -10,6 +10,11 @@ DCCD works (Subaru booklet pages, dyno and rally-car tests). Its full transcript
 possible), a `contact_sheet.jpg` of the frames kept, and `proof/` with marked crops. `videos.yaml` lists
 every video considered and why it was used or rejected.
 
+Three more videos were processed later to move outward from the DCCD (section 12): two gearbox rebuilds
+by Sleeper (`yUJaT_3eyJM`, `sWKKvqmp4TA`) and a gearbox teardown by Jonny trans (`XobyzwOsyno`). The DCCD
+is not opened in any of them and none states the gearbox's model year, so their facts are tagged
+"STI 6MT, year unknown". Each has its full transcript as `transcript.json` / `transcript.txt`.
+
 ## Findings, in the brief's priority order
 
 ### 1. Absolute dimension: one found
@@ -52,7 +57,7 @@ every video considered and why it was used or rejected.
   (`PLmh4UDFyMY` 01:28, finger-free arcs). Confirms the spec.
 - **Sun bore spline: 24 or 25, unresolved** (`PLmh4UDFyMY` 01:28-01:29). Full-circle FFT says 25, the
   centre-calibrated fits lean to 24; the lower third of the bore is too dark to count. The spec's 24 stands.
-- **Carrier output spline ≈ 32 (30-34)**, from one side view (`PLmh4UDFyMY` 05:48); the spec's 30 is at
+- **Carrier output spline ≈ 32 (30-34)** (outside of the rear stub; but see section 12: the transfer drive gear enters an internal spline in the hub bore), from one side view (`PLmh4UDFyMY` 05:48); the spec's 30 is at
   the low edge. Low confidence.
 - **The output stub is larger than drawn:** stub OD / carrier body OD = **0.37 ± 0.015** in the same side
   view (spec 70/268 = 0.26). The oblique rear view at 01:31.5 gives ~0.32 from half the outline.
@@ -117,6 +122,42 @@ All in `PLmh4UDFyMY/evidence.yaml` (`category: function`) with timestamps; check
   the split moved between ~23 and ~35 % rear. **Rally car, tight circles:** full lock binds hard; open
   turns freely. These are Flatirons' later cars, not 2004-2005 units.
 
+### 12. Outward from the DCCD: pinion shaft, transfer gears, gearbox (videos `XobyzwOsyno`, `sWKKvqmp4TA`, `yUJaT_3eyJM`)
+
+Year of both gearboxes unknown (see above); the arrangement below is the same in both where both show it.
+
+- **Output spline question (`carrier.output_spline_conflict`): the service manual's reading, in these two
+  gearboxes.** The DCCD's rear end, face-on with the shaft out, has an **internal spline in the carrier hub**
+  and nothing splined standing out (`XobyzwOsyno` 07:45). The **transfer drive gear has a hollow forward stub
+  with an external spline** (`XobyzwOsyno` 08:40, extension case on the bench). So the drive gear's stub goes
+  into the carrier hub. Caveat: the bare early (3-ball) carrier in `PLmh4UDFyMY` 05:48 does have an externally
+  splined stub on its rear. Both can be true if that stub's outside carries parts inside the DCCD (cam / pilot
+  hub side) and its bore is the internal spline the drive gear enters, but that is an inference; and neither
+  gearbox's year is known (Jonny's is probably not an 05). One frame disagrees: `sWKKvqmp4TA` 33:21 shows that
+  gearbox's drive gear stub smooth outside with teeth in its bore, but the case is out of focus there; noted,
+  not used.
+- **Needle bearings (MT-00945 items 8, 9)**: both go on the front drive pinion shaft, on two plain journals
+  above its sun-gear spline, before the centre diff slides over (`sWKKvqmp4TA` 30:49-31:23). Once the diff is
+  seated the upper one stands out of its rear end, so it runs inside the drive gear's stub; the lower one is
+  inside the carrier hub (31:23, 31:35).
+- **Transfer driven gear**: one piece with its shaft, tapered roller cone each end; **right-hand helix**
+  (agrees with the spec); **about 27 teeth (26-29), not 22**: no face-on view, counted from tip spacing on
+  the edge and by eye on 5x crops (`sWKKvqmp4TA` 34:09). Its tip width is ~0.75-0.80 of the DCCD rear face
+  in the same frame. With the spec's 85 mm centre distance and 1:1 ratio, 27 teeth means transverse module
+  ~3.15 mm and tip ~91 mm (spec tip estimate ~92 mm): the count and module change, the centre distance need
+  not. The drive gear's count was not seen (a 2006+ box would be 1.100, counts ~10% apart).
+- **Layout**: the transfer drive gear stays in the extension case; the driven gear goes in first, its front
+  bearing in a cup in the oil pump plate beside the output shaft, and sits level with the DCCD's rear face; the
+  thrust washer is laid on the diff's rear end just before the extension case (34:04).
+- **Centre diff comes out with the extension case** and "little bearings pop out" (`XobyzwOsyno` 06:50-07:33),
+  consistent with the stub in the hub.
+- **Oil pump plate** over the gearbox's rear face, T40 screws (four cone-head), 25 N.m spoken; the output
+  shaft's splined collar (which drives the DCCD case through the 43/44-tooth input spline) shows at 21:39, but
+  its count could not be resolved. Jonny says an 05's oil pump area differs (12:22); his rear face (07:50)
+  looks different from Sleeper's (21:39), so the two boxes are probably different years.
+- `yUJaT_3eyJM` (gear shafts): no DCCD content; the driven shaft is hollow with an internally splined, threaded
+  rear end; gear tooth counts not attempted (ratios are documented).
+
 ## Still open, and what would settle each
 | item | what would settle it |
 |---|---|
@@ -128,6 +169,11 @@ All in `PLmh4UDFyMY/evidence.yaml` (`category: function`) with timestamps; check
 | screw size, bearing number, part numbers | close-ups of the heads, the bearing marking and part stamps |
 | sun bore spline (24 vs 25) | the sun gear's bore photographed straight on, fully lit |
 | cap hub spline (43 vs 44) | the cap end photographed straight on without glare |
+| transfer gear teeth (27 vs 26-29; drive gear count) | a face-on photo of either transfer gear, or a parts listing |
+| model year of the two gearboxes | DCCD opened (3 vs 6 balls), a tag or part number, or both transfer gear counts (1.000 vs 1.100) |
+| transfer gear centre distance | a scale on the gearbox rear face (`sWKKvqmp4TA` 20:43/21:39 is face-on: pinion shaft and the driven shaft's bearing cup) |
+| carrier rear stub: outside spline vs bore spline, and what each carries | the carrier's rear end photographed end-on (bore) next to `PLmh4UDFyMY` 05:48 (outside) |
+| Sleeper's drive gear stub (smooth outside?) | a sharp view of that stub; `sWKKvqmp4TA` 33:21 is out of focus |
 | ring gear 65 vs 64 | `c2Zt887PEjc` 06:52 shows ~3/4 of the tooth ends; a manual count by a person |
 
 ## Method notes
