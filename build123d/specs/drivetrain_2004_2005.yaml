@@ -52,21 +52,24 @@ stages:
     evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
 
   # ---- rear path -------------------------------------------------------------------------
-  transfer_driven_gear:
+  transfer_gears:
     status: modelled
     spec: specs/transfer_gears_2004_2005.yaml
-    component: sim/components/transfer_driven_gear.json
-    stands_for: transfer driven gear and the rear drive shaft in the extension case (one piece)
-    connects: {to: dccd.carrier, kind: gear_mesh, port: gear,
-               via: "transfer drive gear (built with the DCCD, splined to the carrier)"}
+    component: sim/components/transfer_gears.json
+    stands_for: transfer drive gear (splined to the DCCD carrier) and driven gear with the rear drive shaft
+    connects: {to: dccd.carrier, kind: spline, body: drive_gear,
+               via: "carrier output spline into the transfer drive gear"}
     note: >
-      External helical mesh, 1.000 (service manual 2004, 6MT-6): the driven shaft turns the other way
-      at the carrier's speed. Teeth from specs/transfer_gears_2004_2005.yaml.
+      The helical mesh (1.000, service manual 2004 6MT-6) is inside the component: the driven shaft turns
+      the other way at the carrier's speed. The extension case around them (specs/extension_case_2004_2005.yaml,
+      drivetrain/extension_case.py) is static and carries no simulation body; it is built (CAD) with its
+      bearings, seals, guides and bolts. Left for the gearbox: the shift parts it houses, and the transfer
+      drive gear's needle bearings (pending the drive spline question in specs/dccd_2004_2005.yaml).
 
   propshaft:
     status: stub
     stands_for: two-piece propeller shaft with a centre bearing and universal joints
-    connects: {to: transfer_driven_gear.shaft, kind: spline}
+    connects: {to: transfer_gears.driven_gear, kind: spline}
     evidence_needed: [lengths, tube diameters and wall, joint types, mass]
   rear_diff:
     status: stub

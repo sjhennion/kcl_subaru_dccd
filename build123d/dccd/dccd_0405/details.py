@@ -4,7 +4,7 @@ from math import cos, pi, radians, sin, tan
 
 from build123d import (
     Align, Axis, Box, Cylinder, Edge, Plane, Polyline, Pos, Rot, Solid, Spline, Vector,
-    Wire, extrude, loft, make_face, revolve, sweep, Circle, Sketch, Location,
+    Wire, extrude, loft, make_face, revolve, sweep, Circle, Sketch, Location, FilletPolyline,
 )
 
 from dccd.dccd_0405.layout import Px
@@ -121,11 +121,15 @@ def transfer_drive_gear(spec) -> Solid:
     mg = t["normal_module_mm"] / cos(radians(t["helix_deg"]))         # transverse module
     gear = helical_gear(t["teeth"], mg, z0, z1, t["helix_deg"], hand=1 if t["hand"] == "right" else -1)
     gear += annulus(z0, z1, 0, mg * (t["teeth"] / 2 - GEAR.dedendum) + 0.05)
+    h = t.get("hub")                       # rear hub for the flanged ball bearing (extension case spec)
+    z2 = z1 + (h["length_mm"] if h else 0)
+    if h:
+        gear += annulus(z1 - 0.01, z2, 0, h["od_mm"] / 2)
     # Bore: the internal spline that mates the carrier's output spline (same module and teeth).
     o, r_hub = c["output_spline"], px.r(c["output_stub"][3])
     mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)
-    gear -= annulus(z0 - 1, z1 + 1, 0, mo * o["teeth"] / 2 - SPLINE.addendum * mo)
-    gear -= internal_space(o["teeth"], mo, z0 - 1, z1 + 1, SPLINE, 0.15 * mo)
+    gear -= annulus(z0 - 1, z2 + 1, 0, mo * o["teeth"] / 2 - SPLINE.addendum * mo)
+    gear -= internal_space(o["teeth"], mo, z0 - 1, z2 + 1, SPLINE, 0.15 * mo)
     return _one(gear, "transfer_drive_gear")
 
 
@@ -166,20 +170,24 @@ def stopper(spec) -> Solid:
 
 
 def coil_lead(spec) -> Solid:
-    """Coil lead leaving the back of the yoke, ending in a connector block."""
+    """Coil lead: leaves the back of the yoke, turns over its rim and runs forward along it to the
+    connector, which sits on the oil guide in the transmission case (service manual 2004 6MT-60:
+    "connect the center differential connector, and secure it to oil guide")."""
     px, y = Px(spec), spec["rings"]["electromagnet_yoke"]
     c = y["coil_lead"]
     zb = px.z(1030)                          # rear face of the yoke
-    r = px.r(250)
-    d, L = c["cable_d_mm"], c["length_mm"]
+    r, ry = px.r(250), px.r(313)             # where it leaves; the yoke's outside
+    d = c["cable_d_mm"]
+    ro = ry + c.get("standoff_mm", 4)        # runs forward just off the yoke
     z0 = zb + 0.05                           # starts on the yoke's rear face, leaving along +Z
-    pts = [(r, 0, z0), (r, 0, z0 + 6), (r + 14, 0, z0 + 16), (r + 40, 0, z0 + 22), (r + L * 0.75, 0, z0 + 15)]
-    path = Spline(*pts, tangents=[(0, 0, 1), (1, 0, -0.4)])   # leaves the face square to it
+    zc = c.get("connector_z_mm", 50)
+    zt = z0 + 7                              # the loop over the yoke's rim
+    pts = [(r, 0, z0), (r, 0, zt), (ro, 0, zt), (ro, 0, zc + 14)]
+    path = FilletPolyline(*pts, radius=3)    # leaves the face square to it, ends running forward
     prof = Plane(origin=pts[0], z_dir=(0, 0, 1)) * Circle(d / 2)
     cable = sweep(prof, path)
-    cx, cy, cz = pts[-1]
     bw, bh, bl = c["connector_mm"]
-    conn = Pos(cx + bl / 2 - 1, cy, cz) * Box(bl, bh, bw)
+    conn = Pos(ro, 0, zc + 14 - bl / 2 + 1) * Box(bw, bh, bl)
     return _one(Rot(0, 0, c["angle_deg"]) * (cable + conn), "coil_lead")
 
 

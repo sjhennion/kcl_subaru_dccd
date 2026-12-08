@@ -7,7 +7,7 @@ points; curves are sampled every `step` mm, so gear teeth keep their involute sh
 Views:
   end  - plane normal to the case axis through the middle of the planetary gears; (u, v) = (x, y).
          Parts here turn in the plane, so the page animates them with the simulation.
-  side - plane through the axis; (u, v) = (z, x): axial position across, radius up.
+  side - plane through the axis and the transfer driven gear (YZ); (u, v) = (z, y): axial position across, up.
   output - like end, through the transfer drive gear (the rear output).
 """
 from build123d import Face, GeomType, Plane, Pos, Rectangle
@@ -62,9 +62,11 @@ def section(parts, view: str, z_mm: float | None = None, step: float = 0.2) -> l
         uv = lambda p: (p[0], p[1])
         hit = lambda bb: bb.min.Z <= z_mm <= bb.max.Z
     elif view == "side":
-        face = Plane.XZ * Rectangle(2000, 2000)
-        uv = lambda p: (p[2], p[0])
-        hit = lambda bb: bb.min.Y <= 0 <= bb.max.Y
+        # The YZ plane: through the case axis and the transfer driven gear's axis (+Y), so the side
+        # section shows both shafts, the transfer gears and the extension case's output neck.
+        face = Plane.YZ * Rectangle(2000, 2000)
+        uv = lambda p: (p[2], p[1])
+        hit = lambda bb: bb.min.X <= 0 <= bb.max.X
     else:
         raise ValueError(view)
     out = []

@@ -38,11 +38,9 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
                 entry["prefix"] = ""
             components.append(entry)
             c = st.get("connects")
-            if c and c["kind"] == "gear_mesh":
-                pair = yaml.safe_load((ROOT / st["spec"]).read_text())["pair"]
-                connections.append({"type": "gear_mesh", "a": _body(c["to"], root), "b": f"{sid}.shaft",
-                                    "teeth_a": pair["teeth"], "teeth_b": round(pair["teeth"] / pair["ratio"]),
-                                    "note": f"{c['via']}; external mesh, ratio {pair['ratio']:.3f}"})
+            if c and c["kind"] == "spline":       # a built stage joined to its neighbour by a spline: 1:1
+                connections.append({"type": "ratio", "a": f"{sid}.{c['body']}", "b": _body(c["to"], root), "ratio": 1,
+                                    "note": c["via"]})
             elif c:
                 raise ValueError(f"{sid}: no connection rule for {c['kind']}")
         if "port" in st:

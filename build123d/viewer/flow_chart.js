@@ -30,7 +30,7 @@
     var teeth = {}, tg = null;
     component.relations.forEach(function (r) {
       if (r.type !== "gear_mesh") return;
-      if (r.a === "carrier" && !r.carrier) { tg = { a: r.teeth_a, b: r.teeth_b, body: r.b }; return; }   // transfer gears
+      if (/(^|\.)drive_gear$/.test(r.a) && /(^|\.)driven_gear$/.test(r.b)) { tg = { a: r.teeth_a, b: r.teeth_b, body: r.b }; return; }   // transfer gears
       var a = r.a.replace(/_\d+$/, ""), b = r.b.replace(/_\d+$/, "");
       teeth[a] = r.teeth_a; teeth[b] = r.teeth_b;
     });

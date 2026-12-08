@@ -312,7 +312,7 @@ An engine **merges** a system into one component, then runs it as in sections 3 
 - only the listed `ports` are driven from outside, under the system's ids. A component's other
   ports are not driven (torque 0), which is right for the ends that connections join.
 
-Values are read with the prefixed ids, e.g. `bodies.transfer_driven_gear.shaft.speed`; the root's
+Values are read with the prefixed ids, e.g. `bodies.transfer_gears.driven_gear.speed`; the root's
 without a prefix (`elements.lsd.torque`). A system port names its source as `<component id>.<port id>`.
 `integration` replaces the components' own.
 
@@ -320,8 +320,8 @@ without a prefix (`elements.lsd.torque`). A system port names its source as `<co
 joined 1:1 to its neighbours. It adds no inertia and no degree of freedom, so a system of real
 components and stubs gives exactly the results of its real components. The 2004-2005 drivetrain
 (`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
-(root), the transfer driven gear (`components/transfer_driven_gear.json`, joined to the carrier by
-an external `gear_mesh`, 22:22), and stubs for every stage beyond, out to the tyres.
+(root), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
+carrier, meshing the driven gear 22:22), and stubs for every stage beyond, out to the tyres.
 
 **Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
 driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its

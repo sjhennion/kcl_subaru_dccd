@@ -44,8 +44,8 @@
    "stands_for": "front hubs, wheels and tyres (left and right)"
   },
   {
-   "id": "transfer_driven_gear",
-   "file": "components/transfer_driven_gear.json",
+   "id": "transfer_gears",
+   "file": "components/transfer_gears.json",
    "status": "modelled"
   },
   {
@@ -103,19 +103,18 @@
    "note": "stub: spline to front_axles.shaft, 1:1 until front_wheels is built"
   },
   {
-   "type": "gear_mesh",
-   "a": "carrier",
-   "b": "transfer_driven_gear.shaft",
-   "teeth_a": 22,
-   "teeth_b": 22,
-   "note": "transfer drive gear (built with the DCCD, splined to the carrier); external mesh, ratio 1.000"
+   "type": "ratio",
+   "a": "transfer_gears.drive_gear",
+   "b": "carrier",
+   "ratio": 1,
+   "note": "carrier output spline into the transfer drive gear"
   },
   {
    "type": "ratio",
    "a": "propshaft.shaft",
-   "b": "transfer_driven_gear.shaft",
+   "b": "transfer_gears.driven_gear",
    "ratio": 1,
-   "note": "stub: spline to transfer_driven_gear.shaft, 1:1 until propshaft is built"
+   "note": "stub: spline to transfer_gears.driven_gear, 1:1 until propshaft is built"
   },
   {
    "type": "ratio",

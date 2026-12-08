@@ -151,7 +151,13 @@ rings:
       cable_d_mm: 3.2
       length_mm: 90
       connector_mm: [10, 14, 22]
-      status: photo / estimate (sizes, routing)
+      standoff_mm: 4            # estimate: runs forward this far off the yoke's outside
+      connector_z_mm: 50        # estimate: on the oil guide in the transmission case, ahead of the extension case joint
+      status: "photo (exit, blingstrom 28, trb_203 212) / documented (connector on the oil guide: fsm_2004 6MT-60) / estimate (sizes, path)"
+      routing_note: >
+        Rerouted 2026-12-08: it used to run straight out from the back of the yoke to r 138 mm, which the
+        extension case cannot hold. The manual has the connector secured to the oil guide (transmission
+        case), and blingstrom's "oiling trough also holds the dccd connector"; so it now runs forward.
     rings:
       - [885, 1030, 288, 313]
       - [885, 930, 205, 288]
@@ -210,6 +216,8 @@ rings:
     normal_module_mm: 3.5            # estimate (tip ~92 mm); replaces tip_r_px 165 (65 mm, too small for the drawings)
     helix_deg: 25                    # estimate
     hand: left                       # figure (MT-00508); was right
+    hub: {length_mm: 19, od_mm: 45}  # behind the teeth: carries the flanged ball bearing (bore 45, specs/
+                                     # extension_case_2004_2005.yaml); length = bearing width + snap ring (estimate)
   transfer_drive_gear_thrust_washer: # documented: between the transfer drive gear and the centre differential
     id_mm: 36.3                      # sm_6mt 6MT-52
     od_mm: 52.0
@@ -340,7 +348,8 @@ simulation:
   bodies:                        # parts that turn together, by label prefix. Pinions are bodies of their own
     ring: [differential_case, top_cap, snap_ring, oil_pump_drive_gear, lsd_washer, pilot_clutch_outer, armature]
     sun: [sun_gear, lsd_clutch_inner, front_drive_pinion_shaft]
-    carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer, transfer_drive_gear]
+    carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer,
+              transfer_drive_gear_thrust_washer]   # the drive gear itself: sim/components/transfer_gears.json
     pilot_hub: [pilot_clutch_hub, pilot_clutch_inner, thrust_needle_bearing]
     cam_balls: [cam_ball]        # roll between the hub's and the carrier's ramps: they move at the mean of the two
     ground: [electromagnet_yoke, coil, ball_bearing, yoke_stopper, coil_lead]
@@ -357,7 +366,7 @@ simulation:
     rear: {body: carrier, role: "transfer drive gear, to the rear axle",
            via: {kind: spline, spline: carrier.output_spline, part: carrier_rear, outside: transfer drive gear}}
     coil: {element: coil, type: duty, role: "PWM duty cycle from the DCCD ECU (chopper signal 300-2000 Hz, documented)"}
-  inertia_exclude: [front_drive_pinion_shaft, transfer_drive_gear]   # the outputs belong to the transmission
+  inertia_exclude: [front_drive_pinion_shaft]   # belongs to the transmission (the transfer drive gear is not a DCCD body)
   density_kg_m3: 7850            # steel, every part, until materials are known
   coil:
     resistance_ohm: 1.5          # at 20 C: documented range 1.0-2.0 (trb_203 p81, p94); mid value

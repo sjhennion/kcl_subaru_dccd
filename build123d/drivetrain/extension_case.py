@@ -1,0 +1,211 @@
+"""Extension case (2004-2005 STi 6MT) and the parts in it on the power path: CAD parts.
+
+specs/extension_case_2004_2005.yaml. Everything here is static (no simulation body): the casting,
+the transfer drive gear's flanged ball bearing with its bolts and snap ring, the extension guides
+either side of the DCCD's stopper loop, the oil plate, the propeller shaft oil seal and dust cover,
+and the case's flange bolts. The DCCD's CAD frame throughout (case axis +Z, +Y toward the transfer
+driven gear).
+"""
+from math import atan2, cos, hypot, radians, sin
+from pathlib import Path
+
+import yaml
+from build123d import (Align, Box, Cylinder, Polyline, Pos, RegularPolygon, Rot, Solid, extrude,
+                       make_face, offset)
+
+from dccd.dccd_0405.details import annulus
+from dccd.dccd_0405.layout import Px
+from dccd.dccd_0405.layout import load as load_dccd
+from drivetrain import transfer
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = ROOT / "specs" / "extension_case_2004_2005.yaml"
+A = (Align.CENTER, Align.CENTER, Align.MIN)
+
+COLOURS = {
+    "extension_case": (0.80, 0.81, 0.83),            # aluminium casting
+    "extension_drive_bearing": (0.62, 0.64, 0.68),
+    "extension_drive_bearing_bolt": (0.35, 0.36, 0.38),
+    "extension_drive_snap_ring": (0.30, 0.30, 0.32),
+    "extension_guide": (0.55, 0.57, 0.60),
+    "extension_oil_plate": (0.70, 0.72, 0.74),
+    "extension_propshaft_seal": (0.16, 0.16, 0.17),
+    "extension_dust_cover": (0.25, 0.26, 0.28),
+    "extension_case_bolt": (0.35, 0.36, 0.38),
+}
+EVIDENCE = {
+    "extension_case": ("estimate", "Extension case (service manual 2004, MT-00945 item 14): joint-face outline from the liquid-gasket drawing MT-00476 with its 10 bolts, sized to enclose the parts it holds; shell, rear wall, bearing bosses and output neck estimated. Bosses for the reverse check and selector rod (parts left to the gearbox)"),
+    "extension_drive_bearing": ("documented", "Transfer drive gear ball bearing with 4-bolt flange (MT-00945 item 11; Subaru 806245030); 45 x 85 x 18 mm from a parts listing (not confirmed); flange shape estimated"),
+    "extension_drive_bearing_bolt": ("documented", "Flanged bearing bolts, 4, 25 N.m (service manual 6MT-7, 6MT-56); size estimated"),
+    "extension_drive_snap_ring": ("documented", "Snap ring holding the bearing on the drive gear (MT-00945 item 12); 1.76-2.00 mm selectable (6MT-57)"),
+    "extension_guide": ("estimate", "Extension guides (MT-00945 item 13): the DCCD's stopper loop sits between them (MT-00973, 6MT-47); sizes estimated"),
+    "extension_oil_plate": ("estimate", "Oil plate behind the transfer driven gear's rear bearing washer (MT-00945 item 5, 6MT-48); sizes estimated"),
+    "extension_propshaft_seal": ("estimate", "Propeller shaft oil seal (MT-00945 item 16; Subaru 806735210); size estimated"),
+    "extension_dust_cover": ("estimate", "Dust cover on the output neck (MT-00945 item 17); sizes estimated"),
+    "extension_case_bolt": ("documented", "Extension case bolts, 10 (MT-00476), 48 N.m (6MT-7, 6MT-47); M8 estimated"),
+}
+
+
+def load(path: Path = SPEC) -> dict:
+    return yaml.safe_load(path.read_text())
+
+
+def outline_points(spec: dict) -> list[tuple[float, float]]:
+    """Joint-face outline in mm, counter-clockwise, in the DCCD frame."""
+    c = spec["case"]
+    d = c["outline_drawing"]
+    xs, ys = [p[0] for p in d], [p[1] for p in d]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    s, (ox, oy) = c["outline_scale_mm"], c["outline_offset_mm"]
+    pts = [((x - cx) * s + ox, (y - cy) * s + oy) for x, y in d]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    return pts if area > 0 else pts[::-1]
+
+
+def _face(pts, inset=0.0):
+    f = make_face(Polyline(*pts, close=True)).faces()[0]
+    return offset(f, amount=-inset).faces()[0] if inset else f
+
+
+def _prism(face, z0, z1):
+    return Pos(0, 0, z0) * extrude(face, amount=z1 - z0)
+
+
+def _inset_points(pts, d, n):
+    """n points evenly spaced along the outline inset by d (for the flange bolts)."""
+    f = _face(pts, d)
+    w = f.outer_wire()
+    return [(p.X, p.Y) for p in (w.position_at(i / n) for i in range(n))]
+
+
+def _wall_radius(pts, inset, angle_deg, lateral=0.0, half_width=0.0):
+    """How far out along a line at `angle_deg` (shifted sideways by `lateral`) a strip of the given
+    half width stays inside the shell (for the guides)."""
+    f = _face(pts, inset)
+    a = radians(angle_deg)
+    ux, uy, nx, ny = cos(a), sin(a), -sin(a), cos(a)
+    r = 1.0
+    while r < 400:
+        for w in (lateral - half_width, lateral + half_width):
+            if not f.is_inside((r * ux + w * nx, r * uy + w * ny, 0)):
+                return r - 0.5
+        r += 0.25
+    return r
+
+
+def _hex(af, z0, h, x, y):
+    return Pos(x, y, z0) * extrude(RegularPolygon(af / 3 ** 0.5, 6), amount=h)
+
+
+def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
+    spec, dccd = spec or load(), dccd or load_dccd()
+    px, c = Px(dccd), spec["case"]
+    tg = transfer.geometry(transfer.load(), dccd)
+    ts = transfer.load()
+    pts = outline_points(spec)
+    zj = spec["joint_z_mm"]
+    fl, wall = c["flange"], c["wall_mm"]
+    w_in = fl["width_mm"]                        # the cavity: the outline inset by the flange width
+    w_out = w_in - wall                          # the shell's outside
+    zr = c["rear_wall_z_mm"]
+    ax, ay = tg["axis"]                          # transfer driven gear axis
+    out = []
+
+    # --- the casting --------------------------------------------------------------------------
+    case = _prism(_face(pts), zj, zj + fl["thickness_mm"]) - _prism(_face(pts, w_in), zj - 1, zj + fl["thickness_mm"] + 1)
+    case += _prism(_face(pts, w_out), zj, zr) - _prism(_face(pts, w_in), zj - 1, zr + 0.01)
+    case += _prism(_face(pts, w_out), zr, zr + 6)                                 # rear wall
+    tw = transfer.load()["bearings"]
+    z1 = tg["z1"]
+    zw = z1 + 0.5 + tw["rear"]["cone_width"]                                     # rear of the rear bearing
+    case += Pos(ax, ay, z1 + 0.5) * Cylinder(38, zr - z1 - 0.5, align=A)          # driven gear rear bearing boss
+    db = spec["drive_gear_bearing"]
+    hub = dccd["rings"]["transfer_drive_gear"]["hub"]
+    zb1 = z1 + 0.5 + db["width"]                                                  # drive bearing rear face
+    case += Pos(0, 0, zb1) * Cylinder(62, zr - zb1, align=A)                      # pad for the bearing flange
+    neck = c["neck"]
+    case += Pos(ax, ay, zr) * Cylinder(neck["od_mm"] / 2, neck["end_z_mm"] - zr, align=A)
+    for name, b in c["bosses"].items():
+        a = radians(b["angle_deg"])
+        bx, by = b["r_mm"] * cos(a), b["r_mm"] * sin(a)
+        case += Pos(bx, by, b["z_mm"][0]) * Cylinder(b["d_mm"] / 2, b["z_mm"][1] - b["z_mm"][0], align=A)
+        case -= Pos(bx, by, b["z_mm"][0] - 1) * Cylinder(b["d_mm"] / 4, b["z_mm"][1] - b["z_mm"][0] + 2, align=A)
+    # bores: rear bearing cup, washer and oil plate; the shaft through the wall and neck; the seal
+    rb = tw["rear"]
+    case -= Pos(ax, ay, z1) * Cylinder(rb["cup_od"] / 2, zw + 0.9 + spec["oil_plate"]["thickness_mm"] - z1 + 0.01, align=A)
+    case -= Pos(ax, ay, z1) * Cylinder(16, neck["end_z_mm"] - z1 + 1, align=A)
+    seal = spec["propshaft_oil_seal"]
+    zs = neck["end_z_mm"] - seal["width_mm"]
+    case -= Pos(ax, ay, zs) * Cylinder(seal["od_mm"] / 2, seal["width_mm"] + 1, align=A)
+    # recess behind the drive gear's hub and snap ring, and the four flange bolt holes
+    case -= Pos(0, 0, zb1 - 1) * Cylinder(hub["od_mm"] / 2 + 4.5, zr - zb1 + 1 + 2, align=A)
+    bc = db["flange"]["bolt_circle_mm"] / 2
+    bolt_angles = [30, 150, 210, 330]
+    for a in bolt_angles:
+        case -= Pos(bc * cos(radians(a)), bc * sin(radians(a)), zb1 - 6) * Cylinder(4.25, zr + 6 - zb1 + 7, align=A)
+    # flange bolts: holes through the flange, counterbores for the heads into the shell
+    holes = _inset_points(pts, 4.5, fl["bolts"])
+    for x, y in holes:
+        case -= Pos(x, y, zj - 1) * Cylinder(4.25, fl["thickness_mm"] + 2, align=A)
+        case -= Pos(x, y, zj + fl["thickness_mm"]) * Cylinder(7.5, 6.5, align=A)
+    out.append((case, "extension_case"))
+
+    # --- transfer drive gear bearing, flange, bolts, snap ring --------------------------------
+    zb0 = z1 + 0.5
+    brg = annulus(zb0, zb1, db["bore"] / 2, db["od"] / 2)
+    ft = db["flange"]["thickness_mm"]
+    flange = Pos(0, 0, zb1 - ft) * Cylinder(db["od"] / 2 + 4, ft, align=A)
+    for a in bolt_angles:
+        flange += Pos(bc * cos(radians(a)), bc * sin(radians(a)), zb1 - ft) * Cylinder(9, ft, align=A)
+        flange += Pos(0, 0, zb1 - ft) * Rot(0, 0, a) * Box(bc, 18, ft, align=(Align.MIN, Align.CENTER, Align.MIN))
+    flange -= Pos(0, 0, zb1 - ft - 1) * Cylinder(db["od"] / 2 - 2, ft + 2, align=A)
+    for a in bolt_angles:
+        flange -= Pos(bc * cos(radians(a)), bc * sin(radians(a)), zb1 - ft - 1) * Cylinder(4.25, ft + 2, align=A)
+    out.append((brg + flange, "extension_drive_bearing"))
+    for i, a in enumerate(bolt_angles, 1):
+        x, y = bc * cos(radians(a)), bc * sin(radians(a))
+        bolt = _hex(12, zb1 - ft - 5.5, 5.5, x, y) + Pos(x, y, zb1 - ft) * Cylinder(3.9, 14, align=A)
+        out.append((bolt, f"extension_drive_bearing_bolt_{i}"))
+    sr = spec["drive_gear_snap_ring"]
+    out.append((annulus(zb1, zb1 + sr["thickness_mm"], hub["od_mm"] / 2, hub["od_mm"] / 2 + 3), "extension_drive_snap_ring"))
+
+    # --- extension guides either side of the DCCD's stopper loop -----------------------------
+    g = spec["extension_guides"]
+    stop = dccd["rings"]["electromagnet_yoke"]["stopper"]
+    zst = px.z(stop["x_px"])
+    r0 = px.r(313) + 4
+    for i, side in enumerate((-1, 1), 1):
+        lat = side * (g["gap_mm"] / 2 + g["thickness_mm"] / 2)
+        r1 = _wall_radius(pts, w_in, g["angle_deg"], lat, g["thickness_mm"] / 2)
+        plate = Pos((r0 + r1) / 2, side * (g["gap_mm"] / 2 + g["thickness_mm"] / 2), zst - 11) * Box(
+            r1 - r0, g["thickness_mm"], 22, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        out.append((Rot(0, 0, g["angle_deg"]) * plate, f"extension_guide_{i}"))
+
+    # --- oil plate, propeller shaft seal, dust cover (round the driven shaft) -----------------
+    op = spec["oil_plate"]
+    zo = zw + 0.9
+    out.append((Pos(ax, ay, 0) * annulus(zo, zo + op["thickness_mm"], op["id_mm"] / 2, op["od_mm"] / 2), "extension_oil_plate"))
+    out.append((Pos(ax, ay, 0) * annulus(zs, zs + seal["width_mm"], seal["id_mm"] / 2, seal["od_mm"] / 2), "extension_propshaft_seal"))
+    dc = spec["dust_cover"]
+    zd1 = neck["end_z_mm"] + 10
+    cover = annulus(zd1 - dc["length_mm"], zd1, neck["od_mm"] / 2 + 0.3, dc["od_mm"] / 2)
+    cover += annulus(zd1 - 2, zd1, seal["id_mm"] / 2 + 1, dc["od_mm"] / 2)
+    out.append((Pos(ax, ay, 0) * cover, "extension_dust_cover"))
+
+    # --- the case's flange bolts --------------------------------------------------------------
+    for i, (x, y) in enumerate(holes, 1):
+        bolt = _hex(12, zj + fl["thickness_mm"], 5.5, x, y) + Pos(x, y, zj - 20) * Cylinder(3.9, 20 + fl["thickness_mm"], align=A)
+        out.append((bolt, f"extension_case_bolt_{i}"))
+
+    res = []
+    for shape, label in out:
+        shape = shape.solids()[0] if len(shape.solids()) == 1 else shape
+        shape.label = label
+        res.append(shape)
+    return res
+
+
+if __name__ == "__main__":
+    for p in parts():
+        b = p.bounding_box()
+        print(p.label, round(p.volume), p.is_valid, [round(v, 1) for v in (b.min.X, b.max.X, b.min.Y, b.max.Y, b.min.Z, b.max.Z)])

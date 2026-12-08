@@ -16,13 +16,13 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a}
 test("the drivetrain system lists every stage out to the tyres; the DCCD is the root", () => {
   const ids = sys.components.map((c) => c.id);
   for (const s of ["transmission", "dccd", "front_diff", "front_axles", "front_wheels",
-                   "transfer_driven_gear", "propshaft", "rear_diff", "rear_axles", "rear_wheels"])
+                   "transfer_gears", "propshaft", "rear_diff", "rear_axles", "rear_wheels"])
     assert.ok(ids.includes(s), s);
   assert.equal(sys.components.find((c) => c.id === "dccd").prefix, "");
-  assert.equal(sys.components.find((c) => c.id === "transfer_driven_gear").status, "modelled");
+  assert.equal(sys.components.find((c) => c.id === "transfer_gears").status, "modelled");
   assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front", "input", "rear"]);
   assert.equal(merged.ports.find((p) => p.id === "rear").body, "rear_wheels.shaft");
-  assert.ok(merged.bodies.some((b) => b.id === "carrier") && merged.bodies.some((b) => b.id === "transfer_driven_gear.shaft"));
+  assert.ok(merged.bodies.some((b) => b.id === "carrier") && merged.bodies.some((b) => b.id === "transfer_gears.driven_gear"));
 });
 
 test("the transfer gears reverse the rear path at 1:1", () => {
@@ -31,7 +31,8 @@ test("the transfer gears reverse the rear path at 1:1", () => {
   e.setPort("input", { mode: "speed", speed: 100, follow: 0.001 });
   for (let i = 0; i < 2000; i++) e.step();
   const c = e.read("bodies.carrier.speed");
-  near(e.read("bodies.transfer_driven_gear.shaft.speed"), -c, 1e-9, "driven = -carrier");
+  near(e.read("bodies.transfer_gears.drive_gear.speed"), c, 1e-9, "drive gear = carrier (spline)");
+  near(e.read("bodies.transfer_gears.driven_gear.speed"), -c, 1e-9, "driven = -carrier");
   near(e.read("bodies.propshaft.shaft.speed"), -c, 1e-9, "propshaft follows the driven gear");
   near(e.read("ports.rear.speed"), -c, 1e-9, "the rear port");
 });

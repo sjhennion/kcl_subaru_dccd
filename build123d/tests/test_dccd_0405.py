@@ -271,9 +271,20 @@ def test_explode_chain_preserves_gaps_between_assemblies():
 
 # --- mechanism simulation (sim/) ---------------------------------------------------------------
 
+def _claimed_elsewhere():
+    """Part labels that another drivetrain component's bodies list (the transfer drive gear, built with
+    the DCCD but a body of sim/components/transfer_gears.json)."""
+    import json
+    from pathlib import Path
+    doc = json.loads((Path(__file__).parents[1] / "sim" / "components" / "transfer_gears.json").read_text())
+    return {e for b in doc["bodies"] for e in b.get("parts", [])}
+
+
 def test_every_part_belongs_to_a_simulation_body():
     from dccd.dccd_0405.sim_data import body_of
-    assert [p.label for p in ALL if body_of(p.label, SPEC) is None] == []
+    other = _claimed_elsewhere()
+    assert [p.label for p in ALL if body_of(p.label, SPEC) is None and p.label not in other] == []
+    assert "transfer_drive_gear" in other
 
 
 def _component_file():
@@ -355,8 +366,10 @@ def test_simulation_physics():
 def test_part_to_body_rule_matches_the_spec():
     # SPEC.md section 8: a label belongs to the body with the longest matching entry.
     from dccd.dccd_0405.sim_data import body_of
-    doc = _component_file()
+    doc, other = _component_file(), _claimed_elsewhere()
     for p in ALL:
+        if p.label in other:
+            continue
         hits = [(len(e), b["id"]) for b in doc["bodies"] for e in b.get("parts", []) if p.label.startswith(e)]
         assert hits, p.label
         assert max(hits)[1] == body_of(p.label, SPEC), p.label

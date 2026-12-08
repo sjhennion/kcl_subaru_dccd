@@ -89,8 +89,13 @@ built like the DCCD, CAD and physics together from evidence; until then it is a 
 into one component; the DCCD is its root, so its ids keep no prefix.
 
 Built so far: the **transfer driven gear** (`specs/transfer_gears_2004_2005.yaml`,
-`drivetrain/transfer.py`, `components/transfer_driven_gear.json`). 1:1 and helical (2004 service
+`drivetrain/transfer.py`, `components/transfer_gears.json`, both gears). 1:1 and helical (2004 service
 manual), so the rear path past it turns the other way. The viewer runs the whole system; the DCCD
 layer (`dccd_sim.js`) gives port settings and readings in the DCCD members' sense (the rear port in
 the carrier's), so its controls mean the same with or without the stages around it. A test holds
 the system's steady results to the DCCD's alone (`test/system.test.js`).
+
+The **extension case** (`specs/extension_case_2004_2005.yaml`, `drivetrain/extension_case.py`) and the
+parts in it on the power path (the drive gear's flanged ball bearing with its bolts and snap ring, the
+extension guides, oil plate, propeller shaft seal, dust cover, flange bolts) are static: CAD only, no
+simulation body. Their friction and the bearings' drag are not modelled (SPEC.md section 11).

@@ -48,15 +48,15 @@
   },
   {
    "id": "carrier",
-   "mass": 2.2729224764590192,
-   "inertia": 0.002916959160077341,
+   "mass": 2.2823243104654316,
+   "inertia": 0.002921685567802997,
    "parts": [
     "carrier_front",
     "carrier_rear",
     "pinion_pin",
     "carrier_screw",
     "lsd_clutch_outer",
-    "transfer_drive_gear"
+    "transfer_drive_gear_thrust_washer"
    ]
   },
   {

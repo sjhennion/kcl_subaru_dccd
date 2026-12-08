@@ -24,13 +24,21 @@ pair:
                                # driven gear is then right hand (MT-00951 agrees, medium confidence)
   direction_deg: 90            # estimate: the driven shaft sits above the DCCD axis (exploded view MT-00945 places
                                # it above, toward the extension case's output neck). +Y in the CAD frame = up here.
+                               # Its front bearing sits in the oil pump cover at the main shaft's rear end, so the
+                               # driven shaft runs on the main shaft's axis: the centre distance below is the
+                               # gearbox's main-to-output shaft distance (not found published; 85 mm here lets the
+                               # 50 mm front cup clear the DCCD's 117 mm case by 1.5 mm).
   status: documented (ratio, helical) / figure (teeth, hand, side) / estimate (module, helix angle)
 
 driven_gear:
   status: figure (layout, MT-00945) / estimate (sizes unless noted)
   # Shaft sections from the front (transmission case side) to the rear (propshaft), each [length, OD].
   # The gear itself spans the drive gear's face; the shaft is one piece with it (MT-00945 item 2).
-  front_stub: {length: 22, od: 20}       # estimate: carries the front bearing beside the yoke
+  front_stub: {length: 70, od: 22}       # the front bearing's cup sits in the oil pump cover, in the transmission
+                                         # case (rallispec; fsm_2004 6MT-63 step 5 ties the driven gear's thrust
+                                         # washer to that cover), so the shaft reaches forward alongside the DCCD.
+                                         # OD = cone bore (documented); length estimate: bearing just behind the
+                                         # extension case joint (extension_case.joint_z_mm)
   rear_seat: {length: 20, od: 30}        # rear bearing seat: cone bore 30 mm (rallispec)
   rear_shaft: {length: 30, od: 28}       # estimate: through the oil plate and the extension neck
   output_spline: {length: 75, teeth: 25, major_d: 26.5}   # 25 teeth documented (rallispec, "standard 25 spline");
@@ -39,10 +47,11 @@ driven_gear:
 
 bearings:
   front:                        # fsm_2004 MT-00945 item 1, "taper roller bearing", transmission case side
-    bore: 20                    # estimate: smaller than the rear (rallispec: the rear is "the larger of the two")
-    cup_od: 42                  # estimate: keeps the cup clear of the yoke at the centre distance above
-    width: 15
-    status: documented (type, position) / estimate (size)
+    bore: 22                    # rallispec 806322032 cone "22 x 18mm", 806322031 race "50 x 15mm"
+    cup_od: 50
+    cone_width: 18
+    cup_width: 15
+    status: "documented (type, size from rallispec; position: in the oil pump cover)"
   rear:                         # fsm_2004 MT-00945 item 3; rallispec 806322061/806322062
     bore: 30
     cup_od: 62
@@ -56,7 +65,7 @@ bearings:
     status: documented (size) / estimate (chosen thickness)
 
 simulation:
-  component: transfer_driven_gear
+  component: transfer_gears          # both gears: the drive gear (built with the DCCD) splines to the carrier
   density_kg_m3: 7850
   note: >
     The pair is a gear mesh between the DCCD carrier (which carries the drive gear) and the driven

@@ -40,8 +40,8 @@ def test_stubs_carry_no_numbers_from_recall():
     for c in sysdoc["connections"]:
         if c["a"].split(".")[0] in stubs:
             assert c["type"] == "ratio" and c["ratio"] == 1
-        else:                                       # a built stage: the transfer gears, from their spec
-            assert c["type"] == "gear_mesh" and c["a"] == "carrier" and c["b"] == "transfer_driven_gear.shaft"
+        else:                                       # a built stage: the transfer gears, splined to the carrier
+            assert c["type"] == "ratio" and c["ratio"] == 1 and c["a"] == "transfer_gears.drive_gear" and c["b"] == "carrier"
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text())
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -98,7 +98,55 @@ def test_driven_parts_clear_the_dccd(built):
 
 def test_transfer_component_matches_the_parts(built):
     doc = json.loads(transfer.COMPONENT.read_text())
-    want = transfer.component(transfer.load(), DCCD, built["driven"])
+    drive = next(p for p in built["dccd"] if p.label == "transfer_drive_gear")
+    want = transfer.component(transfer.load(), DCCD, built["driven"], drive)
     assert doc == want, "run python -m drivetrain.transfer (or build_viewer.py)"
-    shaft = doc["bodies"][0]
-    assert shaft["orbits"]["carrier"] == "ground" and 0.5 < shaft["mass"] < 3
+    b = {x["id"]: x for x in doc["bodies"]}
+    assert b["driven_gear"]["orbits"]["carrier"] == "ground" and 0.5 < b["driven_gear"]["mass"] < 3
+    assert doc["relations"] == [{"type": "gear_mesh", "a": "drive_gear", "b": "driven_gear", "teeth_a": 22, "teeth_b": 22}]
+
+
+# ---- extension case (specs/extension_case_2004_2005.yaml) -----------------------------------
+from drivetrain import extension_case  # noqa: E402
+
+
+def _overlap(a, b) -> float:
+    ba, bb = a.bounding_box(), b.bounding_box()
+    if (ba.max.X < bb.min.X or bb.max.X < ba.min.X or ba.max.Y < bb.min.Y or bb.max.Y < ba.min.Y
+            or ba.max.Z < bb.min.Z or bb.max.Z < ba.min.Z):
+        return 0.0
+    common = a & b
+    return sum(s.volume for s in common.solids()) if common else 0.0
+
+
+@pytest.fixture(scope="module")
+def case_parts():
+    return extension_case.parts()
+
+
+def test_extension_case_parts_clear_everything(built, case_parts):
+    others = built["dccd"] + built["driven"]
+    for c in case_parts:
+        for p in others:
+            v = _overlap(c, p)
+            assert v < 0.5, f"{c.label} overlaps {p.label} by {v:.2f} mm^3"
+    for i, a in enumerate(case_parts):
+        for b in case_parts[i + 1:]:
+            v = _overlap(a, b)
+            assert v < 0.5, f"{a.label} overlaps {b.label} by {v:.2f} mm^3"
+
+
+def test_extension_case_holds_its_bearings():
+    spec, ts = extension_case.load(), transfer.load()
+    g = transfer.geometry(ts, load_dccd())
+    # the documented sizes are the ones built
+    assert (spec["drive_gear_bearing"]["bore"], spec["drive_gear_bearing"]["od"]) == (45, 85)
+    assert load_dccd()["rings"]["transfer_drive_gear"]["hub"]["od_mm"] == spec["drive_gear_bearing"]["bore"]
+    assert (ts["bearings"]["front"]["bore"], ts["bearings"]["front"]["cup_od"]) == (22, 50)
+    assert (ts["bearings"]["rear"]["bore"], ts["bearings"]["rear"]["cup_od"]) == (30, 62)
+    assert ts["driven_gear"]["front_stub"]["od"] == ts["bearings"]["front"]["bore"]
+    # the driven shaft's front bearing sits just ahead of the joint, in the transmission case
+    zf = g["z0"] - ts["driven_gear"]["front_stub"]["length"]
+    assert zf + ts["bearings"]["front"]["cone_width"] <= spec["joint_z_mm"] + 1.0
+    # ten flange bolts, as the liquid-gasket drawing has
+    assert spec["case"]["flange"]["bolts"] == 10

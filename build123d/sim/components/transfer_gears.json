@@ -1,0 +1,105 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "transfer_gears",
+ "name": "Transfer gears: drive gear (on the DCCD carrier) and driven gear with the rear drive shaft (2004-2005 STi 6MT)",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the driven gear turns about a parallel axis through its `orbits.pivot`"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "drive_gear"
+ ],
+ "bodies": [
+  {
+   "id": "drive_gear",
+   "inertia": 0.0006809862069678754,
+   "mass": 0.7014520740582125,
+   "parts": [
+    "transfer_drive_gear"
+   ]
+  },
+  {
+   "id": "driven_gear",
+   "inertia": 0.0007235653982331437,
+   "mass": 1.4887924034560753,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     5.2023057113230415e-18,
+     0.08496009976011187
+    ]
+   },
+   "parts": [
+    "transfer_driven_gear"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "transfer_driven_front_bearing",
+    "transfer_driven_rear_bearing",
+    "transfer_driven_thrust_washer"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "gear_mesh",
+   "a": "drive_gear",
+   "b": "driven_gear",
+   "teeth_a": 22,
+   "teeth_b": 22
+  }
+ ],
+ "ports": [
+  {
+   "id": "drive",
+   "type": "rotational",
+   "body": "drive_gear",
+   "role": "drive gear's bore, splined to the DCCD carrier",
+   "via": {
+    "kind": "spline",
+    "teeth": 32,
+    "part": "transfer_drive_gear",
+    "outside": "DCCD carrier output spline"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "driven_gear",
+   "role": "output spline to the propeller shaft",
+   "via": {
+    "kind": "spline",
+    "teeth": 25,
+    "part": "transfer_driven_gear",
+    "outside": "propeller shaft slip yoke"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/transfer_gears_2004_2005.yaml",
+  "documented": "ratio 1.000, helical (service manual 2004 6MT-6); both driven-shaft bearings; thrust washer; 25-tooth output spline",
+  "figure": "~22 teeth, hands, the driven shaft above the DCCD axis",
+  "estimate": "module, helix angle, shaft sizes; inertias from the CAD parts (steel)",
+  "mesh": {
+   "teeth": [
+    22,
+    22
+   ],
+   "centre_distance_m": 0.08496009976011187
+  }
+ }
+}

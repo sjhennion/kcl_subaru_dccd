@@ -61,8 +61,9 @@ GROUP_NAMES = {
     "front_output": "Front output shaft",
     "rear_output": "Rear output (transfer drive gear)",
     "transfer_driven": "Transfer driven gear (to the propshaft)",
+    "extension_case": "Extension case",
 }
-DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5}
+DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension_case": 9.0}
 
 
 def with_drivetrain(asm):
@@ -71,13 +72,21 @@ def with_drivetrain(asm):
     members = transfer.parts()
     for m in members:
         m.color = Color(*transfer.COLOURS[m.label])
-    asm.children = list(asm.children) + [Compound(children=members, label="transfer_driven")]
+    case = extension_case.parts()
+    for m in case:
+        m.color = Color(*next(v for k, v in sorted(extension_case.COLOURS.items(), key=lambda kv: -len(kv[0]))
+                              if m.label.startswith(k)))
+    asm.children = list(asm.children) + [Compound(children=members, label="transfer_driven"),
+                                         Compound(children=case, label="extension_case")]
     return asm
 
 
 def evidence(label):
     if label in transfer.EVIDENCE:
         return transfer.EVIDENCE[label]
+    for prefix in sorted(extension_case.EVIDENCE, key=len, reverse=True):
+        if label.startswith(prefix):
+            return extension_case.EVIDENCE[prefix]
     for prefix, level, note in EVIDENCE_0405:
         if label.startswith(prefix):
             return level, note
@@ -188,6 +197,7 @@ from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 from drivetrain.system import write as write_system  # noqa: E402
 from drivetrain import transfer  # noqa: E402
+from drivetrain import extension_case  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 # The hosted viewer (claude.ai artifacts): the main one, and the single-file 3D one for phones.
@@ -245,7 +255,8 @@ def main():
     s = mm_per_px(spec)
     asm = with_drivetrain(dccd_0405(spec))
     parts, groups = [], []
-    driven = {p.label: p for p in asm.children[-1].children}
+    driven = {p.label: p for p in next(g for g in asm.children if g.label == "transfer_driven").children}
+    static = {p.label for p in next(g for g in asm.children if g.label == "extension_case").children}
     for g in asm.children:
         grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
                "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5))}
@@ -258,7 +269,7 @@ def main():
             ch = chain_of(p.label, g.label)
             if ch:
                 rec["chain"] = ch
-            rec["body"] = None if p.label in driven else body_of(p.label, spec)   # the simulation body it turns with
+            rec["body"] = None if p.label in driven or p.label in static else body_of(p.label, spec)   # the simulation body it turns with
             parts.append(rec)
     export(asm, "dccd_2004_2005")
     # A light copy for the single-file phone viewer: flat pilot plates (the waffle facing is half
@@ -270,16 +281,16 @@ def main():
     solids = [p for g in asm.children for p in g.children]
     # 2D sections for the default (no WebGL) page.
     (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
-    sim = component(spec, [p for p in solids if p.label not in driven])
+    sim = component(spec, [p for p in solids if p.label not in driven and p.label not in static])
     write_component(sim)
-    transfer.write_component(list(driven.values()))
+    transfer.write_component(list(driven.values()), next(p for p in solids if p.label == "transfer_drive_gear"))
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text())
     # The viewer runs the whole system (engine.js mergeSystem); it ships the component files with it.
     sim_components = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text()) for c in system["components"]}
     by_part = bodies_by_part(system)
     for rec in parts:
-        if rec["id"] in driven:
+        if rec["body"] is None and rec["id"] in by_part:      # drivetrain parts (exact labels in their components)
             rec["body"] = by_part[rec["id"]]
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
     for f in SIM_FILES:
@@ -317,7 +328,8 @@ def main():
                       "Top cap helical gear teeth",
                       "Pressure angle (20 degrees assumed)",
                       "Carrier output: external splined stub (video) or internal spline (2004 service manual drawings)?",
-                      "Transfer gears: tooth count (~22 from drawings), module and helix angle"]},
+                      "Transfer gears: tooth count (~22 from drawings), module and helix angle",
+                      "Extension case size: fitted round its parts (221 x 230 mm face); the manual's MT-00973 reads ~175 mm across"]},
             {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",
              "groups": [{"id": "housing", "name": "Housing", "explode": -2},
                         {"id": "clutch_pack", "name": "Clutch pack", "explode": 1}],

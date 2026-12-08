@@ -19,7 +19,7 @@ from dccd.gears import SPLINE, external, mesh_phase_external
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "transfer_gears_2004_2005.yaml"
-COMPONENT = ROOT / "sim" / "components" / "transfer_driven_gear.json"
+COMPONENT = ROOT / "sim" / "components" / "transfer_gears.json"
 
 COLOURS = {                                  # sRGB, as the DCCD parts
     "transfer_driven_gear": (0.98, 0.62, 0.30),   # rear series orange, lighter than the drive gear
@@ -80,7 +80,8 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     gear = Rot(0, 0, g["phase_deg"]) * gear
     body = gear + shaft
     fb, rb, w = b["front"], b["rear"], b["thrust_washer"]
-    front = annulus(z0 - fs["length"], z0 - fs["length"] + fb["width"], fb["bore"] / 2, fb["cup_od"] / 2)
+    zf = z0 - fs["length"]                    # front end of the shaft: the bearing cone, cup ahead in the pump cover
+    front = annulus(zf, zf + fb["cone_width"], fb["bore"] / 2, fb["cup_od"] / 2)
     rear = annulus(z1 + 0.5, z1 + 0.5 + rb["cone_width"], rb["bore"] / 2, rb["cup_od"] / 2)
     zw = z1 + 0.5 + rb["cone_width"]
     washer = annulus(zw, zw + w["thickness"], w["id"] / 2, w["od"] / 2)
@@ -95,52 +96,56 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     return out
 
 
-def component(spec: dict, dccd_component: dict, built: list[Solid]) -> dict:
-    """The driven shaft as a drivetrain-component/1 document (SI units)."""
-    g = geometry(spec, load_dccd())
+def component(spec: dict, dccd_component: dict, built: list[Solid], drive: Solid | None = None) -> dict:
+    """Both transfer gears as a drivetrain-component/1 document (SI units). The drive gear is built
+    with the DCCD (its part is passed in, or built here); it splines to the DCCD carrier."""
+    from dccd.dccd_0405.details import transfer_drive_gear
+    dccd = load_dccd()
+    g = geometry(spec, dccd)
     rho = spec["simulation"]["density_kg_m3"] * 1e-9
-    gear = next(p for p in built if p.label == "transfer_driven_gear")
-    mass = gear.volume * rho
-    c = gear.center()
-    # Inertia about the shaft's own axis (the part's centre lies on it).
-    izz = gear.matrix_of_inertia[2][2] * rho * 1e-6
+    drive = drive or transfer_drive_gear(dccd)
+    driven = next(p for p in built if p.label == "transfer_driven_gear")
+    # Inertia about each gear's own axis (both parts' centres lie on their axes).
+    I = lambda p: p.matrix_of_inertia[2][2] * rho * 1e-6
+    spline = dccd["carrier"]["output_spline"]["teeth"]
     return {
         "format": "drivetrain-component/1",
         "id": spec["simulation"]["component"],
-        "name": "Transfer driven gear and rear drive shaft (2004-2005 STi 6MT)",
+        "name": "Transfer gears: drive gear (on the DCCD carrier) and driven gear with the rear drive shaft (2004-2005 STi 6MT)",
         "frame": {"axis": [0, 0, 1], "model": "viewer/models/dccd_2004_2005.gltf.json",
-                  "note": "the DCCD's CAD frame; the shaft turns about a parallel axis through `orbits.pivot`"},
+                  "note": "the DCCD's CAD frame; the driven gear turns about a parallel axis through its `orbits.pivot`"},
         "integration": dccd_component["integration"],
-        "coordinates": ["shaft"],
+        "coordinates": ["drive_gear"],
         "bodies": [
-            {"id": "shaft", "inertia": izz, "mass": mass,
+            {"id": "drive_gear", "inertia": I(drive), "mass": drive.volume * rho, "parts": ["transfer_drive_gear"]},
+            {"id": "driven_gear", "inertia": I(driven), "mass": driven.volume * rho,
              "orbits": {"carrier": "ground", "pivot": [g["axis"][0] / 1000, g["axis"][1] / 1000]},
              "parts": ["transfer_driven_gear"]},
             {"id": "ground", "fixed": True,
              "parts": ["transfer_driven_front_bearing", "transfer_driven_rear_bearing", "transfer_driven_thrust_washer"]},
         ],
-        "relations": [],
+        "relations": [{"type": "gear_mesh", "a": "drive_gear", "b": "driven_gear",
+                       "teeth_a": g["teeth_drive"], "teeth_b": g["teeth_driven"]}],
         "ports": [
-            {"id": "gear", "type": "rotational", "body": "shaft",
-             "role": "the driven gear's teeth, meshing the transfer drive gear on the DCCD carrier",
-             "via": {"kind": "gear", "teeth": g["teeth_driven"], "part": "transfer_driven_gear", "outside": "transfer drive gear"}},
-            {"id": "out", "type": "rotational", "body": "shaft", "role": "output spline to the propeller shaft",
+            {"id": "drive", "type": "rotational", "body": "drive_gear", "role": "drive gear's bore, splined to the DCCD carrier",
+             "via": {"kind": "spline", "teeth": spline, "part": "transfer_drive_gear", "outside": "DCCD carrier output spline"}},
+            {"id": "out", "type": "rotational", "body": "driven_gear", "role": "output spline to the propeller shaft",
              "via": {"kind": "spline", "teeth": spec["driven_gear"]["output_spline"]["teeth"], "part": "transfer_driven_gear",
                      "outside": "propeller shaft slip yoke"}},
         ],
         "elements": [],
         "provenance": {"spec": "specs/transfer_gears_2004_2005.yaml",
-                       "documented": "ratio 1.000, helical (service manual 2004 6MT-6); rear bearing; thrust washer; 25-tooth output spline",
-                       "figure": "~22 teeth, hands, the shaft above the DCCD axis",
-                       "estimate": "module, helix angle, shaft sizes, front bearing; inertia from the CAD part (steel)",
-                       "mesh": {"teeth": g["teeth_driven"], "centre_distance_m": g["centre_distance"] / 1000}},
+                       "documented": "ratio 1.000, helical (service manual 2004 6MT-6); both driven-shaft bearings; thrust washer; 25-tooth output spline",
+                       "figure": "~22 teeth, hands, the driven shaft above the DCCD axis",
+                       "estimate": "module, helix angle, shaft sizes; inertias from the CAD parts (steel)",
+                       "mesh": {"teeth": [g["teeth_drive"], g["teeth_driven"]], "centre_distance_m": g["centre_distance"] / 1000}},
     }
 
 
-def write_component(built: list[Solid] | None = None) -> Path:
+def write_component(built: list[Solid] | None = None, drive: Solid | None = None) -> Path:
     spec = load()
     dccd_component = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text())
-    doc = component(spec, dccd_component, built or parts(spec))
+    doc = component(spec, dccd_component, built or parts(spec), drive)
     COMPONENT.write_text(json.dumps(doc, indent=1) + "\n")
     return COMPONENT
 
