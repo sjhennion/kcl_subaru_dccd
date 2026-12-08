@@ -31,6 +31,7 @@
     this.engine = new DS.Engine(component);
     this.component = component;
     this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
+    this.camDoc = component.elements.filter(function (x) { return x.id === "cam"; })[0];
     this.reset();
   }
 
@@ -82,13 +83,17 @@
       pilot: { torque: r("elements.pilot.torque"), capacity: r("elements.pilot.capacity"), slip: r("elements.pilot.slip"),
                power: r("elements.pilot.power"), temp: r("elements.pilot.temperature") },
       camForce: r("elements.lsd.normal_force"),
+      // Ball cam: hub wound against the carrier (rad, signed), ball lift and pack compression (m), axial force (N).
+      cam: { angle: r("elements.cam.angle"), lift: r("elements.cam.lift"), compression: r("elements.cam.compression"),
+             force: r("elements.cam.force"), torque: r("elements.cam.torque"), clearance: this.camDoc.clearance,
+             depth: this.camDoc.stop ? this.camDoc.stop.depth : null },
       coil: { duty: r("elements.coil.duty"), voltage: r("elements.coil.voltage"), current: r("elements.coil.current"),
               currentMean: r("elements.coil.current_mean"), resistance: r("elements.coil.resistance"),
               temp: r("elements.coil.temperature"), power: r("elements.coil.power"),
               magnetForce: r("elements.coil.force"), overCurrent: r("elements.coil.current_mean") > coilMax,
               switched: !!this.coil.switched, frequency: this.coil.frequency || this.coilDoc.pwm_frequency },
       power: { input: Tin * w.input, front: Tf * w.front, rear: Tr * w.rear,
-               clutches: r("energy.heat"), kinetic: r("energy.kinetic") },
+               clutches: r("energy.heat"), kinetic: r("energy.kinetic"), spring: r("energy.spring") },
       warnings: e.warnings.slice(),
     };
   };

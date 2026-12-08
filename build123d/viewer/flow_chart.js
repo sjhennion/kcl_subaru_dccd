@@ -128,7 +128,9 @@
     }
     function clutchState(T, cap, slip) {
       if (!(cap > 0.5)) return ["open", null];
-      return Math.abs(T) < 0.95 * cap ? ["locked", "#008a17"] : ["slipping " + fmt(Math.abs(slip) * RPM) + " rpm", "#d97706"];
+      if (Math.abs(T) < 0.95 * cap) return ["locked", "#008a17"];
+      // At capacity but barely moving (e.g. the pilot holding the wound cam while the LSD is locked).
+      return Math.abs(slip) * RPM < 0.5 ? ["at its limit", "#d97706"] : ["slipping " + fmt(Math.abs(slip) * RPM) + " rpm", "#d97706"];
     }
     return {
       /** Turn the markers: angles by body id (rad), already in the viewing frame. */
@@ -165,13 +167,14 @@
         nodes.lsd.box.setAttribute("stroke", ls[1] || "currentColor"); nodes.lsd.box.setAttribute("stroke-width", ls[1] ? "2.4" : "1.2");
         nodes.pilot.value.textContent = ps[0];
         nodes.pilot.box.setAttribute("stroke", ps[1] || "currentColor"); nodes.pilot.box.setAttribute("stroke-width", ps[1] ? "2.4" : "1.2");
-        nodes.cam.value.textContent = fmt(o.camForce / 1000, 1) + " kN on the LSD";
+        nodes.cam.value.textContent = o.cam ? "wound " + fmt(Math.abs(o.cam.angle) * 180 / Math.PI, 1) + "° · " + fmt(o.cam.force / 1000, 1) + " kN"
+                                            : fmt(o.camForce / 1000, 1) + " kN on the LSD";
         // Torques (N*m). The ring's mesh passes the input torque plus the pilot clutch's torque on the
         // case; the double-pinion set sends k of it to the sun and 1 - k through the pins to the carrier
         // (inertia neglected for these labels). The LSD moves torque between sun and carrier.
         var Tm = o.torque.input + o.pilot.torque;
         var T = { in: o.torque.input, ring: Tm, pp: Tm, sun: k * Tm, pins: (1 - k) * Tm, front: o.torque.front, rear: o.torque.rear,
-                  lsd_s: o.lsd.torque, lsd_c: o.lsd.torque, pilot_in: o.pilot.torque, cam: o.pilot.torque, cam_c: o.pilot.torque };
+                  lsd_s: o.lsd.torque, lsd_c: o.lsd.torque, pilot_in: o.pilot.torque, cam: o.pilot.torque, cam_c: o.cam ? o.cam.torque : o.pilot.torque };
         var mx = 1;
         for (var id in T) mx = Math.max(mx, Math.abs(T[id]));
         for (id in T) {

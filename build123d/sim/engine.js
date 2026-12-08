@@ -95,6 +95,9 @@
         if (r.carrier) row[idx(r.carrier)] -= za + s * zb;
       } else if (r.type === "ratio") {
         row[idx(r.a)] += 1; row[idx(r.b)] -= r.ratio;
+      } else if (r.type === "rolling") {
+        // a rolling element (ball, roller) between two races at the same radius moves at their mean
+        row[idx(r.a)] += 2; row[idx(r.races[0])] -= 1; row[idx(r.races[1])] -= 1;
       } else throw new Error("unknown relation type " + r.type);
       rows.push(row);
     });
@@ -150,6 +153,10 @@
         var a = N[idx(e.between[0])], b = N[idx(e.between[1])];
         el.b = a.map(function (x, k) { return x - b[k]; });
         el.k = e.mu * e.faces * e.r_eff;                       // capacity per newton of normal force
+        el.eps = e.slip_smoothing || ig.slip_smoothing;
+      } else if (e.type === "ball_cam") {
+        var ca = N[idx(e.between[0])], cb = N[idx(e.between[1])];
+        el.b = ca.map(function (x, k) { return x - cb[k]; });
       } else if (e.type !== "solenoid") throw new Error("unknown element type " + e.type);
       self.elements[e.id] = el;
     });
@@ -238,6 +245,24 @@
     return f.force_sat * x * x / (1 + x * x);
   };
 
+  /** Ball cam at relative angle phi (rad): lift = lead |phi|; the pack takes up its clearance, then
+   *  compresses (stiffness), and past the ramp depth the balls bottom out (stop stiffness).
+   *  Returns lift, compression, axial force F, energy U, dU/dphi and d2U/dphi2 (SPEC.md 3.6). */
+  function camState(d, phi) {
+    var lam = d.lead, x = lam * Math.abs(phi), sg = phi < 0 ? -1 : 1;
+    var e1 = Math.max(0, x - d.clearance), e2 = d.stop ? Math.max(0, x - d.stop.depth) : 0;
+    var k1 = d.stiffness, k2 = d.stop ? d.stop.stiffness : 0;
+    var F = k1 * e1 + k2 * e2;
+    return { lift: x, compression: e1, force: F, energy: 0.5 * k1 * e1 * e1 + 0.5 * k2 * e2 * e2,
+             dU: sg * lam * F, d2U: lam * lam * ((e1 > 0 ? k1 : 0) + (e2 > 0 ? k2 : 0)) };
+  }
+  Engine.prototype._camAngle = function (el) { return dot(el.b, this.theta); };
+  Engine.prototype._cam = function (id) {
+    var el = this.elements[id];
+    if (!el || el.type !== "ball_cam") throw new Error("no ball cam " + id);
+    return camState(el.doc, this._camAngle(el));
+  };
+
   /** Advance one solenoid by h: L di/dt = V(t) - R i, exact for piecewise-constant V. Returns the
    *  step's mean current and mean of i^2 (for the heat). With PWM switching, V(t) is the supply while
    *  the PWM phase is below the duty and 0 otherwise; every edge inside the step is resolved. */
@@ -280,6 +305,7 @@
       var el = self.elements[id], src = el.doc.normal_force, F;
       if (src.source === "solenoid") F = self._solenoidForce(self.elements[src.element]);
       else if (src.source === "ball_cam") F = cap(src.clutch) * src.force_per_torque;
+      else if (src.source === "cam") F = self._cam(src.element).force;
       else if (src.source === "constant") F = src.force;
       else if (src.source === "input") F = Math.max(0, self.inputs[src.input] || 0);
       else throw new Error("unknown normal-force source " + src.source);
@@ -337,9 +363,15 @@
       var dropped = cons.shift();
       this.warnings.push("Too many ports are held at a speed: " + dropped.id + " follows the others.");
     }
+    var springOld = 0;
     for (id in this.elements) {
       el = this.elements[id];
-      if (el.type === "friction_clutch") terms.push({ b: el.b, kind: "fric", cap: caps[id].capacity, clutch: id });
+      if (el.type === "friction_clutch") terms.push({ b: el.b, kind: "fric", cap: caps[id].capacity, eps: el.eps, clutch: id });
+      else if (el.type === "ball_cam") {
+        var phi0 = this._camAngle(el);
+        springOld += camState(el.doc, phi0).energy;
+        terms.push({ b: el.b, kind: "cam", d: el.doc, phi0: phi0, cam: id });
+      }
     }
 
     function term(t, v) {                               // [torque, slope, potential] at relative speed v
@@ -348,9 +380,13 @@
         var y = t.c * (v - t.ref) / t.g, th = Math.tanh(y);
         return [-t.g * th, -t.c * (1 - th * th), -t.g * t.g / t.c * logcosh(y)];
       }
+      if (t.kind === "cam") {                         // spring at the angle the step ends on
+        var cs = camState(t.d, t.phi0 + h * v);
+        return [-cs.dU, -cs.d2U * h, -cs.energy / h];
+      }
       if (t.cap <= 0) return [0, 0, 0];
-      var z = v / eps, tz = Math.tanh(z);
-      return [-t.cap * tz, -t.cap * (1 - tz * tz) / eps, -t.cap * eps * logcosh(z)];
+      var e = t.eps || eps, z = v / e, tz = Math.tanh(z);
+      return [-t.cap * tz, -t.cap * (1 - tz * tz) / e, -t.cap * e * logcosh(z)];
     }
     function evaluate(v) {
       var Q = new Array(dof).fill(0), J = zeros(dof, dof), psi = 0;
@@ -410,7 +446,7 @@
     this.ports.forEach(function (p) { if (p.type === "rotational") portT[p.id] = 0; });
     terms.forEach(function (t) {
       var T = term(t, dot(t.b, v1))[0];
-      if (t.port) portT[t.port] = T; else clutch[t.clutch] = T;
+      if (t.port) portT[t.port] = T; else if (t.clutch) clutch[t.clutch] = T;
     });
     if (Gc.length) {
       var e2 = evaluate(v1);
@@ -437,7 +473,16 @@
       if (th) el.temperature += h * (P - th.h * (el.temperature - th.ambient)) / (th.mass * th.specific_heat);
       clutches[id] = { torque: T, slip: slip, power: P, capacity: caps[id].capacity, normal_force: caps[id].normal_force };
     }
-    this.last = { portT: portT, clutches: clutches, heat: heat, kinetic: (keNew - keOld) / h };
+    // 9. Ball cams at the new angles; the spring's stored energy.
+    var cams = {}, springNew = 0;
+    for (id in this.elements) {
+      el = this.elements[id];
+      if (el.type !== "ball_cam") continue;
+      var phiN = this._camAngle(el), cs = camState(el.doc, phiN);
+      springNew += cs.energy;
+      cams[id] = { angle: phiN, lift: cs.lift, compression: cs.compression, force: cs.force, torque: -cs.dU, energy: cs.energy };
+    }
+    this.last = { portT: portT, clutches: clutches, cams: cams, heat: heat, kinetic: (keNew - keOld) / h, spring: (springNew - springOld) / h };
     return this;
   };
 
@@ -476,6 +521,9 @@
         if (q === "resistance") return this._resistance(el);
         if (q === "temperature") return el.temperature;
         if (q === "power") return el.heat != null ? el.heat : el.current * el.current * this._resistance(el);
+      } else if (el.type === "ball_cam") {
+        var cm = this.last.cams[id];
+        if (q in cm) return cm[q];
       } else {
         var c = this.last.clutches[id];
         if (q === "temperature") return el.temperature;
@@ -484,6 +532,7 @@
     } else if (p[0] === "energy") {
       if (id === "heat") return this.last.heat;
       if (id === "kinetic") return this.last.kinetic;
+      if (id === "spring") return this.last.spring;
       if (id === "ports") { var s = 0, self = this; this.ports.forEach(function (pp) { if (pp.type === "rotational") s += self.last.portT[pp.id] * dot(pp.G, self.q); }); return s; }
     }
     throw new Error("no value " + name);

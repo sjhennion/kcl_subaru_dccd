@@ -3,7 +3,8 @@
  * controls, scenarios, readouts, charts and CSV export, running sim/dccd_sim.js.
  * The page supplies the markup (#sim, #tabs, #inspect ...) and hooks:
  *   onInit(component)   a model with a simulation was loaded (component, or null)
- *   onPose(angles, out) after each step and on reset (angles: body id -> rad; null on reset)
+ *   onPose(angles, out, axial) after each step and on reset (angles: body id -> rad; null on reset;
+ *                       axial: part id -> axial shift in mm along the case axis, or null)
  *   note                text appended to the panel's note
  */
 (function(){
@@ -64,7 +65,7 @@ function pushPorts(){
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
 function resetSim(){
   if(!sim)return;sim.reset();pushPorts();sim.setSpeed(startSpeed());
-  hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
+  hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut,null);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();
   for(const k in PORTS)Object.assign(UI[k],p.ui[k]);UI.coil=p.ui.coil;renderPorts();resetSim();}
@@ -77,6 +78,24 @@ function showTab(t){
   if(sim_)drawSim(true);
 }
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
+// Axial motion the ball cam causes (SPEC.md 3.6): the balls climb their ramps by `lift`, pushing the
+// carrier (with its pinions) forward into the LSD pack, whose plates close up towards the front washer;
+// the balls sit halfway. The armature's travel is drawn from its pull (display only: the air gap is not
+// in the physics). True size by default (tenths of a millimetre); optionally magnified.
+const MAGNIFY=10,ARMATURE_GAP_MM=0.5;
+const AX_CARRIER=['carrier_front','carrier_rear','pinion_pin','carrier_screw','pinion_inner_','pinion_outer_'];
+function axialOf(o){
+  if(!o||!o.cam)return null;
+  const m=$('simAx')&&$('simAx').checked?MAGNIFY:1,L=o.cam.lift*1000*m,F=o.coil.magnetForce||0,A=ARMATURE_GAP_MM*m*F/(F+500);
+  return id=>{
+    if(AX_CARRIER.some(x=>id.startsWith(x)))return -L;
+    let k=/^lsd_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return -L*k[1]/12;
+    if(id.startsWith('cam_ball'))return -L/2;
+    if(id==='armature')return A;
+    k=/^pilot_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return A*(8-k[1])/8;
+    return 0;};
+}
+function pose(){if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut,axialOf(simOut));}
 // Viewing frame: "Watch from the carrier" subtracts the carrier's angle from every body, so the
 // carrier stands still and the gears are seen rolling against each other (the housing then turns
 // backwards). The simulation itself is unchanged.
@@ -90,7 +109,12 @@ function ensureExtras(){
   const rel=document.createElement('label');rel.className='ctl';
   rel.innerHTML='<input type="checkbox" id="simRel"> Watch from the carrier';
   head.appendChild(rel);
-  $('simRel').onchange=()=>{if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut);if(flow)flow.spin(viewAngles(lastAngles));};
+  const ax=document.createElement('label');ax.className='ctl';
+  ax.innerHTML='<input type="checkbox" id="simAx"> Magnify axial motion ×'+MAGNIFY;
+  ax.title='The ball cam moves the carrier and the clutch plates by tenths of a millimetre; this draws those moves '+MAGNIFY+' times larger (parts may then overlap). Angles stay true.';
+  head.appendChild(ax);
+  $('simRel').onchange=()=>{if(lastAngles)pose();if(flow)flow.spin(viewAngles(lastAngles));};
+  $('simAx').onchange=()=>{if(lastAngles)pose();};
   const card=document.createElement('div');card.className='card';card.id='flowCard';
   card.innerHTML='<h2>Power flow</h2><div id="flow"></div><p class="note">Solid links carry torque, thicker for more; dashed links carry force. Markers in the boxes turn with each part (pinions: their spin on their pins). Mesh torques are shown without the parts\' inertia.</p>';
   head.insertAdjacentElement('afterend',card);
@@ -105,22 +129,22 @@ function initSim(m){
   $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
   buildCharts();
   applyPreset(PRESETS[0].id);
-  const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=lsd.normal_force;
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+  const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=m.sim.elements.find(e=>e.type==='ball_cam');
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated. The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
 }
 
 function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
   torque_input:o.torque.input,torque_front:o.torque.front,torque_rear:o.torque.rear,
   lsd_torque:o.lsd.torque,lsd_capacity:o.lsd.capacity,lsd_slip_rpm:o.lsd.slipRpm,lsd_temp_c:o.lsd.temp,
-  pilot_torque:o.pilot.torque,cam_force_n:o.camForce,coil_duty:o.coil.duty,coil_voltage:o.coil.voltage,coil_current:o.coil.current,coil_resistance:o.coil.resistance,coil_temp_c:o.coil.temp,magnet_force_n:o.coil.magnetForce};}
+  pilot_torque:o.pilot.torque,cam_angle_deg:o.cam.angle*180/Math.PI,cam_lift_mm:o.cam.lift*1000,pack_compression_mm:o.cam.compression*1000,cam_force_n:o.camForce,coil_duty:o.coil.duty,coil_voltage:o.coil.voltage,coil_current:o.coil.current,coil_resistance:o.coil.resistance,coil_temp_c:o.coil.temp,magnet_force_n:o.coil.magnetForce};}
 
 function simStep(dt){
   if(!sim||!simRunning)return;
   try{simOut=sim.step(dt*(+$('simRate').value));}catch(e){simRunning=false;$('simRun').textContent='Run';$('simState').textContent='Simulation stopped: '+e.message;return;}
   hist.push(sample(simOut));if(hist.length>60000)hist.splice(0,10000);
-  lastAngles=simOut.angles;const va=viewAngles(lastAngles);
-  if(opts.onPose)opts.onPose(va,simOut);
-  if(flow)flow.spin(va);
+  lastAngles=simOut.angles;
+  pose();
+  if(flow)flow.spin(viewAngles(lastAngles));
 }
 
 // Charts: one measure per chart, the same colour for a shaft in every chart.
@@ -188,7 +212,7 @@ function drawSim(force){
     // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
     const split=share==null?'–':share<0?'binding: front dragged':share>1?'binding: rear dragged':fmt(share*100,0)+' : '+fmt(100-share*100,0);
     $('simMore').innerHTML='<dl><dt>Front : rear</dt><dd>'+split+'</dd><dt>LSD torque</dt><dd>'+fmt(Math.abs(o.lsd.torque),0)+' of '+fmt(o.lsd.capacity,0)+' N·m</dd><dt>LSD slip</dt><dd>'+fmt(o.lsd.slipRpm,1)+' rpm</dd><dt>LSD pack</dt><dd>'+fmt(o.lsd.temp,1)+' °C, '+fmt(o.lsd.power/1000,2)+' kW heat</dd></dl>'+
-      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.duty*100,1)+' % duty'+(o.coil.switched?' pulsed at '+o.coil.frequency+' Hz':', averaged')+'</dd><dt>Coil current</dt><dd>'+fmt(o.coil.currentMean,2)+' A at '+fmt(o.coil.resistance,2)+' Ω, '+fmt(o.coil.temp,1)+' °C</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Ball cam force</dt><dd>'+fmt(o.camForce/1000,2)+' kN</dd></dl>';
+      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.duty*100,1)+' % duty'+(o.coil.switched?' pulsed at '+o.coil.frequency+' Hz':', averaged')+'</dd><dt>Coil current</dt><dd>'+fmt(o.coil.currentMean,2)+' A at '+fmt(o.coil.resistance,2)+' Ω, '+fmt(o.coil.temp,1)+' °C</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Pilot hub</dt><dd>wound '+fmt(o.cam.angle*180/Math.PI,1)+'° against the carrier</dd><dt>Ball lift</dt><dd>'+fmt(o.cam.lift*1000,2)+' mm ('+(o.cam.lift<o.cam.clearance?'closing the '+fmt(o.cam.clearance*1000,1)+' mm play':'pack squeezed '+fmt(o.cam.compression*1000,2)+' mm')+(o.cam.depth&&o.cam.lift>o.cam.depth?', balls bottomed out':'')+')</dd><dt>Ball cam force</dt><dd>'+fmt(o.cam.force/1000,2)+' kN</dd></dl>';
     const lock=o.lsd.capacity<1?['','Open: no coil current']:o.lsd.locked?['lock','Locked']:['slip','Slipping'];
     const w=o.warnings.slice();if(o.coil.overCurrent)w.push('Coil current is above the 4 A the ECU allows.');
     $('simState').innerHTML='<span class="badge '+lock[0]+'"><i></i>LSD '+lock[1]+'</span><span class="badge"><i style="background:var(--s1)"></i>t = '+fmt(o.t,3)+' s</span>'+w.map(x=>'<span class="badge warn"><i></i>'+esc(x)+'</span>').join('');

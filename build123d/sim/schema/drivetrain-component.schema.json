@@ -76,6 +76,13 @@
           "required": ["type", "a", "b", "ratio"],
           "description": "A fixed speed ratio, w_a = ratio * w_b (a shaft, a spline, a gear pair on fixed axes written directly).",
           "properties": {"type": {"const": "ratio"}, "a": {"$ref": "#/$defs/id"}, "b": {"$ref": "#/$defs/id"}, "ratio": {"type": "number"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "a", "races"],
+          "description": "A rolling element (balls, rollers) between two races at the same radius: its centres move at their mean speed, 2 w_a = w_race0 + w_race1.",
+          "properties": {"type": {"const": "rolling"}, "a": {"$ref": "#/$defs/id"},
+                         "races": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 2, "maxItems": 2}}
         }
       ]
     },
@@ -112,6 +119,9 @@
          "description": "A ball (or ramp) cam driven by another clutch's torque: F = capacity(clutch) * force_per_torque (the cam is taken as wound up). force_per_torque = 1 / (r_cam tan(ramp angle)).",
          "properties": {"source": {"const": "ball_cam"}, "clutch": {"$ref": "#/$defs/id"}, "force_per_torque": {"type": "number", "minimum": 0},
                         "balls": {"type": "integer"}, "radius": {"type": "number"}, "ramp_angle": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["source", "element"],
+         "description": "The axial force of a ball_cam element (its pack compression times stiffness), at the start of the step.",
+         "properties": {"source": {"const": "cam"}, "element": {"$ref": "#/$defs/id"}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "force"],
          "properties": {"source": {"const": "constant"}, "force": {"type": "number", "minimum": 0}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "input"],
@@ -132,7 +142,24 @@
             "r_eff": {"type": "number", "exclusiveMinimum": 0, "description": "Friction radius, m (uniform pressure: 2/3 (r2^3 - r1^3)/(r2^2 - r1^2))."},
             "r_in": {"type": "number"}, "r_out": {"type": "number"},
             "normal_force": {"$ref": "#/$defs/normal_force"},
+            "slip_smoothing": {"type": "number", "exclusiveMinimum": 0, "description": "rad/s; this clutch's eps, replacing integration.slip_smoothing"},
             "thermal": {"$ref": "#/$defs/thermal"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "type", "between", "lead", "clearance", "stiffness"],
+          "description": "Ball (ramp) cam between two bodies that turn on the same axis. Relative angle phi = angle_a - angle_b lifts the balls by x = lead |phi|; the pack it pushes closes its clearance, then compresses: F = stiffness max(0, x - clearance) + stop.stiffness max(0, x - stop.depth). The spring's energy U(phi) is a potential: torque on a = -dU/dphi, the opposite on b.",
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "type": {"const": "ball_cam"},
+            "between": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 2, "maxItems": 2},
+            "lead": {"type": "number", "exclusiveMinimum": 0, "description": "m of lift per rad: r_cam tan(ramp angle)"},
+            "clearance": {"type": "number", "minimum": 0, "description": "m of lift before the pack is touched"},
+            "stiffness": {"type": "number", "exclusiveMinimum": 0, "description": "N/m, the pack in compression"},
+            "stop": {"type": "object", "additionalProperties": false, "required": ["depth", "stiffness"],
+                     "description": "The balls bottom out at this lift (m), stiffness N/m",
+                     "properties": {"depth": {"type": "number", "exclusiveMinimum": 0}, "stiffness": {"type": "number", "exclusiveMinimum": 0}}},
+            "balls": {"type": "integer"}, "radius": {"type": "number", "description": "m (information)"}, "ramp_angle": {"type": "number", "description": "rad (information)"}
           }
         },
         {

@@ -324,17 +324,19 @@ clutches:
 # build_viewer.py writes sim/components/dccd_2004_2005.json.
 simulation:
   component: dccd_2004_2005
-  coordinates: [sun, carrier]    # two degrees of freedom: every other speed follows from the gear meshes
+  coordinates: [sun, carrier, pilot_hub]   # three degrees of freedom: the planetary's two, and the pilot hub, which
+                                           # the ball cam lets wind a few degrees against the carrier
   bodies:                        # parts that turn together, by label prefix. Pinions are bodies of their own
     ring: [differential_case, top_cap, snap_ring, oil_pump_drive_gear, lsd_washer, pilot_clutch_outer, armature]
     sun: [sun_gear, lsd_clutch_inner, front_drive_pinion_shaft]
-    carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer, pilot_clutch_hub,
-              pilot_clutch_inner, cam_ball, thrust_needle_bearing, transfer_drive_gear]
+    carrier: [carrier_front, carrier_rear, pinion_pin, carrier_screw, lsd_clutch_outer, transfer_drive_gear]
+    pilot_hub: [pilot_clutch_hub, pilot_clutch_inner, thrust_needle_bearing]
+    cam_balls: [cam_ball]        # roll between the hub's and the carrier's ramps: they move at the mean of the two
     ground: [electromagnet_yoke, coil, ball_bearing, yoke_stopper, coil_lead]
   bodies_note: >
     LSD outer plates key to the carrier drum, inner plates run on the sun. Pilot outer plates key
     to the case splines, inner plates to the pilot hub, which turns with the carrier apart from
-    the few degrees the ball cam allows. The armature is taken to turn with the case (estimate).
+    the few degrees the ball cam allows (its own coordinate; the cam's spring ties it to the carrier). The armature is taken to turn with the case (estimate).
     The front drive pinion shaft belongs to the transmission; it turns with the sun.
   ports:
     input: {body: ring, role: "differential case, driven by the transmission",
@@ -376,9 +378,18 @@ simulation:
     pilot_interfaces: 6          # 7 plates alternating case / hub
     status: estimate
   ball_cam_note: >
-    V ramps (spec carrier.ball_cam): pilot torque T_p through 3 balls at radius r_cam on ramps
-    of angle a gives an axial force F = T_p / (r_cam * tan a), in either direction of slip.
-    That force squeezes the LSD pack.
+    V ramps (spec carrier.ball_cam): turning the pilot hub by phi against the carrier lifts the balls by
+    r_cam * tan(a) * |phi| in either direction, which pushes the carrier towards the front, into the LSD
+    pack. The pack first closes its clearance, then compresses: that compression is the clamping force.
+    In steady slip the pilot torque T_p winds the hub until F = T_p / (r_cam * tan a); on the way the hub
+    lags, and when the slip reverses the cam passes through its centre (the pack opens briefly).
+  ball_cam:
+    pack_clearance_mm: 0.3       # estimate: free axial play of the 12-plate pack and its washers
+    pack_stiffness_n_per_mm: 40000   # estimate: axial stiffness of the pack, carrier and case in series
+    stop_stiffness_n_per_mm: 500000  # estimate: the balls bottoming out at the ramp depth (carrier.ball_cam)
+    pilot_slip_smoothing_rad_s: 0.002   # tighter than integration.slip_smoothing: a stuck pilot clutch must hold
+                                        # the wound cam (with 0.05 the pack would leak its force in a few seconds)
+    status: estimate
   thermal:
     oil_temp_c: 80               # estimate: transfer case oil in normal running
     lsd_h_w_k: 25                # estimate: heat carried away by the oil from the LSD pack, per kelvin

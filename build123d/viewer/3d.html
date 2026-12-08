@@ -294,6 +294,7 @@ function applyAll(){
 // simulation; SPEC.md "Bodies"), an orbiting body also about its own pivot, plus the explode
 // offsets (dz along the axis, Spread straight out from the centre in the carrier's frame).
 const ang={};                              // body id -> absolute angle (rad)
+let axial=null;                            // part id -> axial shift from the simulation (mm), or null
 const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion();
 function placeParts(){
   const sp=st.spread;
@@ -305,14 +306,14 @@ function placeParts(){
       else th=ang[bd.id]||0;}
     if(r){x+=r[0]*sp/1000;y+=r[1]*sp/1000;}
     const c=Math.cos(th),s=Math.sin(th);
-    p.position.set(c*x-s*y,s*x+c*y,b.z+p.userData.dz/1000);
+    p.position.set(c*x-s*y,s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
     qTmp.setFromAxisAngle(zAxis,th+phi);p.quaternion.copy(qTmp).multiply(p.userData.bq);}
 }
 
 let simBodies={};                          // body id -> component body (for orbits)
 const panel=SimPanel.create({
   onInit(c){simBodies={};for(const k in ang)delete ang[k];if(c)for(const b of c.bodies)simBodies[b.id]=b;},
-  onPose(a){for(const k in ang)delete ang[k];if(a)Object.assign(ang,a);placeParts();glow();},
+  onPose(a,out,ax){for(const k in ang)delete ang[k];if(a)Object.assign(ang,a);axial=ax||null;placeParts();glow();},
   note:renderer?'':' 3D animation is not available in this browser; the numbers still run.'});
 function glow(){
   const o=panel.out;if(!o)return;

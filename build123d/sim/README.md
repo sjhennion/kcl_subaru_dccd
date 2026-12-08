@@ -66,5 +66,16 @@ the carrier" holds the carrier still on screen, so the gears are seen rolling ag
 "Bench: carrier held, sun driven" scenario reproduces the classic textbook case: the planets spin in
 place and turn the case at Zs/Zr of the sun's speed (300 rpm → 106 rpm).
 
+**How the clamping force builds.** The pilot clutch drags the pilot hub towards the case's speed. The
+hub is its own body, tied to the carrier only by the ball cam: as it winds ahead of (or behind) the
+carrier, the 3 balls climb their 12° V-ramps (about 0.07 mm of lift per degree) and push the carrier forward into
+the LSD pack. The pack first closes its play (0.3 mm, estimate), then compresses (40 kN/mm, estimate).
+That compression is the LSD's clamping force, so the force lags the coil by the hub's travel (about
+10 ms from rest), holds while the pilot keeps the cam wound, and drops when the slip reverses and the
+cam passes its centre. In steady slip it equals pilot torque / (r tan 12°). Once the LSD locks, the
+slip that winds the cam stops, so the cam stays a little short of its fully wound force. The viewer
+turns the hub and balls at their true angles; "Magnify axial motion ×10" draws the carrier's and the
+plates' axial travel ten times larger (the armature's travel is drawn, not simulated).
+
 In the browser, load `engine.js` (`window.DrivetrainSim`) and, for the DCCD naming layer,
 `dccd_sim.js` (`window.DCCDSim`).

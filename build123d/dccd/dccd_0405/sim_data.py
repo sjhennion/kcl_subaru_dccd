@@ -104,7 +104,7 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
     pinions = sorted(b for b in inert["bodies"] if b.startswith("pinion"))
 
     bodies = []
-    for b in ["ring", "sun", "carrier"]:
+    for b in ["ring", "sun", "carrier", "pilot_hub", "cam_balls"]:
         bodies.append({"id": b, **inert["bodies"][b], "parts": list(sm["bodies"][b])})
     for b in pinions:
         bodies.append({"id": b, **inert["bodies"][b], "orbits": {"carrier": "carrier", "pivot": inert["pivots"][b]},
@@ -119,6 +119,7 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
             {"type": "gear_mesh", "a": inner, "b": outer, "teeth_a": zp, "teeth_b": zp, "carrier": "carrier"},
             {"type": "gear_mesh", "a": outer, "b": "ring", "teeth_a": zp, "teeth_b": zr, "internal": True, "carrier": "carrier"},
         ]
+    relations.append({"type": "rolling", "a": "cam_balls", "races": ["pilot_hub", "carrier"]})
 
     def spline_teeth(path: str) -> int:          # "carrier.output_spline" or "<rings entry>[.key]"
         head, *rest = path.split(".")
@@ -138,7 +139,7 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
         else:
             ports.append({"id": pid, "type": p.get("type", "voltage"), "element": p["element"], "role": p["role"]})
 
-    geo, cam = clutch_geometry(spec), ball_cam(spec)
+    geo, cam, bc = clutch_geometry(spec), ball_cam(spec), sm["ball_cam"]
     thermal = lambda mass, h: {"mass": mass, "specific_heat": th["specific_heat_j_kg_k"], "h": h, "ambient": th["oil_temp_c"]}
     elements = [
         {"id": "coil", "type": "solenoid", "resistance": coil["resistance_ohm"], "resistance_temp": coil["resistance_temp_c"],
@@ -148,13 +149,18 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
          "thermal": {"mass": coil_copper_mass(spec, parts), "specific_heat": coil["thermal"]["specific_heat_j_kg_k"],
                      "h": coil["thermal"]["h_w_k"], "ambient": th["oil_temp_c"]},
          "force": {"law": "saturating_square", "force_sat": mag["force_sat_n"], "current_knee": mag["current_knee_a"]}},
-        {"id": "pilot", "type": "friction_clutch", "between": ["ring", "carrier"], "mu": f["pilot_mu"],
+        {"id": "pilot", "type": "friction_clutch", "between": ["ring", "pilot_hub"], "mu": f["pilot_mu"],
          "faces": f["pilot_interfaces"], **geo["pilot"], "normal_force": {"source": "solenoid", "element": "coil"},
+         "slip_smoothing": bc["pilot_slip_smoothing_rad_s"],
          "thermal": thermal(inert["plate_mass"]["pilot"], th["pilot_h_w_k"])},
         {"id": "lsd", "type": "friction_clutch", "between": ["sun", "carrier"], "mu": f["lsd_mu"],
          "faces": f["lsd_interfaces"], **geo["lsd"],
-         "normal_force": {"source": "ball_cam", "clutch": "pilot", **{k: cam[k] for k in ("force_per_torque", "balls", "radius", "ramp_angle")}},
+         "normal_force": {"source": "cam", "element": "cam"},
          "thermal": thermal(inert["plate_mass"]["lsd"], th["lsd_h_w_k"])},
+        {"id": "cam", "type": "ball_cam", "between": ["pilot_hub", "carrier"],
+         **{k: cam[k] for k in ("balls", "radius", "ramp_angle")}, "lead": cam["radius"] * tan(cam["ramp_angle"]),
+         "clearance": bc["pack_clearance_mm"] / 1000, "stiffness": bc["pack_stiffness_n_per_mm"] * 1000,
+         "stop": {"depth": spec["carrier"]["ball_cam"]["ramp_depth_mm"] / 1000, "stiffness": bc["stop_stiffness_n_per_mm"] * 1000}},
     ]
     return {
         "format": SCHEMA,
@@ -173,7 +179,7 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
             "spec": "specs/dccd_2004_2005.yaml",
             "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
             "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
-            "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer",
+            "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer, pack clearance and stiffness",
             **(provenance or {}),
         },
     }

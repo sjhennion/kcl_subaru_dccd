@@ -18,7 +18,8 @@
  },
  "coordinates": [
   "sun",
-  "carrier"
+  "carrier",
+  "pilot_hub"
  ],
  "bodies": [
   {
@@ -47,19 +48,33 @@
   },
   {
    "id": "carrier",
-   "mass": 2.5244264816496766,
-   "inertia": 0.0031678729281066622,
+   "mass": 2.2729224764590192,
+   "inertia": 0.002916959160077341,
    "parts": [
     "carrier_front",
     "carrier_rear",
     "pinion_pin",
     "carrier_screw",
     "lsd_clutch_outer",
+    "transfer_drive_gear"
+   ]
+  },
+  {
+   "id": "pilot_hub",
+   "mass": 0.23527900988183914,
+   "inertia": 0.00024459943408044267,
+   "parts": [
     "pilot_clutch_hub",
     "pilot_clutch_inner",
-    "cam_ball",
-    "thrust_needle_bearing",
-    "transfer_drive_gear"
+    "thrust_needle_bearing"
+   ]
+  },
+  {
+   "id": "cam_balls",
+   "mass": 0.016224995308817936,
+   "inertia": 6.3143339488786355e-06,
+   "parts": [
+    "cam_ball"
    ]
   },
   {
@@ -239,6 +254,14 @@
    "teeth_b": 65,
    "internal": true,
    "carrier": "carrier"
+  },
+  {
+   "type": "rolling",
+   "a": "cam_balls",
+   "races": [
+    "pilot_hub",
+    "carrier"
+   ]
   }
  ],
  "ports": [
@@ -313,7 +336,7 @@
    "type": "friction_clutch",
    "between": [
     "ring",
-    "carrier"
+    "pilot_hub"
    ],
    "mu": 0.12,
    "faces": 6,
@@ -324,6 +347,7 @@
     "source": "solenoid",
     "element": "coil"
    },
+   "slip_smoothing": 0.002,
    "thermal": {
     "mass": 0.2629212714312937,
     "specific_heat": 460,
@@ -344,12 +368,8 @@
    "r_out": 0.04511890869582714,
    "r_eff": 0.037822792262939754,
    "normal_force": {
-    "source": "ball_cam",
-    "clutch": "pilot",
-    "force_per_torque": 242.24763087417574,
-    "balls": 3,
-    "radius": 0.01942074765602994,
-    "ramp_angle": 0.20943951023931956
+    "source": "cam",
+    "element": "cam"
    },
    "thermal": {
     "mass": 0.6816326659730303,
@@ -357,12 +377,30 @@
     "h": 25,
     "ambient": 80
    }
+  },
+  {
+   "id": "cam",
+   "type": "ball_cam",
+   "between": [
+    "pilot_hub",
+    "carrier"
+   ],
+   "balls": 3,
+   "radius": 0.01942074765602994,
+   "ramp_angle": 0.20943951023931956,
+   "lead": 0.004128007346826865,
+   "clearance": 0.0003,
+   "stiffness": 40000000,
+   "stop": {
+    "depth": 0.0012,
+    "stiffness": 500000000
+   }
   }
  ],
  "provenance": {
   "spec": "specs/dccd_2004_2005.yaml",
   "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
   "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
-  "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer"
+  "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer, pack clearance and stiffness"
  }
 }

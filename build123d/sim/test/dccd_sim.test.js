@@ -9,7 +9,7 @@ const el = (id) => P.elements.find((e) => e.id === id);
 const mesh = (a, b) => P.relations.find((r) => r.a === a && r.b === b);
 const TEETH = { sun: mesh("sun", "pinion_inner_1").teeth_a, pinion: mesh("sun", "pinion_inner_1").teeth_b,
                 ring: mesh("pinion_outer_1", "ring").teeth_b };
-const COIL = el("coil"), PILOT = el("pilot"), LSD = el("lsd");
+const COIL = el("coil"), PILOT = el("pilot"), LSD = el("lsd"), CAM = el("cam");
 const OIL = LSD.thermal.ambient;
 const VS = COIL.supply_voltage;                      // the PWM's full scale
 const R_AT = (T) => COIL.resistance * (1 + COIL.temp_coeff * (T - COIL.resistance_temp));
@@ -68,7 +68,7 @@ test("slipping LSD carries its capacity, which follows the magnet, pilot and bal
   const i = o.coil.currentMean, x = i / COIL.force.current_knee;
   const F = COIL.force.force_sat * x * x / (1 + x * x);
   const pilot = PILOT.mu * PILOT.faces * PILOT.r_eff * F;
-  const lsd = LSD.mu * LSD.faces * LSD.r_eff * pilot * LSD.normal_force.force_per_torque;
+  const lsd = LSD.mu * LSD.faces * LSD.r_eff * pilot / CAM.lead;       // the cam wound to the pilot's torque
   near(Math.abs(o.lsd.torque), lsd, lsd * 1e-3, "LSD torque at capacity");
   near(Math.abs(o.pilot.torque), pilot, pilot * 2e-2, "pilot torque at capacity");
   assert.ok(o.lsd.torque < 0, "LSD drags the faster sun back");
@@ -92,15 +92,19 @@ test("front wheels on ice: current moves torque to the rear and stops the front 
   assert.ok(Math.abs(locked.lsd.slip) < Math.abs(open.lsd.slip) / 10, "locked: little slip");
 });
 
-test("power balance: input = outputs + clutch heat + kinetic energy change", () => {
+test("power balance: input = outputs + clutch heat + kinetic energy change + cam spring", () => {
   const s = road(new DCCD(P), { frontGrip: 60 });
   Object.assign(s.ports.input, { mode: "torque", torque: 250 });
   s.coil.duty = 3 / VS;
-  for (let i = 0; i < 40; i++) {
-    const o = s.step(0.01);
-    const p = o.power, err = p.input - p.front - p.rear - p.clutches - p.kinetic;
-    near(err, 0, 0.01 * Math.abs(p.input) + 2, `power at t=${o.t.toFixed(2)}`);
+  // Step by step within 5 %: backward Euler damps the hub's impact when the balls reach the pack
+  // (about 10 ms in). Summed over the run, within 0.5 %.
+  let input = 0, err = 0;
+  for (let i = 0; i < 2000; i++) {
+    const o = s.step(2e-4), p = o.power, e = p.input - p.front - p.rear - p.clutches - p.kinetic - p.spring;
+    near(e, 0, 0.05 * Math.abs(p.input) + 2, `power at t=${o.t.toFixed(4)}`);
+    input += p.input; err += e;
   }
+  near(err, 0, 0.005 * input, "energy over the run");
 });
 
 test("clutch heat warms the LSD pack while it slips", () => {
@@ -129,4 +133,52 @@ test("a warm coil draws less current at the same duty (copper resistance)", () =
   near(late.coil.resistance, R_AT(late.coil.temp), 1e-9, "resistance follows temperature");
   near(late.coil.currentMean, 0.539 * VS / late.coil.resistance, 2e-3, "current = average voltage / R");
   assert.ok(late.coil.currentMean < early.coil.currentMean, "less current when warm");
+});
+
+// The ball cam (SPEC.md 3.5): the pilot hub winds against the carrier, and the LSD's clamping force is
+// the pack's compression, so it builds and releases with a lag.
+test("ball cam: the hub winds and the LSD force builds over the cam's travel", () => {
+  const s = new DCCD(P);
+  Object.assign(s.ports.input, { mode: "torque", torque: 0 });
+  Object.assign(s.ports.front, { mode: "speed", speed: 110, follow: 0.001 });
+  Object.assign(s.ports.rear, { mode: "speed", speed: 90, follow: 0.001 });
+  s.coil.duty = 0.539;
+  const o = s.step(1.5);
+  // Steady: wound to F = pilot torque / lead, past the play, short of the stop.
+  near(o.cam.force, Math.abs(o.pilot.torque) / CAM.lead, 1e-3 * o.cam.force, "cam force = pilot torque / lead");
+  near(o.camForce, o.cam.force, 1e-3 * o.cam.force, "the LSD sees the cam force");
+  near(o.cam.lift, CAM.clearance + o.cam.force / CAM.stiffness, 1e-9, "lift = play + compression");
+  assert.ok(o.cam.lift < CAM.stop.depth, `lift ${o.cam.lift} m is short of the ramp depth`);
+  const deg = Math.abs(o.cam.angle) * 180 / Math.PI;
+  assert.ok(deg > 3 && deg < 25, `hub wound ${deg} degrees`);
+  // The balls roll at half the hub's angle against the carrier.
+  near(o.angles.cam_balls - o.angles.carrier, (o.angles.pilot_hub - o.angles.carrier) / 2, 1e-9, "balls at half");
+  // Ring faster than the carrier: the pilot drags the hub ahead of the carrier.
+  assert.ok(o.speed.input > o.speed.rear && o.cam.angle > 0, "wound in the direction of the case's slip");
+});
+
+test("ball cam: a lock holds for seconds once the slip stops (the pilot keeps the cam wound)", () => {
+  const s = road(new DCCD(P), { frontGrip: 30 });
+  Object.assign(s.ports.input, { mode: "speed", speed: W + 5, follow: 0.02 });
+  s.coil.duty = 0.539;
+  const a = s.step(2), b = s.step(5);
+  // Held: below 95 % of capacity, creeping only by the LSD's slip smoothing (0.05 rad/s scale).
+  assert.ok(b.lsd.locked && Math.abs(b.lsd.slip) < 0.1, `LSD slip ${b.lsd.slip} rad/s`);
+  assert.ok(b.cam.force > 0.97 * a.cam.force, `cam force ${a.cam.force} -> ${b.cam.force} N`);
+  assert.ok(b.torque.rear > 4 * 30 * (TEETH.ring / TEETH.sun - 1), "still sending torque to the rear");
+});
+
+test("ball cam: the clamping force lags the coil, and falls away after it", () => {
+  const s = new DCCD(P);
+  Object.assign(s.ports.input, { mode: "torque", torque: 0 });
+  Object.assign(s.ports.front, { mode: "speed", speed: 110, follow: 0.001 });
+  Object.assign(s.ports.rear, { mode: "speed", speed: 90, follow: 0.001 });
+  s.coil.duty = 0.539;
+  const early = s.step(0.004);                       // the hub is still crossing the play
+  assert.ok(early.cam.lift < CAM.clearance && early.lsd.capacity === 0, "no clamping in the first milliseconds");
+  const on = s.step(1);
+  s.coil.duty = 0;
+  const off = s.step(1);
+  assert.ok(on.lsd.capacity > 100, `LSD capacity ${on.lsd.capacity} N*m with the coil on`);
+  assert.ok(off.lsd.capacity < 0.02 * on.lsd.capacity, `released: ${off.lsd.capacity} N*m`);
 });

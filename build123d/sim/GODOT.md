@@ -30,14 +30,16 @@ relative) assumes double precision. Only the final node poses need Godot's (sing
 `Transform3D`.
 
 **Allocation.** The step runs 5,000 times per simulated second. Preallocate its arrays (dof is
-2 for the DCCD, and perhaps 10-20 for a whole transmission) instead of allocating per step.
+3 for the DCCD: sun, carrier and pilot hub, and perhaps 10-20 for a whole transmission) instead of allocating per step.
 
 ## Engine checklist (map each item to SPEC.md)
 
 1. Parse and validate the component (schema rules plus section 3.3). Build N, M₀, the port vectors G,
-   and the clutch vectors b. Report the two rejection errors with the same meaning.
+   and the clutch and cam vectors b. Relations: `gear_mesh`, `ratio`, `rolling`. Report the two rejection errors with the same meaning.
 2. State: q, θ_q, step count, solenoid currents, clutch temperatures, port settings, named inputs.
-3. `Step()`: exactly section 5, steps 1-9, in order. Keep the constants: Newton gradient
+   Ball cams have no state of their own: their angle is b · θ_q.
+3. `Step()`: exactly section 5, steps 1-10, in order. The cam's potential term uses the angle at the
+   start of the step plus h v (section 4), and a clutch's own `slip_smoothing` replaces the global ε. Keep the constants: Newton gradient
    tolerance 1e-9, at most 40 iterations, Armijo 1e-4, at most 30 halvings, 1e-12 movement
    stop, port drop order.
 4. `Advance(dt)`: whole steps; the remainder carries over (an accumulator with `floor(acc / h + 1e-9)`).

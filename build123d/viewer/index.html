@@ -91,7 +91,7 @@ const nice=id=>{const s=id.replace(/_(\d+)$/,' $1').replace(/_/g,' ');return s.c
 const cv=$('plot'),g=cv.getContext('2d');
 let data,model,sec,info={},selected=null,colourMode='part',viewMode='both',planet='all';
 const hiddenGroups=new Set();let isolated=null;
-const ang={},bodies={};let glowOut=null;
+const ang={},bodies={};let glowOut=null,axial=null;   // axial: part id -> shift along the axis (mm) from the simulation
 
 // Planetary selector, as on the 3D page.
 const PLANET_GEARS=['sun_gear','pinion_inner','pinion_outer'],PLANET_HOUSING=['carrier_front','carrier_rear','pinion_pin','carrier_screw'];
@@ -142,8 +142,8 @@ function poser(key,id){
   return (x,y)=>[c*x-s*y,s*x+c*y];
 }
 function pathOf(key,part){
-  const v=views[key],t=v.t,pose=poser(key,part.id),P=new Path2D();
-  for(const r of part.rings){r.forEach((q,i)=>{let [x,y]=pose?pose(q[0],q[1]):q;if(v.flipU)x=-x;const X=t.ox+t.s*x,Y=t.oy-t.s*y;i?P.lineTo(X,Y):P.moveTo(X,Y);});P.closePath();}
+  const v=views[key],t=v.t,pose=poser(key,part.id),P=new Path2D(),du=key==='side'&&axial?axial(part.id):0;
+  for(const r of part.rings){r.forEach((q,i)=>{let [x,y]=pose?pose(q[0],q[1]):q;x+=du;if(v.flipU)x=-x;const X=t.ox+t.s*x,Y=t.oy-t.s*y;i?P.lineTo(X,Y):P.moveTo(X,Y);});P.closePath();}
   return P;
 }
 
@@ -268,9 +268,9 @@ seg('colour','c',v=>{colourMode=v;$('legend').classList.toggle('on',v==='evidenc
 // ---- simulation ---------------------------------------------------------------------------
 const panel=SimPanel.create({
   onInit(c){for(const k in bodies)delete bodies[k];if(c)for(const b of c.bodies)bodies[b.id]=b;},
-  onPose(a,out){for(const k in ang)delete ang[k];if(a)Object.assign(ang,a);glowOut=a?out:null;draw();},
+  onPose(a,out,ax){for(const k in ang)delete ang[k];if(a)Object.assign(ang,a);glowOut=a?out:null;axial=ax||null;draw();},
   // (the output labels read glowOut: speeds and torques of the last step)
-  note:' The end view turns with the simulation; the clutch packs and coil glow with slip heat and current.'});
+  note:' The end view turns with the simulation, and the side section shows the ball cam\'s axial moves; the clutch packs and coil glow with slip heat and current.'});
 let tPrev=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,Math.max(0,(now-tPrev)/1000));tPrev=now;panel.frame(dt);}
 

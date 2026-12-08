@@ -102,3 +102,74 @@ test("averaged and switched PWM give the same mean current; averaging is exact a
   let sum = 0; for (let i = 0; i < 100; i++) { sw.step(); sum += sw.read("elements.coil.current_mean"); }   // 20 ms = 40 periods
   near(sum / 100, 0.7 * 12 / 2, 1e-6, "switched: mean over whole periods");
 });
+
+// A ball cam rig: a drum driven at a speed drags a free hub through a pilot clutch; the hub winds a
+// ball cam against the ground, whose axial force clamps a brake from the drum to the ground. Balls
+// roll between the hub and the ground.
+const LEAD = 0.004, CLEAR = 3e-4, K = 4e7;
+const camRig = (stop) => base({
+  coordinates: ["drum", "hub"],
+  bodies: [{ id: "drum", inertia: 0.005 }, { id: "hub", inertia: 2e-4 }, { id: "balls", inertia: 1e-6 }, { id: "ground", fixed: true }],
+  relations: [{ type: "rolling", a: "balls", races: ["hub", "ground"] }],
+  ports: [{ id: "drive", type: "rotational", body: "drum" }],
+  elements: [
+    { id: "pilot", type: "friction_clutch", between: ["drum", "hub"], mu: 0.1, faces: 4, r_eff: 0.05,
+      normal_force: { source: "input", input: "pilot_force" }, slip_smoothing: 0.002 },
+    { id: "cam", type: "ball_cam", between: ["hub", "ground"], lead: LEAD, clearance: CLEAR, stiffness: K,
+      ...(stop ? { stop: { depth: 1e-3, stiffness: 5e8 } } : {}) },
+    { id: "brake", type: "friction_clutch", between: ["drum", "ground"], mu: 0.1, faces: 10, r_eff: 0.04,
+      normal_force: { source: "cam", element: "cam" } },
+  ],
+});
+const runCam = (speed, pilotForce, steps, stop) => {
+  const e = new Engine(camRig(stop)).setSpeed(0);
+  e.setPort("drive", { mode: "speed", speed, follow: 0.01 });
+  e.setInput("pilot_force", pilotForce);
+  for (let i = 0; i < steps; i++) e.step();
+  return e;
+};
+
+test("ball cam: the pilot winds the hub until the cam's torque meets the pilot's capacity", () => {
+  const e = runCam(20, 500, 10000);                       // pilot capacity 0.1 * 4 * 0.05 * 500 = 10 N*m
+  const F = 10 / LEAD;                                    // steady: torque = lead * force
+  near(e.read("elements.cam.force"), F, F * 1e-6, "cam force = pilot torque / lead");
+  near(e.read("elements.cam.lift"), CLEAR + F / K, 1e-9, "lift = clearance + compression");
+  near(e.read("elements.brake.normal_force"), F, F * 1e-3, "the brake is clamped by the cam");
+  near(Math.abs(e.read("elements.cam.torque")), 10, 1e-5, "cam torque");
+  near(e.read("bodies.hub.speed"), 0, 1e-6, "the hub stands wound");
+  near(e.read("bodies.balls.angle"), e.read("bodies.hub.angle") / 2, 1e-12, "balls roll at half the hub's angle");
+});
+
+test("ball cam: inside the clearance there is no force; reversing the slip winds the other way", () => {
+  // Inside the play nothing resists the hub, so even a weak pilot winds it to the pack, but no further
+  // than its torque can compress: 0.02 N*m gives 5 N.
+  const weak = runCam(20, 1, 5000);
+  near(weak.read("elements.cam.force"), 0.02 / LEAD, 1e-6, "weak pilot: small force");
+  const e0 = new Engine(camRig()); e0.step();
+  near(e0.read("elements.cam.force"), 0, 0, "at rest: no force");
+  const fwd = runCam(20, 500, 10000), rev = runCam(-20, 500, 10000);
+  near(rev.read("elements.cam.angle"), -fwd.read("elements.cam.angle"), 1e-9, "mirror angle");
+  near(rev.read("elements.cam.force"), fwd.read("elements.cam.force"), 1e-6, "same force either way");
+});
+
+test("ball cam: past the ramp depth the stop takes the load", () => {
+  const e = runCam(20, 10000, 10000, true);               // 200 N*m: the pack alone would need 1.55 mm of lift
+  const F = 200 / LEAD, x = e.read("elements.cam.lift");
+  near(e.read("elements.cam.force"), F, F * 1e-6, "still torque / lead");
+  assert.ok(x > 1e-3 && x < 1e-3 + F / 5e8 + 1e-6, `lift ${x} sits just past the depth`);
+});
+
+test("ball cam: input energy = heat + kinetic + the spring's stored energy", () => {
+  // Summed over the run: within a step backward Euler damps the moment the balls reach the pack.
+  const e = new Engine(camRig()).setSpeed(0);
+  e.setPort("drive", { mode: "speed", speed: 30, follow: 0.02 });
+  e.setInput("pilot_force", 800);
+  let ports = 0, rest = 0;
+  for (let i = 0; i < 3000; i++) {
+    e.step();
+    ports += e.read("energy.ports");
+    rest += e.read("energy.heat") + e.read("energy.kinetic") + e.read("energy.spring");
+  }
+  near(rest, ports, 1e-3 * ports, "energy");
+  assert.ok(e.read("elements.cam.force") > 0, "the cam is wound");
+});

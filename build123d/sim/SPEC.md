@@ -66,6 +66,7 @@ Relations are linear equations between body speeds. Each one is a row `r` with `
 | `gear_mesh` (external) | z_a (ω_a − ω_c) + z_b (ω_b − ω_c) = 0 |
 | `gear_mesh` with `internal: true` (b is the internal gear) | z_a (ω_a − ω_c) − z_b (ω_b − ω_c) = 0 |
 | `ratio` | ω_a − ratio · ω_b = 0 |
+| `rolling` (`a` rolls between `races` r0, r1 at the same radius: balls, rollers) | 2 ω_a − ω_r0 − ω_r1 = 0 |
 
 Here ω_c is the speed of `carrier` (0 if absent, i.e. fixed axes). Fixed bodies contribute 0.
 
@@ -128,16 +129,32 @@ wheel on ice. `voltage` ports set the average voltage on a solenoid element (ini
 | source | F_n |
 |---|---|
 | `solenoid` | F(i) of that solenoid |
-| `ball_cam` | capacity of `clutch` × `force_per_torque` (the cam is taken as wound up; V ramps act both ways) |
+| `cam` | the axial force of that `ball_cam` element at the start of the step |
+| `ball_cam` | capacity of `clutch` × `force_per_torque`: a cam taken as wound up at once (no cam element; V ramps act both ways) |
 | `constant` | `force` |
 | `input` | the named input's value, floored at 0 |
 
 Sources may chain, like the DCCD's ball cam reading the pilot clutch. A loop is an error.
-Friction torque on `a` is T = −capacity · tanh(slip / ε), with ε = `integration.slip_smoothing`.
-A clutch is *holding* (locked) when |T| < capacity. It then creeps by less than ε.
+Friction torque on `a` is T = −capacity · tanh(slip / ε), with ε = the clutch's `slip_smoothing`, or
+else `integration.slip_smoothing`. A clutch is *holding* (locked) when |T| < capacity. It then creeps by
+less than ε. A clutch that holds a spring wound (a ball cam's pilot) needs a small ε, or the spring
+slowly unwinds through the creep.
 
 Optional `thermal` gives one lumped temperature: m c dT/dt = P_slip − h (T − ambient), where P_slip = |T · slip|.
 It starts at `ambient`.
+
+**ball_cam** `between: [a, b]` (both on the same axis): the relative angle φ = θ_a − θ_b (from the
+bodies' angles, so 0 at reset) lifts the balls by x = `lead` · |φ|, with lead = r_cam · tan(ramp angle).
+The lift first closes the pack's `clearance`, then compresses it. Past `stop.depth` the balls bottom out:
+
+- force F(φ) = `stiffness` · max(0, x − clearance) + stop.stiffness · max(0, x − stop.depth);
+- energy U(φ) = ½ stiffness · max(0, x − clearance)² + ½ stop.stiffness · max(0, x − stop.depth)²;
+- torque on a: −dU/dφ = −sign(φ) · lead · F, and the opposite on b.
+
+U is convex and has a continuous first derivative, so it is a potential term like the others
+(section 4). In steady slip, the clutch that drives the cam winds it until lead · F equals that
+clutch's capacity: F = capacity / lead, the wound-up value of the `ball_cam` source. Clutches read the cam's force
+through the `cam` source.
 
 ### 3.6 Integration
 
@@ -150,7 +167,7 @@ With every force written on a relative speed b · q:
 
 - **Mass matrix** M = Σ_bodies I_b N_bᵀ N_b, plus `load_inertia` · G Gᵀ for each load port.
 - **Generalised force** Q(q) = Σ_terms b_t · T_t(b_t · q). The terms are the ports in torque and load
-  mode (b = G) and the clutches (b = N_a − N_b).
+  mode (b = G), the clutches and the ball cams (b = N_a − N_b).
 - Speed ports add constraints G_c · q = target, with reaction torques λ: M q̇ = Q(q) + G_cᵀ λ.
 
 Every term is the derivative of a potential, so the implicit step is a convex minimisation (section 5):
@@ -160,6 +177,9 @@ Every term is the derivative of a potential, so the implicit step is a convex mi
 | constant torque | T | 0 | T v |
 | load | −g tanh(y), y = c (v − v_r)/g | −c (1 − tanh² y) | −(g²/c) log cosh y |
 | clutch | −C tanh(v/ε) | −(C/ε)(1 − tanh²(v/ε)) | −C ε log cosh(v/ε) |
+| ball cam, at the step's end angle φ = φ₀ + h v | −U′(φ) | −h U″(φ) | −U(φ) / h |
+
+φ₀ is the cam angle at the start of the step. U″ is lead² · (stiffness [x > clearance] + stop.stiffness [x > depth]).
 
 Compute log cosh x stably as |x| + log1p(exp(−2|x|)) − log 2.
 
@@ -173,7 +193,7 @@ inputs) are read at the start of the step and held through it. In order:
    exp(−(R/L) δ) with i∞ = V / R, accumulating the exact integrals of i and i² over the piece. Then
    ī = ∫i / h, the heat is R ∫i² / h, and the temperature updates (Heat above). This is exact at any
    PWM frequency, whatever the step size.
-2. **Capacities** of all clutches, from the new currents (section 3.5).
+2. **Capacities** of all clutches, from the new currents and the cams' forces at the start of the step (section 3.5).
 3. **Collect** the mass matrix (with load inertias), the force terms, and the speed ports in
    component port order. If the speed ports' vectors G are more than the degrees of freedom allow
    (not linearly independent, or more than dof), drop speed ports **from the start of the port list**
@@ -198,9 +218,12 @@ inputs) are read at the start of the step and held through it. In order:
    (G_c G_cᵀ) λ = G_c (M (v − w)/h − Q(v)).
 8. **Advance.** q ← v, θ_q ← θ_q + h v, step count += 1, t = step count · h.
 9. **Heat.** For each clutch with `thermal`: T ← T + h (P_slip − h_th (T − ambient)) / (m c), with P_slip at the new speeds.
+10. **Cams.** Each ball cam's angle, lift, force, torque and energy at the new angles.
 
-**Energy check** (not part of the step; useful in tests): Σ_ports T_p ω_p = Σ_clutches P_slip + dKE/dt,
-with KE = ½ qᵀ M q (load inertias included). The reference engine holds this within 1% at every step.
+**Energy check** (not part of the step; useful in tests): Σ_ports T_p ω_p = Σ_clutches P_slip + dKE/dt + dU/dt,
+with KE = ½ qᵀ M q (load inertias included) and U the cams' energy. The reference engine holds this
+within 1% at every step without cams. With a stiff cam, backward Euler damps the impact when the
+balls reach the pack, so check the energy summed over a run (the reference holds 0.1%).
 
 ## 6. Outputs
 
@@ -214,7 +237,8 @@ Engines expose values by these names. The conformance files use them.
 | `ports.<id>.voltage` | voltage ports |
 | `elements.<id>.current`, `.current_mean`, `.force`, `.voltage`, `.duty`, `.resistance`, `.temperature`, `.power` | solenoids: current at the step's end, mean over the step, pull (from the mean), average voltage, duty (null for a voltage port), resistance now, winding temperature, heat (R · mean i²) |
 | `elements.<id>.torque`, `.capacity`, `.slip`, `.power`, `.normal_force`, `.temperature` | clutches |
-| `energy.ports`, `energy.heat`, `energy.kinetic` | Σ port power, Σ slip power, dKE/dt over the last step |
+| `elements.<id>.angle`, `.lift`, `.compression`, `.force`, `.torque`, `.energy` | ball cams: φ (rad), lift x (m), max(0, x − clearance) (m), axial force F (N), torque on a (N·m), U (J), at the step's end |
+| `energy.ports`, `energy.heat`, `energy.kinetic`, `energy.spring` | Σ port power, Σ slip power, dKE/dt, dU/dt over the last step |
 
 Values that depend on forces (torques, slip power) are those of the last completed step.
 Before the first step, an engine may evaluate them at the current state without advancing time.
@@ -325,7 +349,9 @@ Run the reference checks: `node --test sim/test` (engine, DCCD physics, conforma
 - Rigid bodies and gears: no backlash, mesh compliance, or shaft twist. Spline play is not modelled.
 - Gear meshes are kinematic: no mesh friction or efficiency loss. Bearings and oil drag are lossless.
 - Clutches: constant `mu` (no Stribeck curve or temperature dependence), one lumped temperature per pack.
-- Ball cam: wound up at once. The few degrees of cam travel and its axial stiffness are not modelled.
+- Ball cam: a spring in its angle (pack clearance, linear pack stiffness, a stiff stop). No friction
+  in the balls or ramps, and no axial inertia: the carrier's axial travel follows the cam angle at once.
+  The armature's own travel (its air gap) is not modelled.
 - Solenoid: no back-EMF from armature motion, no magnetic hysteresis or eddy currents, and the
   inductance is constant (no dependence on the air gap or on saturation). The drive is open loop:
   a current-regulating ECU would hold the current as the coil warms; this model holds the duty.
