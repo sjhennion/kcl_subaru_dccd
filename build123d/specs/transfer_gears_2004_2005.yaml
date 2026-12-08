@@ -1,0 +1,64 @@
+# Transfer gear set of the 2004-2005 USDM WRX STi 6MT: the transfer drive gear (behind the DCCD,
+# driven by its carrier) and the transfer driven gear (its own shaft, out to the propeller shaft).
+# The drive gear's geometry lives in specs/dccd_2004_2005.yaml (rings.transfer_drive_gear), which
+# builds it with the DCCD; this file holds the driven gear and what the pair shares.
+#
+# Units: mm and degrees. Axial positions are in the DCCD's CAD frame (case axis +Z, front of the
+# case at z = 0); the driven gear lines up with the drive gear, so its axial range comes from there.
+# Status words as in the DCCD spec: documented (a source states it), figure (read off a service
+# manual drawing), estimate (chosen to fit, with the reason), recalled (not used for numbers).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004, sm_6mt, rallispec, legacypic_ty856wb6ja]   # specs/references.yaml
+
+pair:
+  ratio: 1.000                 # documented: fsm_2004 6MT-6 "Transfer gear ratio 1.000"; 2006 and later: 1.100 (not this car)
+  type: helical                # documented: fsm_2004 6MT-6
+  teeth: 22                    # figure, low confidence: ~22 counted round the end view MT-00505. A 1.000 ratio means
+                               # both gears have the same count. (Line drawings are not always tooth-accurate.)
+  normal_module_mm: 3.5        # estimate: tip diameter read as 83-91 mm from MT-00505 (against the 36.3 mm washer
+                               # bore), MT-00508 and MT-00951 (against the yoke); 3.5 also lets the driven shaft's
+                               # front bearing clear the electromagnet yoke beside it (3.25 would not)
+  helix_deg: 25                # estimate: the drawings show a clear slant; not measurable from them
+  drive_hand: left             # figure: MT-00508 shows the drive gear's teeth leaning "\" (left hand); the
+                               # driven gear is then right hand (MT-00951 agrees, medium confidence)
+  direction_deg: 90            # estimate: the driven shaft sits above the DCCD axis (exploded view MT-00945 places
+                               # it above, toward the extension case's output neck). +Y in the CAD frame = up here.
+  status: documented (ratio, helical) / figure (teeth, hand, side) / estimate (module, helix angle)
+
+driven_gear:
+  status: figure (layout, MT-00945) / estimate (sizes unless noted)
+  # Shaft sections from the front (transmission case side) to the rear (propshaft), each [length, OD].
+  # The gear itself spans the drive gear's face; the shaft is one piece with it (MT-00945 item 2).
+  front_stub: {length: 22, od: 20}       # estimate: carries the front bearing beside the yoke
+  rear_seat: {length: 20, od: 30}        # rear bearing seat: cone bore 30 mm (rallispec)
+  rear_shaft: {length: 30, od: 28}       # estimate: through the oil plate and the extension neck
+  output_spline: {length: 75, teeth: 25, major_d: 26.5}   # 25 teeth documented (rallispec, "standard 25 spline");
+                                                          # length and diameter estimate (slip-yoke engagement)
+  web_d: 40                              # estimate: the gear's web/hub where it meets the shaft
+
+bearings:
+  front:                        # fsm_2004 MT-00945 item 1, "taper roller bearing", transmission case side
+    bore: 20                    # estimate: smaller than the rear (rallispec: the rear is "the larger of the two")
+    cup_od: 42                  # estimate: keeps the cup clear of the yoke at the centre distance above
+    width: 15
+    status: documented (type, position) / estimate (size)
+  rear:                         # fsm_2004 MT-00945 item 3; rallispec 806322061/806322062
+    bore: 30
+    cup_od: 62
+    cone_width: 20
+    cup_width: 17
+    status: documented
+  thrust_washer:                # fsm_2004 6MT-51: "Thrust washer (50 x 61 x t)", behind the rear cup, selectable
+    id: 50
+    od: 61
+    thickness: 0.90             # selectable 0.50-1.40 mm (6MT-51); a mid value
+    status: documented (size) / estimate (chosen thickness)
+
+simulation:
+  component: transfer_driven_gear
+  density_kg_m3: 7850
+  note: >
+    The pair is a gear mesh between the DCCD carrier (which carries the drive gear) and the driven
+    shaft: an external mesh, so the driven shaft turns the other way at the same speed (1.000).
+    Mesh losses and backlash are not modelled (sim/SPEC.md section 11).

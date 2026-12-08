@@ -8,9 +8,9 @@
   "max_speed": 1256.6370614359173
  },
  "coordinates": [
-  "dccd.sun",
-  "dccd.carrier",
-  "dccd.pilot_hub"
+  "sun",
+  "carrier",
+  "pilot_hub"
  ],
  "components": [
   {
@@ -22,7 +22,8 @@
   {
    "id": "dccd",
    "file": "components/dccd_2004_2005.json",
-   "status": "modelled"
+   "status": "modelled",
+   "prefix": ""
   },
   {
    "id": "front_diff",
@@ -44,9 +45,8 @@
   },
   {
    "id": "transfer_driven_gear",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "transfer driven gear and the rear drive shaft in the extension case"
+   "file": "components/transfer_driven_gear.json",
+   "status": "modelled"
   },
   {
    "id": "propshaft",
@@ -77,16 +77,16 @@
   {
    "type": "ratio",
    "a": "transmission.shaft",
-   "b": "dccd.ring",
+   "b": "ring",
    "ratio": 1,
-   "note": "stub: spline to dccd.ring, 1:1 until transmission is built"
+   "note": "stub: spline to ring, 1:1 until transmission is built"
   },
   {
    "type": "ratio",
    "a": "front_diff.shaft",
-   "b": "dccd.sun",
+   "b": "sun",
    "ratio": 1,
-   "note": "stub: shaft to dccd.sun, 1:1 until front_diff is built"
+   "note": "stub: shaft to sun, 1:1 until front_diff is built"
   },
   {
    "type": "ratio",
@@ -103,11 +103,12 @@
    "note": "stub: spline to front_axles.shaft, 1:1 until front_wheels is built"
   },
   {
-   "type": "ratio",
-   "a": "transfer_driven_gear.shaft",
-   "b": "dccd.carrier",
-   "ratio": 1,
-   "note": "stub: gear_mesh to dccd.carrier, 1:1 until transfer_driven_gear is built"
+   "type": "gear_mesh",
+   "a": "carrier",
+   "b": "transfer_driven_gear.shaft",
+   "teeth_a": 22,
+   "teeth_b": 22,
+   "note": "transfer drive gear (built with the DCCD, splined to the carrier); external mesh, ratio 1.000"
   },
   {
    "type": "ratio",
@@ -162,12 +163,12 @@
  ],
  "provenance": {
   "spec": "specs/drivetrain_2004_2005.yaml",
+  "root": "dccd",
   "stubs": [
    "transmission",
    "front_diff",
    "front_axles",
    "front_wheels",
-   "transfer_driven_gear",
    "propshaft",
    "rear_diff",
    "rear_axles",

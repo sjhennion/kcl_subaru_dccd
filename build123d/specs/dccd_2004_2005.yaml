@@ -196,7 +196,7 @@ rings:
       the front differential's hypoid pinion (not modelled)
     rings: [[300, 1050, 0, 22]]
   transfer_drive_gear:               # the rear output: splined onto the carrier's output stub (sm_6mt 6MT-7 item 10)
-    status: documented (exists, on the carrier stub, transfer ratio 1.000 to the transfer driven gear) / estimate (size, teeth, helix)
+    status: documented (exists, transfer ratio 1.000 and helical, fsm_2004 6MT-6) / figure (teeth, hand) / estimate (module, helix angle)
     note: >
       Drives the transfer driven gear on the rear drive shaft at 1:1 (sm_6mt 6MT-2). A thrust
       washer (ID 36.3 mm, OD 52 mm, sm_6mt 6MT-52) sits between it and the centre differential,
@@ -204,10 +204,12 @@ rings:
       ID is larger than this model's hub at module 1.5 (it fits a module-2.0 scale), so it is
       left out until the scale is settled.
     x_px: [1040, 1125]
-    teeth: 40                        # estimate
-    tip_r_px: 165                    # estimate
+    # Teeth, module, helix and hand: specs/transfer_gears_2004_2005.yaml `pair` (the two gears must agree;
+    # tests check it). fsm_2004: helical, ratio 1.000; ~22 teeth and left hand from the drawings; module estimate.
+    teeth: 22                        # figure, low confidence (MT-00505); was 40
+    normal_module_mm: 3.5            # estimate (tip ~92 mm); replaces tip_r_px 165 (65 mm, too small for the drawings)
     helix_deg: 25                    # estimate
-    hand: right                      # estimate
+    hand: left                       # figure (MT-00508); was right
   transfer_drive_gear_thrust_washer: # documented: between the transfer drive gear and the centre differential
     id_mm: 36.3                      # sm_6mt 6MT-52
     od_mm: 52.0
@@ -230,6 +232,15 @@ carrier:
                                      # ~0.32 oblique at 01:31.5) bounded by the documented thrust washer: its 36.3 mm
                                      # bore must pass over the stub, so r <= 92 px at module 1.5. 90 px = 35.3 mm OD.
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball ramps)
+  output_spline_conflict: >
+    OPEN (2026-12-08): the 2004 service manual suggests the opposite arrangement. The exploded view
+    MT-00945 and the drive gear figure MT-00505 draw the transfer drive gear with its own hollow,
+    externally splined stub; MT-00951 shows only a thin shaft (the front drive pinion shaft) standing
+    out of the centre differential; the two needle bearings (MT-00945 items 8, 9) would then run
+    inside that stub on the pinion shaft, which fits blingstrom's "two split needle bearings that sit
+    just above the dccd". That reading puts an internal spline in the carrier's hub and no stub on
+    the carrier. Against it: the splined stub read off video PLmh4UDFyMY 05:48. Kept as modelled
+    until the video frame is re-checked (or a photo of the gear shows which way its splines face).
   output_spline:                     # external spline on the hub end (blingstrom photo 27, splined stub)
     x_px: [1035, 1130]               # where the transfer drive gear sits (estimate: behind the electromagnet)
     teeth: 32                        # photo, low confidence: 30-34 from one side view (PLmh4UDFyMY 05:48); was 30

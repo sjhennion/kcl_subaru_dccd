@@ -60,10 +60,24 @@ GROUP_NAMES = {
     "ball_cam": "Ball cam", "pilot_clutch": "Pilot clutch", "electromagnet": "Electromagnet",
     "front_output": "Front output shaft",
     "rear_output": "Rear output (transfer drive gear)",
+    "transfer_driven": "Transfer driven gear (to the propshaft)",
 }
+DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5}
+
+
+def with_drivetrain(asm):
+    """The DCCD assembly plus the drivetrain stages built so far (sim/README: one stage at a time)."""
+    from build123d import Color, Compound
+    members = transfer.parts()
+    for m in members:
+        m.color = Color(*transfer.COLOURS[m.label])
+    asm.children = list(asm.children) + [Compound(children=members, label="transfer_driven")]
+    return asm
 
 
 def evidence(label):
+    if label in transfer.EVIDENCE:
+        return transfer.EVIDENCE[label]
     for prefix, level, note in EVIDENCE_0405:
         if label.startswith(prefix):
             return level, note
@@ -173,6 +187,7 @@ from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part
 from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 from drivetrain.system import write as write_system  # noqa: E402
+from drivetrain import transfer  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 # The hosted viewer (claude.ai artifacts): the main one, and the single-file 3D one for phones.
@@ -204,6 +219,18 @@ def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     return path
 
 
+def bodies_by_part(system: dict) -> dict:
+    """Part label -> body id in the merged system (components other than the root are prefixed)."""
+    out = {}
+    for c in system["components"]:
+        pre = c.get("prefix", c["id"] + ".")
+        doc = json.loads((HERE / "sim" / c["file"]).read_text())
+        for b in doc["bodies"]:
+            for label in b.get("parts", []):
+                out[label] = pre + b["id"]
+    return out
+
+
 def write_component(doc: dict) -> None:
     SIM_COMPONENT.parent.mkdir(parents=True, exist_ok=True)
     SIM_COMPONENT.write_text(json.dumps(doc, indent=1) + "\n")
@@ -216,10 +243,12 @@ def main():
     spec = load_0405()
     pl = planetary(spec)
     s = mm_per_px(spec)
-    asm = dccd_0405(spec)
+    asm = with_drivetrain(dccd_0405(spec))
     parts, groups = [], []
+    driven = {p.label: p for p in asm.children[-1].children}
     for g in asm.children:
-        grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label), "explode": EXPLODE.get(g.label, 5.5)}
+        grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
+               "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5))}
         groups.append(grp)
         for p in g.children:
             level, note = evidence(p.label)
@@ -229,7 +258,7 @@ def main():
             ch = chain_of(p.label, g.label)
             if ch:
                 rec["chain"] = ch
-            rec["body"] = body_of(p.label, spec)                   # the simulation body it turns with
+            rec["body"] = None if p.label in driven else body_of(p.label, spec)   # the simulation body it turns with
             parts.append(rec)
     export(asm, "dccd_2004_2005")
     # A light copy for the single-file phone viewer: flat pilot plates (the waffle facing is half
@@ -237,13 +266,21 @@ def main():
     import copy
     light = copy.deepcopy(spec)
     light["clutches"]["pilot"].pop("plate_waffle", None)
-    export(dccd_0405(light), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
+    export(with_drivetrain(dccd_0405(light)), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
     solids = [p for g in asm.children for p in g.children]
     # 2D sections for the default (no WebGL) page.
     (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
-    sim = component(spec, solids)
+    sim = component(spec, [p for p in solids if p.label not in driven])
     write_component(sim)
-    write_system()                      # the drivetrain around it: sim/systems/ (stubs until built)
+    transfer.write_component(list(driven.values()))
+    system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
+    system = json.loads(system_file.read_text())
+    # The viewer runs the whole system (engine.js mergeSystem); it ships the component files with it.
+    sim_components = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text()) for c in system["components"]}
+    by_part = bodies_by_part(system)
+    for rec in parts:
+        if rec["id"] in driven:
+            rec["body"] = by_part[rec["id"]]
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
     for f in SIM_FILES:
         (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text())
@@ -265,7 +302,7 @@ def main():
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.gltf.json",
-             "groups": groups, "parts": parts, "chain": chain_info, "sim": sim,
+             "groups": groups, "parts": parts, "chain": chain_info, "sim": system, "sim_components": sim_components,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],
@@ -278,7 +315,9 @@ def main():
                       "A dimension on the case or a gear (module 1.5 favoured)",
                       "Pilot clutch plate count and spline teeth",
                       "Top cap helical gear teeth",
-                      "Pressure angle (20 degrees assumed)"]},
+                      "Pressure angle (20 degrees assumed)",
+                      "Carrier output: external splined stub (video) or internal spline (2004 service manual drawings)?",
+                      "Transfer gears: tooth count (~22 from drawings), module and helix angle"]},
             {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",
              "groups": [{"id": "housing", "name": "Housing", "explode": -2},
                         {"id": "clutch_pack", "name": "Clutch pack", "explode": 1}],

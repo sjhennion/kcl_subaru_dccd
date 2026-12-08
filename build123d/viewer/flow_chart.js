@@ -24,15 +24,18 @@
   var X = { L: 80, M: 165, C: 250, R: 440 }, W = 140, H = 50;
   var Y = { A: 34, B: 124, C: 214, D: 304, E: 394, F: 484, G: 574 };
 
-  function create(container, component) {
-    var teeth = {};
+  /** component: the document the engine runs (the DCCD, or a system merged around it); own: the
+   *  DCCD's own component, for the splines at its ports (defaults to component). */
+  function create(container, component, own) {
+    var teeth = {}, tg = null;
     component.relations.forEach(function (r) {
       if (r.type !== "gear_mesh") return;
+      if (r.a === "carrier" && !r.carrier) { tg = { a: r.teeth_a, b: r.teeth_b, body: r.b }; return; }   // transfer gears
       var a = r.a.replace(/_\d+$/, ""), b = r.b.replace(/_\d+$/, "");
       teeth[a] = r.teeth_a; teeth[b] = r.teeth_b;
     });
     var via = {};
-    component.ports.forEach(function (p) { if (p.via) via[p.id] = p.via; });
+    (own || component).ports.forEach(function (p) { if (p.via) via[p.id] = p.via; });
     var k = teeth.sun / teeth.ring;
 
     container.innerHTML = "";
@@ -108,7 +111,7 @@
     node("sun", "L", "F", "Sun gear", true);
     node("carrier", "C", "F", "Carrier", true);
     node("front", "L", "G", "Front drive shaft", true);
-    node("rear", "C", "G", "Transfer gear", true);
+    node("rear", "C", "G", tg ? "Transfer gears" : "Transfer gear", true);
     node("coil", "R", "B", "Coil", false);
     node("armature", "R", "C", "Armature", true);
     node("pilot", "R", "D", "Pilot clutch", false);
@@ -137,7 +140,7 @@
       spin: function (a) {
         if (!a) a = {};
         var pairs = { input: "ring", ring: "ring", outer: "pinion_outer_1", inner: "pinion_inner_1", sun: "sun", carrier: "carrier",
-                      front: "sun", rear: "carrier", armature: "ring" };
+                      front: "sun", rear: tg ? tg.body : "carrier", armature: "ring" };
         for (var id in pairs) {
           var n = nodes[id]; if (!n || !n.spoke) continue;
           var ang = a[pairs[id]] || 0;
@@ -159,7 +162,7 @@
         nodes.sun.value.textContent = fmt(w.front * RPM) + " rpm";
         nodes.carrier.value.textContent = fmt(c * RPM) + " rpm";
         nodes.front.value.textContent = fmt(w.front * RPM) + " rpm";
-        nodes.rear.value.textContent = fmt(c * RPM) + " rpm";
+        nodes.rear.value.textContent = tg ? tg.a + ":" + tg.b + " · " + fmt(-c * tg.a / tg.b * RPM) + " rpm" : fmt(c * RPM) + " rpm";
         nodes.armature.value.textContent = "with the case";
         nodes.coil.value.textContent = fmt(o.coil.duty * 100, 1) + " % · " + fmt(o.coil.currentMean, 2) + " A · " + fmt(o.coil.temp) + " °C";
         var ls = clutchState(o.lsd.torque, o.lsd.capacity, o.lsd.slip), ps = clutchState(o.pilot.torque, o.pilot.capacity, o.pilot.slip);

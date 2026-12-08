@@ -301,22 +301,31 @@ Format `drivetrain-system/1` (schema `sim/schema/drivetrain-system.schema.json`)
 
 An engine **merges** a system into one component, then runs it as in sections 3 to 8:
 
-- prefix every body, relation, element and port reference with `<component>.` (bodies, `a`, `b`,
-  `carrier`, `races`, `orbits.carrier`, `between`, normal-force `element`, `clutch` and `input`);
+- prefix every body, relation, element and port reference with the component's prefix (bodies,
+  `a`, `b`, `carrier`, `races`, `orbits.carrier`, `between`, normal-force `element`, `clutch` and
+  `input`). The prefix is `<component id>.` unless the entry gives `prefix`; one component, the
+  *root*, may give `"prefix": ""` so its ids stay as they are (the drivetrain's root is the DCCD, so
+  `bodies.carrier.speed` reads the same alone and in the system). Two bodies of one id are an error;
 - concatenate the bodies, relations and elements; add the connections as relations (an unknown
   body is an error);
 - the coordinates are the system's `coordinates`;
 - only the listed `ports` are driven from outside, under the system's ids. A component's other
   ports are not driven (torque 0), which is right for the ends that connections join.
 
-Values are read with the prefixed ids, e.g. `bodies.dccd.sun.speed`, `elements.dccd.lsd.torque`.
+Values are read with the prefixed ids, e.g. `bodies.transfer_driven_gear.shaft.speed`; the root's
+without a prefix (`elements.lsd.torque`). A system port names its source as `<component id>.<port id>`.
 `integration` replaces the components' own.
 
 **Stubs.** A stage that is not built yet is `components/stub_shaft.json`: one massless shaft,
 joined 1:1 to its neighbours. It adds no inertia and no degree of freedom, so a system of real
 components and stubs gives exactly the results of its real components. The 2004-2005 drivetrain
 (`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
-with every stage out to the tyres stubbed. A test holds it to the DCCD's conformance vectors.
+(root), the transfer driven gear (`components/transfer_driven_gear.json`, joined to the carrier by
+an external `gear_mesh`, 22:22), and stubs for every stage beyond, out to the tyres.
+
+**Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
+driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its
+own `pivot` by its own angle.
 
 ## 10. Conformance
 

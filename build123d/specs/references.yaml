@@ -7,7 +7,30 @@
 sources:
   sm_6mt:
     title: "Manual Transmission and Differential 6-Speed (6MT)"
-    kind: Subaru service manual section (model year not stated in the section)
+    kind: Subaru service manual section (model year not stated in the section; fsm_2004 has the same pages, so it holds for 2004)
+  fsm_2004:
+    title: "2004 Subaru Impreza WRX STi service manual, Manual Transmission and Differential (6MT), sections 1, 12, 14, 15, 16, 18"
+    kind: Subaru factory service manual, 2004 model year (the year this model is for)
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Same section and page numbers as sm_6mt, so sm_6mt's facts hold for 2004. Spec table (6MT-6):
+      transfer gear helical, 1.000; front and rear final drive hypoid, 3.900. Exploded view MT-00945
+      (6MT-7); transfer drive gear MT-00505..00509 (6MT-56/57); transfer driven gear MT-00951,
+      MT-00511..00514 (6MT-58/59); thrust washer tables 6MT-51/52; centre differential MT-00952 (6MT-60).
+  rallispec:
+    title: "RalliSpec product pages (parts vendor): transfer gear sets, transfer output shaft rear bearing, 6MT extension housing"
+    kind: vendor descriptions, read 2026-12-08
+    url: https://www.rallispec.com/products/transfer-output-shaft-rear-roller-bearing-6mt
+    note: >
+      Rear (larger) transfer driven shaft bearing: tapered roller, cone 30 x 20 mm, cup 62 x 17 mm,
+      Subaru 806322061/806322062, shim between cup and housing. Standard output spline 25 teeth
+      (xshift-transfer-gear-set pages). Fits STI MY01-21 (6MT TY856).
+  legacypic_ty856wb6ja:
+    title: "LegacyPic transmission type TY856WB6JA (JDM Impreza WRX STi spec C, 2004-2005)"
+    url: https://legacypic.uk/transmission/search.php?type=ty856wb6ja
+    note: >
+      Not the USDM box (its 5th/6th differ) but the same family: rear drive transfer 1.000, front diff
+      helical LSD 39:10 = 3.900, rear 3.900.
   trb_203:
     title: "Technician Reference Booklet, 6 Speed Manual Transmission, Module 203 (MSA5P0473C)"
     kind: Subaru of America technical training, June 2008

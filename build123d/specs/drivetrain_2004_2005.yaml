@@ -53,13 +53,16 @@ stages:
 
   # ---- rear path -------------------------------------------------------------------------
   transfer_driven_gear:
-    status: stub
-    stands_for: transfer driven gear and the rear drive shaft in the extension case
-    connects: {to: dccd.carrier, kind: gear_mesh, via: "transfer drive gear (modelled in the DCCD spec, on the carrier)"}
-    recalled: >
-      Meshes with the transfer drive gear, so it turns the other way at the tooth ratio; the
-      overall rear ratio must equal the front's. Unverified.
-    evidence_needed: [tooth count (the drive gear's 40 is an estimate too), helix angle and hand, shaft and bearings]
+    status: modelled
+    spec: specs/transfer_gears_2004_2005.yaml
+    component: sim/components/transfer_driven_gear.json
+    stands_for: transfer driven gear and the rear drive shaft in the extension case (one piece)
+    connects: {to: dccd.carrier, kind: gear_mesh, port: gear,
+               via: "transfer drive gear (built with the DCCD, splined to the carrier)"}
+    note: >
+      External helical mesh, 1.000 (service manual 2004, 6MT-6): the driven shaft turns the other way
+      at the carrier's speed. Teeth from specs/transfer_gears_2004_2005.yaml.
+
   propshaft:
     status: stub
     stands_for: two-piece propeller shaft with a centre bearing and universal joints
@@ -88,5 +91,6 @@ stages:
 coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (manual for now)"}
 note: >
   Left and right sides share one stub per axle until each differential is built; the wheels then
-  split into four. Stub connections are 1:1 and keep the direction of rotation; a real gear mesh
-  (the transfer gears) will reverse it, and the ports downstream will read accordingly.
+  split into four. Stub connections are 1:1 and keep the direction of rotation. The transfer gears
+  reverse it: from the propeller shaft on, the rear path turns opposite to the DCCD carrier.
+  The DCCD is the system's root component: its ids keep no prefix (sim/SPEC.md section 9).

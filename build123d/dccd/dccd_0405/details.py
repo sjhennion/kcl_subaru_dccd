@@ -118,7 +118,7 @@ def transfer_drive_gear(spec) -> Solid:
     from dccd.gears import internal_space
     px, t, c = Px(spec), spec["rings"]["transfer_drive_gear"], spec["carrier"]
     z0, z1 = px.z(t["x_px"][0]), px.z(t["x_px"][1])
-    mg = 2 * px.r(t["tip_r_px"]) / (t["teeth"] + 2)
+    mg = t["normal_module_mm"] / cos(radians(t["helix_deg"]))         # transverse module
     gear = helical_gear(t["teeth"], mg, z0, z1, t["helix_deg"], hand=1 if t["hand"] == "right" else -1)
     gear += annulus(z0, z1, 0, mg * (t["teeth"] / 2 - GEAR.dedendum) + 0.05)
     # Bore: the internal spline that mates the carrier's output spline (same module and teeth).

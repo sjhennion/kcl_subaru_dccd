@@ -563,10 +563,13 @@
     sys.components.forEach(function (c) {
       var d = docs[c.id];
       if (!d || d.format !== "drivetrain-component/1") throw new Error("component " + c.id + " is missing");
-      var P = function (id) { return c.id + "." + id; };
+      // Ids are prefixed "<component>." unless the entry gives its own prefix ("" for the root).
+      var pre = c.prefix == null ? c.id + "." : c.prefix;
+      var P = function (id) { return pre + id; };
       d.bodies.forEach(function (b) {
         var nb = JSON.parse(JSON.stringify(b));
         nb.id = P(b.id);
+        if (known[nb.id]) throw new Error("two components define body " + nb.id);
         if (nb.orbits) nb.orbits.carrier = P(nb.orbits.carrier);
         known[nb.id] = true;
         out.bodies.push(nb);
@@ -593,7 +596,8 @@
         var np = JSON.parse(JSON.stringify(pt));
         if (np.body) np.body = P(np.body);
         if (np.element) np.element = P(np.element);
-        portOf[P(pt.id)] = np;
+        portOf[c.id + "." + pt.id] = np;                    // system ports name "<component>.<port>"
+        np.component = c.id;
       });
     });
     (sys.connections || []).forEach(function (cn) {
@@ -610,6 +614,7 @@
       if (!src) throw new Error("system port " + sp.id + " comes from unknown port " + sp.from);
       var np = JSON.parse(JSON.stringify(src));
       np.id = sp.id;
+      delete np.component;
       if (sp.role) np.role = sp.role;
       out.ports.push(np);
     });

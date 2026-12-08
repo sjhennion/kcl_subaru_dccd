@@ -9,7 +9,8 @@ from build123d import Location
 from dccd.dccd_0405.assembly import EXPLODE
 
 # Order of the assemblies along the axis, front to back, for the compounding part-explode.
-EXPLODE_CHAIN = ["front_cover", "lsd_clutch", "planetary", "ball_cam", "pilot_clutch", "electromagnet", "rear_output"]
+EXPLODE_CHAIN = ["front_cover", "lsd_clutch", "planetary", "ball_cam", "pilot_clutch", "electromagnet", "rear_output",
+                 "transfer_driven"]   # the transfer driven gear (drivetrain/transfer.py) moves with the drive gear
 # The case shell encloses the packs and the planetary, so it cannot move as a block: it stays
 # with the anchor, and the front cover (snap ring, top cap, washer) leads the chain instead.
 FRONT_COVER = ("oil_pump_drive_gear", "snap_ring", "top_cap", "lsd_washer")

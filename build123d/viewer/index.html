@@ -109,7 +109,7 @@ function shown(id){
 // Views: end (planetary), side (axis), output (transfer drive gear).
 const views={end:{key:'end',title:'End view (from the front)',flipU:true,t:null},
              side:{key:'side',title:'Side section',flipU:false,t:null},
-             output:{key:'output',title:'Rear output: transfer drive gear',flipU:true,t:null}};
+             output:{key:'output',title:'Rear output: transfer gears (drive gear on the carrier, driven gear above)',flipU:true,t:null}};
 // Narrow screens start on the end view alone (it is the one that turns with the simulation).
 if(matchMedia('(max-width:640px)').matches){viewMode='end';document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==='end'));}
 function boxes(){

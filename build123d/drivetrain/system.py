@@ -18,17 +18,33 @@ def load(path: Path = SPEC) -> dict:
     return yaml.safe_load(path.read_text())
 
 
-def system(spec: dict, dccd_component: dict) -> dict:
+def _body(ref: str, root: str) -> str:
+    """'dccd.carrier' -> 'carrier' for the root component, whose ids keep no prefix."""
+    return ref.split(".", 1)[1] if ref.startswith(root + ".") else ref
+
+
+def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
     stages = spec["stages"]
     components, connections, ports = [], [], []
     for sid, st in stages.items():
         if st["status"] == "stub":
             components.append({"id": sid, "file": STUB, "status": "stub", "stands_for": st["stands_for"]})
-            to = st["connects"]["to"]
+            to = _body(st["connects"]["to"], root)
             connections.append({"type": "ratio", "a": f"{sid}.shaft", "b": to, "ratio": 1,
                                 "note": f"stub: {st['connects']['kind']} to {to}, 1:1 until {sid} is built"})
         else:
-            components.append({"id": sid, "file": st["component"].removeprefix("sim/"), "status": st["status"]})
+            entry = {"id": sid, "file": st["component"].removeprefix("sim/"), "status": st["status"]}
+            if sid == root:
+                entry["prefix"] = ""
+            components.append(entry)
+            c = st.get("connects")
+            if c and c["kind"] == "gear_mesh":
+                pair = yaml.safe_load((ROOT / st["spec"]).read_text())["pair"]
+                connections.append({"type": "gear_mesh", "a": _body(c["to"], root), "b": f"{sid}.shaft",
+                                    "teeth_a": pair["teeth"], "teeth_b": round(pair["teeth"] / pair["ratio"]),
+                                    "note": f"{c['via']}; external mesh, ratio {pair['ratio']:.3f}"})
+            elif c:
+                raise ValueError(f"{sid}: no connection rule for {c['kind']}")
         if "port" in st:
             p = st["port"]
             ports.append({"id": p["id"], "from": f"{sid}.in" if p["id"] == "input" else f"{sid}.out", "role": p["role"]})
@@ -39,11 +55,11 @@ def system(spec: dict, dccd_component: dict) -> dict:
         "id": spec["system"],
         "name": spec["applies_to"],
         "integration": dccd_component["integration"],
-        "coordinates": [f"dccd.{c}" for c in dccd_component["coordinates"]],
+        "coordinates": list(dccd_component["coordinates"]),
         "components": components,
         "connections": connections,
         "ports": ports,
-        "provenance": {"spec": "specs/drivetrain_2004_2005.yaml",
+        "provenance": {"spec": "specs/drivetrain_2004_2005.yaml", "root": root,
                        "stubs": [c["id"] for c in components if c["status"] == "stub"]},
     }
 

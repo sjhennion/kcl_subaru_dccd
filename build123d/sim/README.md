@@ -86,6 +86,11 @@ In the browser, load `engine.js` (`window.DrivetrainSim`) and, for the DCCD nami
 built like the DCCD, CAD and physics together from evidence; until then it is a stub
 (`components/stub_shaft.json`, massless, 1:1). `python -m drivetrain.system` (also run by
 `build_viewer.py`) writes `systems/drivetrain_2004_2005.json`; `mergeSystem` in `engine.js` joins it
-into one component. With every outside stage a stub, the system reproduces the DCCD's conformance
-results exactly (`test/system.test.js`), so each real part that replaces a stub changes the
-numbers only by what it adds.
+into one component; the DCCD is its root, so its ids keep no prefix.
+
+Built so far: the **transfer driven gear** (`specs/transfer_gears_2004_2005.yaml`,
+`drivetrain/transfer.py`, `components/transfer_driven_gear.json`). 1:1 and helical (2004 service
+manual), so the rear path past it turns the other way. The viewer runs the whole system; the DCCD
+layer (`dccd_sim.js`) gives port settings and readings in the DCCD members' sense (the rear port in
+the carrier's), so its controls mean the same with or without the stages around it. A test holds
+the system's steady results to the DCCD's alone (`test/system.test.js`).

@@ -19,7 +19,7 @@ const SERIES=[{k:'front',name:'Front (sun)',short:'Front',v:'--s1'},{k:'rear',na
 const PORTS={
   input:{title:'Input',sub:'differential case, driven by the transmission',modes:['torque','speed']},
   front:{title:'Front output',sub:'sun gear, to the front drive shaft',modes:['load','speed','torque']},
-  rear:{title:'Rear output',sub:'carrier, to the transfer drive gear',modes:['load','speed','torque']}};
+  rear:{title:'Rear output',sub:'carrier, through the transfer gears (1:1) to the rear; set in the carrier\'s sense',modes:['load','speed','torque']}};
 const MODE={torque:'Torque',speed:'Speed',load:'Road load'};
 const SLIDERS={ // per mode: [key, label, min, max, step, unit]
   torque:{input:[['torque','Drive torque',-500,1500,10,'N·m']],out:[['torque','Load torque',0,1500,10,'N·m']]},
@@ -48,7 +48,7 @@ function renderPorts(){
       '<div class="seg" role="group" aria-label="'+P.title+' drive">'+P.modes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(u.mode===m)+'">'+MODE[m]+'</button>').join('')+'</div>'+
       slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
       '</fieldset>');}
-  const sup=simModel?simModel.sim.elements.find(e=>e.id==='coil').supply_voltage:13.5;
+  const sup=simModel&&simModel.simDoc?simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage:13.5;
   h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>PWM duty from the DCCD ECU, of a '+sup+' V supply (53.9 % = full lock in the 2008 ECU)</span></legend>'+
     '<div class="prow"><span>Duty</span><input type="range" data-key="coil" min="0" max="100" step="0.5" value="'+UI.coil+'" aria-label="Coil PWM duty"><output>'+dutyText(UI.coil,sup)+'</output></div>'+
     '<div class="prow"><label class="ctl" style="grid-column:1/3"><input type="checkbox" data-key="pwm_sw"'+(UI.pwm.sw?' checked':'')+'> Pulse the PWM (on/off switching)</label>'+
@@ -101,7 +101,7 @@ function pose(){if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut
 // backwards). The simulation itself is unchanged.
 function viewAngles(a){
   if(!a||!$('simRel')||!$('simRel').checked)return a;
-  const c=a.carrier||0,o={};for(const k in a)o[k]=a[k]-c;if(simModel)for(const b of simModel.sim.bodies)if(b.fixed)o[b.id]=-c;return o;}
+  const c=a.carrier||0,o={};for(const k in a)o[k]=a[k]-c;if(simModel&&simModel.simDoc)for(const b of simModel.simDoc.bodies)if(b.fixed)o[b.id]=-c;return o;}
 let flow=null,lastAngles=null;
 function ensureExtras(){
   if($('flowCard'))return;
@@ -119,18 +119,29 @@ function ensureExtras(){
   card.innerHTML='<h2>Power flow</h2><div id="flow"></div><p class="note">Solid links carry torque, thicker for more; dashed links carry force. Markers in the boxes turn with each part (pinions: their spin on their pins). Mesh torques are shown without the parts\' inertia.</p>';
   head.insertAdjacentElement('afterend',card);
 }
+// A model may carry a drivetrain system (the DCCD as its root plus the stages built around it, the
+// rest stubs): merge it into one component, as every engine does (SPEC.md section 9).
+function simDoc(m){
+  if(!m||!m.sim)return null;
+  if(m.sim.format!=='drivetrain-system/1')return m.sim;
+  if(!m._merged)m._merged=DrivetrainSim.mergeSystem(m.sim,m.sim_components);
+  return m._merged;
+}
 function initSim(m){
   simModel=m&&m.sim?m:null;$('tabSim').hidden=!simModel;if(!simModel)showTab('inspect');
-  if(opts.onInit)opts.onInit(simModel?simModel.sim:null);
+  const doc=simModel&&window.DrivetrainSim?simDoc(simModel):null;
+  if(simModel)simModel.simDoc=doc;
+  if(opts.onInit)opts.onInit(doc);
   if(!simModel||!window.DCCDSim){sim=null;return;}
-  sim=new DCCDSim.DCCD(m.sim);
+  sim=new DCCDSim.DCCD(doc);
   ensureExtras();
-  flow=window.FlowChart?FlowChart.create($('flow'),m.sim):null;
+  flow=window.FlowChart?FlowChart.create($('flow'),doc,m.sim_components&&m.sim_components.dccd):null;
   $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
   buildCharts();
   applyPreset(PRESETS[0].id);
-  const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=m.sim.elements.find(e=>e.type==='ball_cam');
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated. The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+  const lsd=doc.elements.find(e=>e.id==='lsd'),cam=doc.elements.find(e=>e.type==='ball_cam');
+  const stubs=(m.sim.components||[]).filter(c=>c.status==='stub').length;
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated.'+(m.sim.format==='drivetrain-system/1'?' The rear path runs through the transfer gears (1:1, helical; they reverse its direction); the '+stubs+' stages beyond them, out to the tyres, are stubs until built, so the outputs end in road loads.':'')+' The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
 }
 
 function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
@@ -245,7 +256,7 @@ $('simCsv').onclick=downloadCsv;
 $('simRate').onchange=()=>drawSim(true);
 $('simPorts').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
 $('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
-  if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.sim.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
+  if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
   UI[k][key]=v;
   const unit=(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=v+' '+unit;pushPorts();});
 $('simPorts').addEventListener('change',e=>{const t=e.target,key=t.dataset.key;

@@ -15,21 +15,35 @@
   "use strict";
   var RPM = Math.PI / 30;
 
-  /** Port settings in the viewer's style (camelCase) to the engine's (SPEC.md names). */
-  function toEngine(p) {
+  /** Port settings in the viewer's style (camelCase) to the engine's (SPEC.md names). f is the port's
+   *  speed per unit speed of the DCCD member it stands for (1 on the DCCD alone; -1 for the rear port
+   *  of a system, past the transfer gears): settings are given in the member's sense. */
+  function toEngine(p, f) {
     var s = { mode: p.mode };
-    if (p.mode === "torque") s.torque = p.torque;
-    else if (p.mode === "speed") { s.speed = p.speed; s.follow = p.follow; }
-    else { s.road_speed = p.roadSpeed; s.grip = p.grip; s.stiffness = p.stiffness; s.load_inertia = p.loadInertia || 0; }
+    if (p.mode === "torque") s.torque = p.torque / f;
+    else if (p.mode === "speed") { s.speed = p.speed * f; s.follow = p.follow; }
+    else { s.road_speed = p.roadSpeed * f; s.grip = p.grip / Math.abs(f); s.stiffness = p.stiffness / (f * f);
+           s.load_inertia = (p.loadInertia || 0) / (f * f); }
     return s;
   }
+  var MEMBER = { input: "ring", front: "sun", rear: "carrier" };
   function defaultPort(mode) {
     return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05 };
   }
 
+  /** component: the DCCD's component document, or a system merged around it (DS.mergeSystem) in
+   *  which the DCCD is the root (its ids unprefixed) and its ports may sit further out. */
   function DCCD(component) {
     this.engine = new DS.Engine(component);
     this.component = component;
+    var e = this.engine, self = this;
+    this.factor = {};
+    Object.keys(MEMBER).forEach(function (id) {     // port speed / member speed (both rows of N are parallel)
+      var g = e.ports[e.portIndex[id]].G, n = e.N[e.bi[MEMBER[id]]], gn = 0, nn = 0;
+      for (var i = 0; i < g.length; i++) { gn += g[i] * n[i]; nn += n[i] * n[i]; }
+      var f = gn / nn;
+      self.factor[id] = Math.abs(f - Math.round(f)) < 1e-9 ? Math.round(f) : f;   // exact 1:1 stays exact
+    });
     this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
     this.camDoc = component.elements.filter(function (x) { return x.id === "cam"; })[0];
     this.reset();
@@ -46,7 +60,7 @@
   DCCD.prototype.setSpeed = function (w) { this.engine.setSpeed(w); return this; };
 
   DCCD.prototype._push = function () {
-    for (var id in this.ports) this.engine.setPort(id, toEngine(this.ports[id]));
+    for (var id in this.ports) this.engine.setPort(id, toEngine(this.ports[id], this.factor[id]));
     this.engine.setInput("coil", this.coil.duty);
     this.engine.setOption("pwm_switching", !!this.coil.switched);
     this.engine.setOption("pwm_frequency", this.coil.frequency || null);
@@ -65,7 +79,9 @@
     var e = this.engine, r = function (n) { return e.read(n); };
     var w = { input: r("bodies.ring.speed"), front: r("bodies.sun.speed"), rear: r("bodies.carrier.speed") };
     // Port torque is what the outside applies; at the outputs the DCCD delivers the opposite.
-    var Tin = r("ports.input.torque"), Tf = -r("ports.front.torque"), Tr = -r("ports.rear.torque");
+    // (in the DCCD members' sense: a port past a gear pair reads its torque times the speed factor)
+    var F = this.factor;
+    var Tin = r("ports.input.torque") * F.input, Tf = -r("ports.front.torque") * F.front, Tr = -r("ports.rear.torque") * F.rear;
     var sum = Tf + Tr, cap = r("elements.lsd.capacity"), TL = r("elements.lsd.torque");
     var angles = {};
     this.component.bodies.forEach(function (b) { angles[b.id] = b.fixed ? 0 : e.bodyAngle(b.id); });
