@@ -1,0 +1,275 @@
+# Evidence from https://youtu.be/PLmh4UDFyMY  "What does an STI Driver Controlled Center Differential (DCCD)
+# actually do?" (FlatironsTuning, uploaded 2026-05-08), 1920x1080, 15:32.
+# An explainer, not a teardown. Hardware appears only in two places:
+#   00:55-01:32  Rally Spec ("Dave") handles an "older style" DCCD, split-screened with manual pages
+#   05:46-06:02  the same footage reused (carrier side view, sun gear in the carrier)
+# Everything else is dyno, interview, on-screen Subaru documents and a rally-car test (whole video
+# reviewed on 4 s overview sheets, the two hardware segments at 0.5-1 s).
+#
+# transcript.json (parseable) / transcript.txt: the full YouTube auto-caption transcript, with chapters,
+# speakers and caption corrections. Entries below with `category: function` are about how the unit
+# works; `category: geometry` are about its shape. Check `applies_to` before using a function fact:
+# most of the test footage is NOT a 2004-2005 unit.
+
+- id: unit_identification
+  category: geometry
+  value: "2004-2005 type (early, electromagnetic-only, 3-ball cam) for the Rally Spec footage 00:55-01:32 and 05:46-06:02"
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:08.0"}
+  method: >
+    narration 00:55 "This is the older style DCCD"; the cam at 01:07-01:08 carries 3 balls; the case-end view at
+    01:03.5 matches photo 179 of the 2004 New Model Update booklet shown on screen at 01:06 (same tabs, gear ring,
+    splined hub, two knurled pins)
+  proof: [proof/PLmh4UDFyMY_00-01-08.0_cam_3_balls_waffle_pilot_plate.png]
+  confidence: medium
+  notes: model year not stated; 0:56-1:00 compares it with Flatirons' "newer Pikes Peak diff" (right half of the frame, not used).
+
+- id: documents_shown_2004_new_model_update
+  category: function
+  value: >
+    Subaru "Technicians Reference Booklet, 2004 New Model Update" (module 913, April 2003), DCCD pages
+    with photos 179-190 (p.75 visible), shown at 01:06-01:29 and 05:00-06:08. NOT in specs/references.yaml
+    sources (which cite trb_203, June 2008); it is the 2004-specific booklet and worth adding.
+  applies_to: 2004 (booklet is the 2004 model-year update)
+  source: {video: PLmh4UDFyMY, timestamp: "01:16.5"}
+  quotes:
+    - {at: "01:06.0", photo: 179, text: "The following 4 pages explaining the DCCD are for general information only. Do not disassemble the DCCD center differential as it is not serviceable."}
+    - {at: "01:06.0", photo: 179, text: "1. Controlled with chopper voltage signal (300 to 2 K HZ). Maximum current use is 4 amps."}
+    - {at: "01:16.5", text: "3. The needle bearing provides a support for the pilot clutch hub. The inner splines of the pilot clutch plates engage with the pilot clutch hub. The armature is located on top of the pilot clutch plates to apply pressure, engaging the pilot clutch hub to the differential case. The three metal balls are used to push up on the planetary assembly."}
+    - {at: "01:16.5", photo: 183, text: "4. The top of the planetary assembly houses the LSD clutch which is used to control the speed of the sun gear and planetary carrier."}
+    - {at: "01:16.5", photo: [184, 185], text: "5. The splines at the bottom of the planetary assembly are used to secure the transfer drive gear."}
+    - {at: "01:24.0", text: "6. Power flows into the differential case to the planet gears. Power then splits, the planetary carrier driven by the planet gears power the rear wheels. The sun gear, powered by the planet gears powers the front wheels. The speed of the sun compared to the speed of the planetary carrier determines the power split of the front and rear wheels."}
+    - {at: "01:24.0", photo: [188, 189], text: "7. The limited slip differential clutch is used to hold the sun gear and push down on the planetary carrier. This braking action changes the output distribution of power."}
+    - {at: "01:24.0", photo: 190, text: "8. Case with sun gear installed."}
+  method: read from the on-screen pages (right half of the split screen); no crop included, the text is quoted in full
+  confidence: high (text legible)
+  notes: >
+    Agrees with references.yaml power_path (2004-2005) and coil (4 A, 300-2000 Hz). Photo 183 shows the carrier
+    top with 3 cross-head screws and 6 round pin ends; photo 184 is the carrier side view with the output spline
+    stub; photo 185 the carrier with the splined hub up; photo 189 a plate with 4 round holes and 8 tabs (top cap).
+
+- id: function_power_flow_2004
+  category: function
+  value: "input: differential case (internal ring gear) -> planet gears; output rear: planetary carrier (splined stub -> transfer drive gear); output front: sun gear (splined bore -> front drive pinion shaft)"
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "05:33.0"}
+  method: "2004 booklet item 6 (see above), read aloud 05:33-06:08; Rally Spec narration 00:59-01:31"
+  confidence: high (documented), already in references.yaml power_path
+  notes: >
+    Rally Spec 00:59: "These splines here are driven off of the output shaft of the transmission" while showing the
+    internally splined hub at the top-cap end (01:03.5 view) -> that hub spline is the case's input spline.
+    01:26: the sun gear "...splined to the front pinion" (caption reads "blind to"). 01:31: "These splines here
+    engage your transfer gear" (carrier output stub). Sequence named at 01:05-01:21: case, electromagnet, pilot
+    clutch plates, "heavy steel plate" the electromagnet pulls (armature), planetary set, ramps (balls) that push
+    the planetary up into the LSD clutch plates that sit on top, sun gear.
+
+- id: function_operation_principle
+  category: function
+  value: >
+    The center diff is always a torque-biasing planetary (fixed split set by the tooth counts); the DCCD can only
+    add clutch locking on top of it, from the free split up to 50:50. Coil current (PWM duty) -> armature pulls
+    the pilot clutch -> ball cam pushes the carrier -> LSD clutch locks sun to carrier.
+  applies_to: all DCCD generations (narration); free split 35:65 for 2004-2005, 41:59 later
+  source: {video: PLmh4UDFyMY, timestamp: "06:08.6"}
+  method: narration 06:08-07:17 and 09:00-10:00 (transcript.json), backed by the 2004 booklet items 3-7
+  confidence: medium (explainer narration)
+  notes: >
+    Narrator 09:14 "early STIs had a different ratio of teeth between the planetary gears and the sun gear ... 65/35,
+    then pretty much starting in 2007 through 2021 ... 59/41". With no current and one axle slipping, torque
+    "leaks" to the slipping axle (07:17-07:43, 09:40-09:58). Devin Hoffman 02:05-02:58: more current ("pulse")
+    = closer to 50:50; auto mode varies the duty continuously with wheel speed, braking and yaw.
+
+- id: function_2008_power_split_chart
+  category: function
+  value:
+    columns: [duty_ratio_pct, lock_ratio_pct, rear_pct, front_pct]
+    rows:
+      - [53.9, 100, 50.0, 50.0]
+      - [43.5, 85, 51.8, 48.2]
+      - [34.1, 65, 53.6, 46.4]
+      - [25.7, 35, 55.4, 44.6]
+      - [17.6, 15, 57.2, 42.8]
+      - [0, 0, 59.0, 41.0]
+  applies_to: "2008MY (41:59 unit) - NOT 2004-2005"
+  source: {video: PLmh4UDFyMY, timestamp: "03:04.0"}
+  method: >
+    "2008 DCCD Power Split Chart", 2008 New Model Update WRX STI (module 917), p.240, on screen 02:48-03:20 and
+    08:38-10:00; caption: "The power split from the front to rear is 41 (front) to 59 (rear). The difference
+    between the two percentages to 50% is affected by the DCCD controls." p.239: "Example of Duty ratio (53.9)
+    for the DCCD at the DCCD Control Unit" (manual full lock).
+  proof: [proof/PLmh4UDFyMY_00-03-04.0_2008_power_split_chart.png]
+  confidence: high (legible table)
+  notes: >
+    Front share = 41 + 9 x lock_ratio/100 in every row, i.e. the lock ratio interpolates linearly between the free
+    split and 50:50. Full lock at 53.9 % duty. No equivalent table for 2004-2005 is shown; if the same control law
+    applied, the 2004-2005 front share would run 35 -> 50 % (assumption, not shown).
+
+- id: function_dyno_test_rollers_locked
+  category: function
+  value:
+    readings:   # "Torque Split % L" on the dyno screen = rear share (rear / (front + rear)), checked from the lb-ft values
+      - {t: "04:16.0", split_pct_rear: 51.4, torque_rear_lbft: 159.2, torque_front_lbft: 150.9, speed_kph: 52}
+      - {t: "04:20.0", split_pct_rear: 51.5, torque_rear_lbft: 162.9, torque_front_lbft: 153.7, speed_kph: 52}
+      - {t: "04:24.0", split_pct_rear: 51.2}
+    result: "split stayed ~51-52 % rear while the MapDCCD manual control was swept from full open to full lock"
+  applies_to: "Flatirons' Pikes Peak car (later DCCD, aftermarket MapDCCD controller) - not a 2004-2005 unit"
+  source: {video: PLmh4UDFyMY, timestamp: "04:16.0"}
+  method: dyno screen (Dynojet); on-screen caption "Harvey is holding constant throttle and simultaneously adjusting manual MapDCCD control from full-open to full-lock"
+  proof: [proof/PLmh4UDFyMY_00-04-16.0_dyno_test1_split_unchanged.png]
+  confidence: medium (screen legible; readings at 4 s spacing)
+  notes: >
+    Explanation given 07:17-07:43: the dyno locks front and rear rollers to the same speed, so there is no speed
+    difference for the DCCD to act on - with no front/rear slip the planetary does not turn and the clutch state
+    does not change the measured split.
+
+- id: function_dyno_test_rear_unloaded
+  category: function
+  value:
+    readings:
+      - {t: "11:08.0", split_pct_rear: 35.1, torque_rear_lbft: 106.4, torque_front_lbft: 194.5}
+      - {t: "11:12.0", split_pct_rear: 23.1, torque_rear_lbft: 73.9, torque_front_lbft: 239.9}
+      - {t: "11:16.0", split_pct_rear: 23.1, torque_rear_lbft: 74.9, torque_front_lbft: 242.7}
+      - {t: "11:20.0", split_pct_rear: 33.8, torque_rear_lbft: 108.2, torque_front_lbft: 209.3}
+      - {t: "11:24.0", split_pct_rear: 22.6, torque_rear_lbft: 80.4, torque_front_lbft: 268.7}
+    result: >
+      with the rear tyre barely touching the rear roller (10:10-10:58), the split swung between ~23 and ~35 %
+      rear as the control was moved; narrator 11:31-11:46: "That is the opposite of what would have thought. When
+      I was going open diff, it was adding torque to the front axle."
+  applies_to: "Flatirons' car (later DCCD, MapDCCD) - not a 2004-2005 unit"
+  source: {video: PLmh4UDFyMY, timestamp: "11:12.0"}
+  method: dyno screen; values at 11:08/11:16/11:20/11:24 read from 4 s overview frames and checked against rear/(front+rear)
+  proof: [proof/PLmh4UDFyMY_00-11-12.0_dyno_test2_split_varies.png]
+  confidence: low (test set-up improvised; which reading belongs to which control position is not shown)
+
+- id: function_rally_car_tight_circles
+  category: function
+  value: "manual fully open: tight circles with mild binding; manual full lock: heavy binding/chatter, car resists turning"
+  applies_to: "Flatirons rally car #429 (GD body, MapDCCD, clutch-type front/rear LSDs) - DCCD year not stated"
+  source: {video: PLmh4UDFyMY, timestamp: "13:23.8"}
+  method: narration and audio 12:01-13:52
+  confidence: medium (qualitative)
+
+- id: sun_teeth
+  category: geometry
+  value: 23
+  unit: count
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:28.0"}
+  method: >
+    sun held face-on above the carrier; polar unwrap restricted to the finger-free arcs (250-80 deg and 270-60 deg):
+    dominant harmonic 23 both times (the full circle gives 24 because the fingers hide teeth); 1:29 ellipse
+    unwrap top harmonic 25/24/23 (fingers again)
+  proof: [proof/PLmh4UDFyMY_00-01-28.0_sun_outer_23_arc_count.png]
+  confidence: medium
+  notes: second independent unit with a 23-tooth sun (LoJvThX5nyk counted 23 in two frames).
+
+- id: sun_bore_spline_teeth
+  category: geometry
+  value: "24 or 25 (unresolved)"
+  unit: count
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:28.0"}
+  method: >
+    bore nearly face-on (ellipse ratio 0.98-1.0). Full-circle ellipse unwrap: FFT peak 25 at 01:28 and 01:29.
+    Unrolled strip: 17 clean pitches over ~249 deg -> 24.6-25.0 (01:28), 24.4-24.95 (01:29). But the lower
+    ~110 deg is dark (cannot be counted), partial-arc pitch fits move from 24.5 to 26.9 with a few px of centre
+    error, and calibrating the centre on the 23-tooth outer ring gives 24.2-24.3 (01:28) / 23.2-24.3 (01:29).
+  proof:
+    - proof/PLmh4UDFyMY_00-01-28.0_sun_bore_spline_marks.png
+    - proof/PLmh4UDFyMY_00-01-28.0_sun_bore_spline_strip.png
+  confidence: low
+  notes: spec sun_bore_spline teeth 24 (estimate) is not contradicted. A face-on photo of the bore with the whole circle lit would settle it.
+
+- id: top_cap_hub_internal_spline_teeth
+  category: geometry
+  value: 43
+  unit: count
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:04.0"}
+  method: >
+    case end (top-cap end) face-on at 01:03.5, 01:04.0, 01:04.5. Ellipse fit on the spline band (96-100 % inliers),
+    unrolled at 4 px/deg with local contrast normalisation. 37 teeth are clean in every frame; the remaining arc
+    (image bottom, glare streak) holds 6 or 7. Raw peak picking gives 44, but in that arc the spacings drop to
+    21-26 px against 33-35 px elsewhere, i.e. one peak sits on the glare. A smooth perspective model fitted to the
+    37 clean teeth (9 fits: 3 frames x 3 rows) is best for N=43 every time: rms 0.12-0.50 deg vs 0.39-0.60 for 44
+    and 0.46-0.72 for 42.
+  proof:
+    - proof/PLmh4UDFyMY_00-01-04.0_cap_hub_spline_marks.png
+    - proof/PLmh4UDFyMY_00-01-04.0_cap_hub_spline_strip.png
+  confidence: low-medium (44 not excluded)
+  notes: >
+    spec top_cap.internal_spline teeth 40 (estimate) looks low. Narration 00:59 says this spline is driven by the
+    transmission's output shaft, i.e. it is the case input. Radius ratio spline-band / gear-band ~0.62 here vs
+    spec tip_r 95/165 = 0.58, consistent with the spec's cap hub + gear.
+
+- id: top_cap_gear_teeth
+  category: geometry
+  value: unresolved
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:04.0"}
+  method: >
+    ellipse unwrap of the external gear ring around the hub: only the lower ~200 deg shows teeth (the upper half is
+    hidden behind the hub flange); FFT 44/43 with false marks on the smooth upper arc. Partial-arc counts were shown
+    above to be unreliable, so no count is given.
+  confidence: n/a
+  notes: spec gear teeth 52 (estimate) neither confirmed nor refuted.
+
+- id: top_cap_end_features
+  category: geometry
+  value: "tabbed cap inside the case rim; external gear ring round an internally splined hub; two straight-knurled pins standing in two adjacent cap holes (~90 deg apart); a third hole empty; the 4th hidden"
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:03.5"}
+  method: photo; the same view and the same two knurled pins appear in the 2004 booklet photo 179 (01:06)
+  proof: [proof/PLmh4UDFyMY_00-01-03.5_cap_end_view_tabs_gear_spline.png]
+  confidence: medium (features) / low (pin angle, oblique view)
+  notes: the cap holes were empty in LoJvThX5nyk and c2Zt887PEjc, where the cap was shown loose; the pins may belong to the part beneath.
+
+- id: carrier_output_spline_teeth
+  category: geometry
+  value: 32
+  range: [30, 34]
+  unit: count
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "05:48.0"}
+  method: >
+    stub side-on (05:46-05:50 is one still, so one measurement). 11 grooves within +-60 deg; positions fitted with
+    x = xc + R sin(theta0 + k*pitch). The fit alone cannot separate N from R (N 30-36 all ~2.5 px rms); fixing R to
+    the silhouette half-width 157 +-5 px gives N ~33, and the grooves sit at the root, a few % inside the
+    silhouette, giving ~32.
+  proof: [proof/PLmh4UDFyMY_00-05-48.0_output_spline_side_grooves.png]
+  confidence: low
+  notes: "spec carrier.output_spline teeth 30 (estimate) is at the low edge of the range. Marks 7 and 8 in the proof are one groove split by the highlight."
+
+- id: carrier_output_stub_diameter_ratio
+  category: geometry
+  value: 0.37
+  tolerance: 0.015
+  unit: ratio (stub OD / carrier body OD at the rear plate)
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "05:48.0"}
+  method: "silhouette widths in the side view: stub 315 +-8 px, carrier body/rear plate 852 +-20 px"
+  proof: [proof/PLmh4UDFyMY_00-05-48.0_output_stub_vs_rear_plate_width.png]
+  confidence: medium
+  notes: >
+    spec draws the hub/stub at r 70 px against rear plate r 268 (0.26) - the stub looks ~40 % larger in diameter
+    than drawn (about r 100 px at that scale). The oblique rear view at 01:31.5 gives ~0.32 from the right half
+    only (finger hides the left edge), also above 0.26.
+
+- id: carrier_rear_face
+  category: geometry
+  value: "hub with external spline and an open bore; pin ends on the rear face each with a centre dimple inside a ring"
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:31.5"}
+  method: photo (oblique)
+  proof: [proof/PLmh4UDFyMY_00-01-31.5_carrier_rear_hub_spline_pin_dimples.png]
+  confidence: medium
+  notes: matches spec carrier.pins stake_mark (blingstrom photo 29).
+
+- id: ball_cam_ball_count
+  category: geometry
+  value: 3
+  applies_to: 2004-2005
+  source: {video: PLmh4UDFyMY, timestamp: "01:08.0"}
+  method: "cam seen from above, 3 balls in elongated ramps, sitting on the waffle-faced pilot plate (an arc slot visible in the plate)"
+  proof: [proof/PLmh4UDFyMY_00-01-08.0_cam_3_balls_waffle_pilot_plate.png]
+  confidence: high

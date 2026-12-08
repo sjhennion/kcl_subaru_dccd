@@ -8,3 +8,7 @@ YAML files refer to the original delivery.
 
 What changed in the model because of it is recorded in `specs/dccd_2004_2005.yaml`
 and `specs/references.yaml` (search for the video ids).
+
+The FlatironsTuning video (`PLmh4UDFyMY`) came with its full auto-caption transcript. Like the
+frames, it is the video's own content and is not stored here; the facts taken from it are quoted,
+with timestamps, in `PLmh4UDFyMY.evidence.yaml`.

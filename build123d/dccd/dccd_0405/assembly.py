@@ -35,6 +35,7 @@ COLORS = {
     "coil": Color(0.8, 0.45, 0.15),
     "electromagnet_yoke": Color(0.35, 0.35, 0.38),
     "front_drive_pinion_shaft": Color(0.30, 0.55, 0.85),   # front output (blue, as the front series)
+    "transfer_drive_gear_thrust_washer": Color(0.70, 0.72, 0.74),
     "transfer_drive_gear": Color(0.95, 0.45, 0.18),        # rear output (orange, as the rear series)
 }
 
@@ -74,9 +75,12 @@ def dccd_0405(spec=None, explode: float = 0.0, with_shaft: bool = True) -> Compo
                 m.move(Location((0, 0, explode * EXPLODE[name])))
         children.append(Compound(children=members, label=name))
     if with_shaft:   # the two outputs to the transmission
-        for label, part in (("front_output", P.front_drive_pinion_shaft(spec)), ("rear_output", D.transfer_drive_gear(spec))):
-            _color(part)
-            if explode:
-                part.move(Location((0, 0, explode * EXPLODE[label])))
-            children.append(Compound(children=[part], label=label))
+        outputs = {"front_output": [P.front_drive_pinion_shaft(spec)],
+                   "rear_output": [D.transfer_drive_gear_thrust_washer(spec), D.transfer_drive_gear(spec)]}
+        for label, members in outputs.items():
+            for part in members:
+                _color(part)
+                if explode:
+                    part.move(Location((0, 0, explode * EXPLODE[label])))
+            children.append(Compound(children=members, label=label))
     return Compound(children=children, label="dccd_2004_2005")

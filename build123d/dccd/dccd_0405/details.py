@@ -122,11 +122,18 @@ def transfer_drive_gear(spec) -> Solid:
     gear = helical_gear(t["teeth"], mg, z0, z1, t["helix_deg"], hand=1 if t["hand"] == "right" else -1)
     gear += annulus(z0, z1, 0, mg * (t["teeth"] / 2 - GEAR.dedendum) + 0.05)
     # Bore: the internal spline that mates the carrier's output spline (same module and teeth).
-    o, r_hub = c["output_spline"], px.r(c["hub"][3])
+    o, r_hub = c["output_spline"], px.r(c["output_stub"][3])
     mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)
     gear -= annulus(z0 - 1, z1 + 1, 0, mo * o["teeth"] / 2 - SPLINE.addendum * mo)
     gear -= internal_space(o["teeth"], mo, z0 - 1, z1 + 1, SPLINE, 0.15 * mo)
     return _one(gear, "transfer_drive_gear")
+
+
+def transfer_drive_gear_thrust_washer(spec) -> Solid:
+    """Thrust washer between the transfer drive gear and the centre differential (sizes documented, mm)."""
+    px, w = Px(spec), spec["rings"]["transfer_drive_gear_thrust_washer"]
+    z1 = px.z(w["x_px"])
+    return _one(annulus(z1 - w["thickness_mm"], z1, w["id_mm"] / 2, w["od_mm"] / 2), "transfer_drive_gear_thrust_washer")
 
 
 def snap_ring(spec) -> Solid:

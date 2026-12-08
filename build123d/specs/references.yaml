@@ -30,6 +30,16 @@ sources:
   video_tireside:
     title: "Subaru DCCD Differential Rebuild (YouTube, TIRESIDE, 2019-03-26), 3-ball unit"
     url: https://youtu.be/c2Zt887PEjc
+  trb_913:
+    title: "Technicians Reference Booklet, 2004 New Model Update (module 913, April 2003), DCCD pages, photos 179-190"
+    kind: Subaru of America technical training; the 2004-specific booklet
+    note: seen on screen in video_flatirons (01:06-01:29, 05:00-06:08); text quoted there; not held in this repo
+  video_flatirons:
+    title: "What does an STI Driver Controlled Center Differential (DCCD) actually do? (YouTube, FlatironsTuning, 2026-05-08)"
+    url: https://youtu.be/PLmh4UDFyMY
+    note: >
+      explainer; an early (3-ball) unit handled at 00:55-01:32 and 05:46-06:02; the dyno and rally
+      tests use later units with an aftermarket controller
   video_mooresport:
     title: "5 Signs It's Time to Overhaul Your DCCD (YouTube, MooreSport, 2024-08-01), transcript only"
     url: https://youtu.be/00aPoa7kK-U
@@ -80,6 +90,42 @@ facts:
       so Zs:Zr ~= 41:59. With 6 equally spaced pinions, (Zs+Zr) must be divisible
       by 6. Candidate sets (Zs, Zp, Zr) include (37,8,53), (42,9,60), (47,10,67),
       (52,11,74), (57,12,81). One tooth count from a photo picks the set.
+
+  - id: function_2004_booklet
+    applies_to: 2004 (and the 2004-2005 electromagnetic-only unit)
+    value: >
+      Coil on a chopper signal 300-2000 Hz, 4 A maximum. The needle bearing supports the pilot clutch
+      hub; the pilot plates' inner splines engage the hub; the armature sits on top of the pilot plates
+      and presses them to lock the hub to the case; three balls push the planetary assembly up into the
+      LSD clutch on top. Splines at the bottom of the planetary carry the transfer drive gear. Power
+      enters the case, goes to the planet gears, then splits: the carrier drives the rear wheels, the
+      sun the front. The LSD clutch holds the sun gear and pushes down on the planetary carrier.
+    note: matches the model's layout and power path (and the coil facts from trb_203)
+    refs: [trb_913 items 1-8 (via video_flatirons 01:06-01:24)]
+  - id: case_input_spline
+    applies_to: 2004-2005
+    value: "the internally splined hub at the top-cap end is driven by the transmission's output shaft (the case input)"
+    refs: [video_flatirons 00:59]
+  - id: duty_lock_split_2008
+    applies_to: 2008MY hybrid DCCD (41:59) - NOT 2004-2005
+    value: {duty_pct: [53.9, 43.5, 34.1, 25.7, 17.6, 0], lock_pct: [100, 85, 65, 35, 15, 0], front_pct: [50.0, 48.2, 46.4, 44.6, 42.8, 41.0]}
+    note: >
+      front share = 41 + 9 x lock / 100: the control interpolates between the free split and 50:50;
+      full lock at 53.9 % duty. If the same control law applied to 2004-2005 the front share would run
+      35 to 50 % (an assumption; no 2004-2005 table has been seen).
+    refs: [2008 New Model Update module 917 p239-240 (via video_flatirons 03:04)]
+  - id: dyno_rollers_locked
+    applies_to: later unit with an aftermarket controller - NOT 2004-2005
+    value: "with both dyno rollers forced to one speed, the split stayed at ~51 % rear from full open to full lock"
+    note: >
+      Not what an open 2004-2005 unit would show: with no slip its friction-free planetary still splits
+      35:65 by the tooth counts. A near-even split with the clutch open suggests the later unit's
+      mechanical torque-sensing cam, which the 2004-2005 unit does not have.
+    refs: [video_flatirons 04:16-04:24]
+  - id: dyno_rear_unloaded
+    applies_to: later unit - NOT 2004-2005
+    value: "rear roller nearly unloaded: the split moved between ~23 and ~35 % rear as the control was changed"
+    refs: [video_flatirons 11:08-11:24]
 
   # --- LSD mechanism --------------------------------------------------------
   - id: ball_cam_ball_count

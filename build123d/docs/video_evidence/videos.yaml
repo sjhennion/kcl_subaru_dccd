@@ -62,13 +62,14 @@
   channel: FlatironsTuning
   uploaded: 2026-05-08
   resolution: 1920x1080
-  unit: shows an "older style" unit briefly (00:56-01:32) next to a newer one
-  reviewed: full (00:40-02:40 inspected)
-  status: rejected
+  unit: "04-05 type for the Rally Spec footage (00:55-01:32, reused 05:46-06:02); the dyno and rally cars are later units"
+  reviewed: full (whole video on 4 s sheets; hardware segments at 0.5-1 s; transcript included)
+  status: used
   why: >
-    explainer: handheld close-ups are partial and split-screened with trb_203 pages that are already
-    in references.yaml; includes a clip of LoJvThX5nyk; the dyno part concerns the 59/41 (2008+)
-    unit. No new measurable facts.
+    first rejected after a partial look (00:40-02:40), then processed on request. Adds: sun 23 (another unit),
+    top-cap hub spline ~43, output spline ~32, stub/body diameter ratio 0.37 (spec 0.26), 3-ball cam; shows the
+    2004 New Model Update booklet (module 913) pages, not in references.yaml; and function data: 2008 duty ->
+    lock -> split chart, two dyno tests, rally-car test. Full auto-caption transcript in transcript.json.
 
 - id: GRehVGG3PSo
   url: https://youtu.be/GRehVGG3PSo

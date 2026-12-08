@@ -52,7 +52,7 @@ def part_motion(label, part):
         out["detail"] = -7
     elif label == "armature":
         out["detail"] = -4                # ahead of the first pilot plate (-3)
-    elif label == "transfer_drive_gear":
+    elif label.startswith("transfer_drive_gear"):
         out["detail"] = 0                 # its own link, behind the electromagnet
     elif label in FRONT_COVER:
         out["detail"] = {"oil_pump_drive_gear": -3, "snap_ring": -2, "top_cap": -1, "lsd_washer": 0}[label]

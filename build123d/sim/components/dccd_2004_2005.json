@@ -23,8 +23,8 @@
  "bodies": [
   {
    "id": "ring",
-   "mass": 1.7541813426335255,
-   "inertia": 0.004600455443834116,
+   "mass": 1.7545144814317044,
+   "inertia": 0.004600583543912784,
    "parts": [
     "differential_case",
     "top_cap",
@@ -47,8 +47,8 @@
   },
   {
    "id": "carrier",
-   "mass": 2.3825127987356334,
-   "inertia": 0.003133245042046456,
+   "mass": 2.5244264816496766,
+   "inertia": 0.0031678729281066622,
    "parts": [
     "carrier_front",
     "carrier_rear",

@@ -16,7 +16,7 @@ scale:
   # The scale is set by the gear module: mm_per_px = module_mm / module_px,
   # where module_px = ring pitch diameter (px) / ring teeth.
   module_mm: 1.5
-  status: estimate (two candidates; module 1.5 favoured by the LSD pack measurement)
+  status: estimate (module 1.5 favoured; 2.0 ruled out)
   note: >
     Two independent readings land on standard modules. Case OD = 115 mm (the
     original KCL estimate) gives module 1.48 -> 1.5 (case OD ~117 mm). The
@@ -27,6 +27,11 @@ scale:
     pack reads 16.6 +-0.3 mm, i.e. 1.38 mm per plate. The drawing's plates are
     7 px, which is 1.37 mm at module 1.5 and 1.83 mm at module 2.0. The drawing
     is schematic, so this points to 1.5 without settling it.
+    Against 2.0 (video PLmh4UDFyMY 05:48): the carrier's output stub is 0.32-0.37 of the carrier
+    body's diameter, about 52 mm at module 2.0, and the documented thrust washer that slides over
+    it has a 36.3 mm bore (sm_6mt 6MT-52). At module 1.5 it fits at a stub ratio of 0.34 or less
+    (the oblique view reads 0.32). The module-2.0 reading came from assuming the washer sat on the
+    drawn (smaller) hub, which the video refutes.
   axial_origin_px: 455        # front face of the differential case -> z = 0
 
 planetary:
@@ -114,7 +119,12 @@ rings:
       centre-ring windows (estimate: how it is driven is not seen).
     hub: {x_px: [398, 441], r_px: 122}
     dogs: {count: 4, x_px: [441, 447.5], width_px: 30, r_px: [101, 121]}
-    internal_spline: {teeth: 40, tip_r_px: 95, status: estimate (about 20 visible across half, blingstrom photo 18)}
+    internal_spline: {teeth: 43, tip_r_px: 95, status: "photo, low-medium: 43 in three frames, 44 not excluded (PLmh4UDFyMY 01:04); was 40"}
+    note_input: >
+      This internal spline is the case's INPUT: "these splines here are driven off of the output shaft
+      of the transmission" (PLmh4UDFyMY 00:59, Rally Spec, on an early unit). Two straight-knurled pins
+      stand in two adjacent cap holes in that video and in the 2004 booklet's photo 179 (not modelled:
+      they may belong to the part beneath).
     gear: {teeth: 52, x_px: [414, 440], tip_r_px: 165, helix_deg: 25, hand: left, status: "photo (hand) / estimate (teeth, angle)"}
   snap_ring:
     status: photo (blingstrom 16, 19) / estimate (section)
@@ -198,8 +208,14 @@ rings:
     tip_r_px: 165                    # estimate
     helix_deg: 25                    # estimate
     hand: right                      # estimate
+  transfer_drive_gear_thrust_washer: # documented: between the transfer drive gear and the centre differential
+    id_mm: 36.3                      # sm_6mt 6MT-52
+    od_mm: 52.0
+    thickness_mm: 1.10               # selectable 0.65-1.40 in 0.15 steps (sm_6mt 6MT-52); a mid value
+    x_px: 1039.5                     # rear face, against the transfer drive gear
+    status: documented (size) / estimate (position along the stub)
   sun_bore_spline:                   # sun gear bore -> front drive pinion shaft (blingstrom photo 24 shows it)
-    teeth: 24                        # estimate
+    teeth: 24                        # estimate; video PLmh4UDFyMY 01:28 reads 24 or 25 (unresolved)
     pitch_r_mm: 8.6
     status: estimate
 
@@ -207,13 +223,17 @@ carrier:
   status: measured_drawing / adjusted; features from blingstrom photos 23, 25-27, 29 and trb_203 photos 216-218
   front_plate: [572, 598, 98, 268]   # thickened from the drawing's 13 px: the photos show a stout plate
   rear_plate:  [728, 745, 98, 268]   # bore clears the sun gear tips (pitch + 1 m)
-  hub:         [745, 1130, 50, 70]   # output sleeve to the transfer drive gear. The drawing stops at x 1050
-                                     # ("off figure to the right"); extended so the gear sits behind the electromagnet
+  hub:         [745, 886, 50, 70]    # sleeve under the cam boss and pilot hub (drawing)
+  output_stub: [886, 1130, 50, 90]   # the splined stub the transfer drive gear sits on. The drawing stops at x 1050
+                                     # ("off figure to the right"); extended so the gear sits behind the electromagnet.
+                                     # Radius: photo (video PLmh4UDFyMY 05:48, stub OD / carrier body OD 0.37 side-on,
+                                     # ~0.32 oblique at 01:31.5) bounded by the documented thrust washer: its 36.3 mm
+                                     # bore must pass over the stub, so r <= 92 px at module 1.5. 90 px = 35.3 mm OD.
   cam_boss:    [745, 784, 70, 128]   # rear face = cam 2 (ball ramps)
   output_spline:                     # external spline on the hub end (blingstrom photo 27, splined stub)
     x_px: [1035, 1130]               # where the transfer drive gear sits (estimate: behind the electromagnet)
-    teeth: 30                        # estimate: about 13 visible across half the stub
-    status: estimate
+    teeth: 32                        # photo, low confidence: 30-34 from one side view (PLmh4UDFyMY 05:48); was 30
+    status: photo (low confidence)
   drum:                              # castellated drum on the front plate; LSD outer plates key into it
     x_px: [463, 572]                 # (blingstrom photos 25-27, trb_203 photos 217/218)
     r_px: [262, 277]

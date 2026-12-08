@@ -10,7 +10,8 @@ from dccd.dccd_0405.layout import load, planetary
 SPEC = load()
 PL = planetary(SPEC)
 from dccd.dccd_0405 import details as D                       # noqa: E402
-OUTPUTS = {"front_output": [P.front_drive_pinion_shaft(SPEC)], "rear_output": [D.transfer_drive_gear(SPEC)]}
+OUTPUTS = {"front_output": [P.front_drive_pinion_shaft(SPEC)],
+           "rear_output": [D.transfer_drive_gear_thrust_washer(SPEC), D.transfer_drive_gear(SPEC)]}
 ALL = [p for g in groups(SPEC).values() for p in g] + [p for v in OUTPUTS.values() for p in v]
 
 

@@ -52,6 +52,7 @@ EVIDENCE_0405 = [
     ("coil", "drawing", "Factory section; 1.0-2.0 ohm, max 4 A (TRB p81, p94)"),
     ("ball_bearing", "drawing", "Factory section; a bearing number would make it exact"),
     ("front_drive_pinion_shaft", "drawing", "Front output: transmission shaft splined into the sun gear, to the front differential (section from the factory drawing)"),
+    ("transfer_drive_gear_thrust_washer", "documented", "ID 36.3 / OD 52 mm, selectable thickness 0.65-1.40 mm (service manual 6MT-52); between the transfer drive gear and the centre differential"),
     ("transfer_drive_gear", "estimate", "Rear output: splined onto the carrier stub, drives the rear at 1:1 (service manual); size, teeth and helix estimated"),
 ]
 GROUP_NAMES = {

@@ -3,7 +3,10 @@
 Three teardown videos of early-style units were analysed frame by frame (`LoJvThX5nyk`, `bohp6JDQqv0`,
 `c2Zt887PEjc`), plus one manufacturer statement from a transcript (`00aPoa7kK-U`). All three teardowns
 show a 3-ball cam, so all are 2004-2005-type units. The second unit in `LoJvThX5nyk` after 07:37 is a
-later style and was not used. Each folder has `evidence.yaml` (ids match `specs/dccd_2004_2005.yaml` where
+later style and was not used. A fourth video, the FlatironsTuning explainer `PLmh4UDFyMY`, was added
+later: its Rally Spec segment (00:55-01:32) handles another 3-ball unit, and the rest is about how the
+DCCD works (Subaru booklet pages, dyno and rally-car tests). Its full transcript is included as
+`PLmh4UDFyMY/transcript.json` (parseable: chapters, speakers, caption corrections, timed segments). Each folder has `evidence.yaml` (ids match `specs/dccd_2004_2005.yaml` where
 possible), a `contact_sheet.jpg` of the frames kept, and `proof/` with marked crops. `videos.yaml` lists
 every video considered and why it was used or rejected.
 
@@ -45,7 +48,14 @@ every video considered and why it was used or rejected.
 - This agrees with the documented 35:65 split (23/65 = 0.354) and the assembly condition.
 
 ### 4. Gear counts and the carrier
-- **Sun = 23**, counted in two frames (`LoJvThX5nyk` 00:42.5, 04:22.5). Confirms the spec.
+- **Sun = 23**, counted in two frames (`LoJvThX5nyk` 00:42.5, 04:22.5) and again on a second unit
+  (`PLmh4UDFyMY` 01:28, finger-free arcs). Confirms the spec.
+- **Sun bore spline: 24 or 25, unresolved** (`PLmh4UDFyMY` 01:28-01:29). Full-circle FFT says 25, the
+  centre-calibrated fits lean to 24; the lower third of the bore is too dark to count. The spec's 24 stands.
+- **Carrier output spline ≈ 32 (30-34)**, from one side view (`PLmh4UDFyMY` 05:48); the spec's 30 is at
+  the low edge. Low confidence.
+- **The output stub is larger than drawn:** stub OD / carrier body OD = **0.37 ± 0.015** in the same side
+  view (spec 70/268 = 0.26). The oblique rear view at 01:31.5 gives ~0.32 from half the outline.
 - **Pins in 3 pairs**, measured over three frames: 49.6° within a pair, 70.4° between pairs. Inner pins
   sit at 0.922 × the outer pins' radius.
 - **Pinions are probably not 16 teeth.** With unshifted gears, sun 23 and ring 65, the measured pin
@@ -73,7 +83,11 @@ every video considered and why it was used or rejected.
   (`c2Zt887PEjc` 03:14, 03:38). Model it as its own part, not as features of the cap.
 - **Helix hand = left** (the spec estimate is right). Seen in two videos (`bohp6JDQqv0` 00:48,
   `c2Zt887PEjc` 03:08), with the gear axis vertical and the image not mirrored. Medium confidence.
-  The gear's tooth count is still open.
+  The gear's tooth count is still open (`PLmh4UDFyMY` 01:04 shows only the lower ~200° of it).
+- **Cap hub internal spline ≈ 43** (`PLmh4UDFyMY` 01:03.5-01:04.5, three frames; 44 not excluded), against
+  the spec's estimate of 40. The narrator says this spline is "driven off the output shaft of the
+  transmission", i.e. it is the case's input. Two straight-knurled pins stand in two adjacent cap holes
+  in that video and in the 2004 booklet's photo 179.
 - **The "4-tab plate, probably the armature"** in `references.yaml` (from the Jonny trans screenshots)
   is this 8-tab top cap. It is the "pressure plate" removed right after the main snap ring, with the
   LSD plates directly under it.
@@ -84,8 +98,24 @@ every video considered and why it was used or rejected.
 - Inside the case there are two sets of internal teeth: the ring gear near the open end and fine
   splines lower down for the pilot plates.
 - The sun gear is about 1.2 × as long as its tip diameter (low confidence).
-- The armature, the electromagnet end, bearing numbers, part numbers and the carrier output spline
-  count were not seen or not resolvable. No video opens the coil end.
+- The armature, the electromagnet end, bearing numbers and part numbers were not seen or not
+  resolvable. No video opens the coil end.
+
+### 11. How the unit works (function data)
+All in `PLmh4UDFyMY/evidence.yaml` (`category: function`) with timestamps; check `applies_to`.
+- **New source for the project:** the Subaru *Technicians Reference Booklet, 2004 New Model Update*
+  (module 913, April 2003), DCCD pages with photos 179-190, is shown on screen. It is the 2004-specific
+  booklet and is not among the `references.yaml` sources; the evidence file quotes items 1 and 3-8
+  verbatim: the coil runs on a 300-2000 Hz chopper signal, 4 A max; armature on the pilot plates; 3 balls
+  push the planetary up into the LSD clutch on top; case → planets → carrier (rear, via the splined stub
+  and transfer drive gear) and sun (front).
+- **Duty → lock → split table** (2008 booklet, **2008MY 41:59 unit only**): 0 % duty = 0 % lock =
+  41:59 front:rear; 53.9 % duty = full lock = 50:50; the front share is 41 + 9 × lock ratio. No 2004-2005
+  table is shown.
+- **Dyno, rollers locked:** the split stayed at ~51 % rear from full open to full lock, because with front
+  and rear forced to the same speed the planetary has nothing to act on. **Dyno, rear roller unloaded:**
+  the split moved between ~23 and ~35 % rear. **Rally car, tight circles:** full lock binds hard; open
+  turns freely. These are Flatirons' later cars, not 2004-2005 units.
 
 ## Still open, and what would settle each
 | item | what would settle it |
@@ -96,6 +126,8 @@ every video considered and why it was used or rejected.
 | top-cap helical gear tooth count | a face-on photo of the gear |
 | bow-tie window sizes | one inner plate photographed straight on, ideally with a rule |
 | screw size, bearing number, part numbers | close-ups of the heads, the bearing marking and part stamps |
+| sun bore spline (24 vs 25) | the sun gear's bore photographed straight on, fully lit |
+| cap hub spline (43 vs 44) | the cap end photographed straight on without glare |
 | ring gear 65 vs 64 | `c2Zt887PEjc` 06:52 shows ~3/4 of the tooth ends; a manual count by a person |
 
 ## Method notes

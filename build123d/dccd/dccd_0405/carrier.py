@@ -122,7 +122,7 @@ def carrier_parts(spec) -> tuple[Solid, Solid]:
     front = annulus(*px.ring(*c["front_plate"]))
     rear = annulus(*px.ring(*c["rear_plate"]))
     rear += webs(spec, zf1, zr0 + 0.01)                      # webs butt against the front plate
-    rear += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"]))
+    rear += annulus(*px.ring(*c["hub"])) + annulus(*px.ring(*c["cam_boss"])) + annulus(*px.ring(*c["output_stub"]))
 
     # Castellated drum with round-bottomed slots, on the front plate.
     d = c["drum"]
@@ -139,11 +139,11 @@ def carrier_parts(spec) -> tuple[Solid, Solid]:
 
     # Output spline on the hub end.
     o = c["output_spline"]
-    r_hub = px.r(c["hub"][3])
-    mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)           # tips at the hub radius
+    r_hub = px.r(c["output_stub"][3])
+    mo = 2 * r_hub / (o["teeth"] + 2 * SPLINE.addendum)           # tips at the stub radius
     zo0, zo1 = px.z(o["x_px"][0]), px.z(o["x_px"][1])
     rear -= annulus(zo0, zo1 + 1, mo * (o["teeth"] / 2 - SPLINE.dedendum) - 0.01, r_hub + 1)
-    rear += external(o["teeth"], mo, zo0, zo1, SPLINE) - annulus(zo0 - 1, zo1 + 1, 0, px.r(c["hub"][2]))
+    rear += external(o["teeth"], mo, zo0, zo1, SPLINE) - annulus(zo0 - 1, zo1 + 1, 0, px.r(c["output_stub"][2]))
 
     # Pin holes through both plates (pins are separate parts).
     rpin = px.r(c["pins"]["d_px"]) / 2
