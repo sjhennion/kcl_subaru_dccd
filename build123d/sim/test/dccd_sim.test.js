@@ -11,6 +11,8 @@ const TEETH = { sun: mesh("sun", "pinion_inner_1").teeth_a, pinion: mesh("sun", 
                 ring: mesh("pinion_outer_1", "ring").teeth_b };
 const COIL = el("coil"), PILOT = el("pilot"), LSD = el("lsd");
 const OIL = LSD.thermal.ambient;
+const VS = COIL.supply_voltage;                      // the PWM's full scale
+const R_AT = (T) => COIL.resistance * (1 + COIL.temp_coeff * (T - COIL.resistance_temp));
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
 const W = 100;                                       // rad/s, about 955 rpm
@@ -47,12 +49,13 @@ test("open (no current): torque splits by the tooth counts, 35:65", () => {
   near(o.lsd.torque, 0, 1e-9, "no clutch torque");
 });
 
-test("coil current rises with the coil's time constant", () => {
+test("coil current rises with the coil's time constant (at the oil temperature)", () => {
   const s = new DCCD(P);
-  s.coil.voltage = 6;
-  const tau = COIL.inductance / COIL.resistance;
+  s.coil.duty = 6 / VS;                              // 6 V average
+  const R = R_AT(COIL.thermal.ambient), tau = COIL.inductance / R;
   const o = s.step(tau);
-  near(o.coil.current, (6 / COIL.resistance) * (1 - Math.exp(-o.t / tau)), 1e-9, "current follows L/R");
+  // The winding warms a few thousandths of a kelvin over one time constant, hence the tolerance.
+  near(o.coil.current, (6 / R) * (1 - Math.exp(-o.t / tau)), 1e-3, "current follows L/R");
 });
 
 test("slipping LSD carries its capacity, which follows the magnet, pilot and ball cam chain", () => {
@@ -60,9 +63,9 @@ test("slipping LSD carries its capacity, which follows the magnet, pilot and bal
   Object.assign(s.ports.input, { mode: "torque", torque: 0 });
   Object.assign(s.ports.front, { mode: "speed", speed: 110, follow: 0.001 });
   Object.assign(s.ports.rear, { mode: "speed", speed: 90, follow: 0.001 });
-  s.coil.voltage = 4.5;                               // 3 A
+  s.coil.duty = 0.4;
   const o = s.step(1);
-  const i = o.coil.current, x = i / COIL.force.current_knee;
+  const i = o.coil.currentMean, x = i / COIL.force.current_knee;
   const F = COIL.force.force_sat * x * x / (1 + x * x);
   const pilot = PILOT.mu * PILOT.faces * PILOT.r_eff * F;
   const lsd = LSD.mu * LSD.faces * LSD.r_eff * pilot * LSD.normal_force.force_per_torque;
@@ -74,13 +77,13 @@ test("slipping LSD carries its capacity, which follows the magnet, pilot and bal
 });
 
 test("front wheels on ice: current moves torque to the rear and stops the front spinning", () => {
-  const run = (volts) => {
+  const run = (duty) => {
     const s = road(new DCCD(P), { frontGrip: 30 });
     Object.assign(s.ports.input, { mode: "speed", speed: W + 5, follow: 0.02 });
-    s.coil.voltage = volts;
+    s.coil.duty = duty;
     return s.step(3);
   };
-  const open = run(0), locked = run(6);
+  const open = run(0), locked = run(0.539);
   // Open: the front can only take 30 N*m, so the rear gets 30 * (1-k)/k.
   const k = TEETH.sun / TEETH.ring;
   near(open.torque.rear, 30 * (1 - k) / k, 2, "open rear torque");
@@ -92,7 +95,7 @@ test("front wheels on ice: current moves torque to the rear and stops the front 
 test("power balance: input = outputs + clutch heat + kinetic energy change", () => {
   const s = road(new DCCD(P), { frontGrip: 60 });
   Object.assign(s.ports.input, { mode: "torque", torque: 250 });
-  s.coil.voltage = 3;
+  s.coil.duty = 3 / VS;
   for (let i = 0; i < 40; i++) {
     const o = s.step(0.01);
     const p = o.power, err = p.input - p.front - p.rear - p.clutches - p.kinetic;
@@ -104,7 +107,7 @@ test("clutch heat warms the LSD pack while it slips", () => {
   const s = new DCCD(P);
   Object.assign(s.ports.front, { mode: "speed", speed: 120, follow: 0.001 });
   Object.assign(s.ports.rear, { mode: "speed", speed: 80, follow: 0.001 });
-  s.coil.voltage = 6;
+  s.coil.duty = 0.539;
   const o = s.step(2);
   assert.ok(o.lsd.temp > OIL + 5, `LSD at ${o.lsd.temp} C`);
 });
@@ -114,4 +117,16 @@ test("over-constrained ports are reported, not silently fought", () => {
   for (const n of ["input", "front", "rear"]) Object.assign(s.ports[n], { mode: "speed", speed: 50 });
   const o = s.step(0.05);
   assert.ok(o.warnings.length > 0);
+});
+
+test("a warm coil draws less current at the same duty (copper resistance)", () => {
+  const s = new DCCD(P);
+  s.coil.duty = 0.539;
+  const early = s.step(1);
+  let late = early;
+  for (let i = 0; i < 60; i++) late = s.step(1);    // a minute: the winding warms towards its balance
+  assert.ok(late.coil.temp > early.coil.temp + 1, `coil ${early.coil.temp} -> ${late.coil.temp} C`);
+  near(late.coil.resistance, R_AT(late.coil.temp), 1e-9, "resistance follows temperature");
+  near(late.coil.currentMean, 0.539 * VS / late.coil.resistance, 2e-3, "current = average voltage / R");
+  assert.ok(late.coil.currentMean < early.coil.currentMean, "less current when warm");
 });

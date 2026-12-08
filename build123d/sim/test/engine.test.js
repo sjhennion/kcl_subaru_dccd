@@ -69,3 +69,36 @@ test("a body the relations do not reach is refused", () => {
   doc.bodies.push({ id: "loose", inertia: 0.001 });
   assert.throws(() => new Engine(doc), /do not determine/);
 });
+
+// A bare solenoid on a duty port: the PWM integration must match the RL circuit exactly.
+const coilOnly = (over) => base({
+  coordinates: ["shaft"], bodies: [{ id: "shaft", inertia: 0.01 }], relations: [],
+  ports: [{ id: "pwm", type: "duty", element: "coil" }],
+  elements: [Object.assign({ id: "coil", type: "solenoid", resistance: 2, inductance: 0.02, supply_voltage: 12,
+                             pwm_frequency: 300, force: { law: "saturating_square", force_sat: 1000, current_knee: 2 } }, over)],
+});
+
+test("switched PWM: ripple and mean current match the RL circuit", () => {
+  const D = 0.4, f = 300, e = new Engine(coilOnly()).setOption("pwm_switching", true);
+  e.setInput("pwm", D);
+  for (let i = 0; i < 2 / e.h; i++) e.step();         // settle (tau = 10 ms)
+  // Over whole PWM periods: mean current = D Vs / R exactly; peak-to-peak from the exact
+  // steady-state solution of the switched RL circuit.
+  let mn = 1e9, mx = -1e9, sum = 0, cnt = 0;
+  for (let i = 0; i < 5000; i++) { e.step(); const c = e.read("elements.coil.current"); mn = Math.min(mn, c); mx = Math.max(mx, c); sum += e.read("elements.coil.current_mean"); cnt++; }
+  const a = 2 / 0.02, T = 1 / f, ton = D * T, iInf = 12 / 2;
+  const x = Math.exp(-a * ton), y = Math.exp(-a * (T - ton));
+  const iMin = iInf * (1 - x) * y / (1 - x * y), iMax = iInf * (1 - x) / (1 - x * y);
+  near(sum / cnt, D * 12 / 2, 2e-3 * iInf, "mean current");
+  // Sampled every 0.2 ms, the extremes are approached within one step's change.
+  assert.ok(mx <= iMax + 1e-6 && mx > iMax - 0.05, `max ${mx} vs ${iMax}`);
+  assert.ok(mn >= iMin - 1e-6 && mn < iMin + 0.05, `min ${mn} vs ${iMin}`);
+});
+
+test("averaged and switched PWM give the same mean current; averaging is exact at any step", () => {
+  const avg = new Engine(coilOnly()), sw = new Engine(coilOnly()).setOption("pwm_switching", true).setOption("pwm_frequency", 2000);
+  for (const e of [avg, sw]) { e.setInput("pwm", 0.7); for (let i = 0; i < 1 / e.h; i++) e.step(); }
+  near(avg.read("elements.coil.current"), 0.7 * 12 / 2, 1e-9, "averaged: V/R");
+  let sum = 0; for (let i = 0; i < 100; i++) { sw.step(); sum += sw.read("elements.coil.current_mean"); }   // 20 ms = 40 periods
+  near(sum / 100, 0.7 * 12 / 2, 1e-6, "switched: mean over whole periods");
+});

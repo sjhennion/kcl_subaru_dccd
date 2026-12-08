@@ -159,7 +159,7 @@
         nodes.front.value.textContent = fmt(w.front * RPM) + " rpm";
         nodes.rear.value.textContent = fmt(c * RPM) + " rpm";
         nodes.armature.value.textContent = "with the case";
-        nodes.coil.value.textContent = fmt(o.coil.voltage, 1) + " V · " + fmt(o.coil.current, 2) + " A";
+        nodes.coil.value.textContent = fmt(o.coil.duty * 100, 1) + " % · " + fmt(o.coil.currentMean, 2) + " A · " + fmt(o.coil.temp) + " °C";
         var ls = clutchState(o.lsd.torque, o.lsd.capacity, o.lsd.slip), ps = clutchState(o.pilot.torque, o.pilot.capacity, o.pilot.slip);
         nodes.lsd.value.textContent = ls[0];
         nodes.lsd.box.setAttribute("stroke", ls[1] || "currentColor"); nodes.lsd.box.setAttribute("stroke-width", ls[1] ? "2.4" : "1.2");

@@ -166,11 +166,21 @@
     this.ports.forEach(function (p) { self.settings[p.id] = p.type === "rotational" ? { mode: "torque", torque: 0 } : { value: 0 }; });
     for (var id in this.elements) {
       var el = this.elements[id];
-      if (el.type === "solenoid") el.current = 0;
+      if (el.type === "solenoid") { el.current = 0; el.currentMean = 0; }
       if (el.doc.thermal) el.temperature = el.doc.thermal.ambient;
     }
+    if (!this.options) this.options = { pwm_switching: false, pwm_frequency: null };   // kept across resets
     this.warnings = [];
     this.last = null;
+    return this;
+  };
+
+  /** Run options (SPEC.md section 7): pwm_switching (false: solenoids see the average voltage;
+   *  true: the supply is switched on and off at the PWM frequency) and pwm_frequency (Hz; null =
+   *  each solenoid's nominal pwm_frequency). */
+  Engine.prototype.setOption = function (name, value) {
+    if (!(name in this.options)) throw new Error("no option " + name);
+    this.options[name] = value;
     return this;
   };
 
@@ -190,24 +200,74 @@
     return this;
   };
 
-  /** Set a voltage port, or a named input used by a normal-force source. */
+  /** Set an electrical port (voltage: volts; duty: 0 to 1), or a named input used by a normal-force source. */
   Engine.prototype.setInput = function (id, v) {
-    if (id in this.portIndex && this.ports[this.portIndex[id]].type === "voltage") this.settings[id].value = v;
-    else this.inputs[id] = v;
+    var p = id in this.portIndex ? this.ports[this.portIndex[id]] : null;
+    if (p && (p.type === "voltage" || p.type === "duty")) {
+      this.settings[id].value = p.type === "duty" ? Math.max(0, Math.min(1, v)) : v;
+    } else this.inputs[id] = v;
     return this;
   };
 
-  Engine.prototype._voltage = function (elementId) {
+  /** How a solenoid is driven: {duty, supply, average} (duty null when its port gives a voltage). */
+  Engine.prototype._drive = function (elementId) {
     for (var k = 0; k < this.ports.length; k++) {
       var p = this.ports[k];
-      if (p.type === "voltage" && p.element === elementId) return this.settings[p.id].value || 0;
+      if (p.element !== elementId) continue;
+      var v = this.settings[p.id].value || 0;
+      if (p.type === "duty") {
+        var sup = this.elements[elementId].doc.supply_voltage;
+        return { duty: v, supply: sup, average: v * sup };
+      }
+      if (p.type === "voltage") return { duty: null, supply: null, average: v };
     }
-    return 0;
+    return { duty: null, supply: null, average: 0 };
+  };
+  Engine.prototype._voltage = function (elementId) { return this._drive(elementId).average; };
+
+  /** Winding resistance at its temperature (copper: rises about 0.39 % per kelvin). */
+  Engine.prototype._resistance = function (el) {
+    var d = el.doc;
+    if (!d.temp_coeff || el.temperature == null) return d.resistance;
+    return d.resistance * (1 + d.temp_coeff * (el.temperature - (d.resistance_temp == null ? 20 : d.resistance_temp)));
   };
 
+  /** Magnet pull from the step's mean current (SPEC.md 3.5). */
   Engine.prototype._solenoidForce = function (el) {
-    var f = el.doc.force, x = Math.abs(el.current) / f.current_knee;
+    var f = el.doc.force, x = Math.abs(el.currentMean == null ? el.current : el.currentMean) / f.current_knee;
     return f.force_sat * x * x / (1 + x * x);
+  };
+
+  /** Advance one solenoid by h: L di/dt = V(t) - R i, exact for piecewise-constant V. Returns the
+   *  step's mean current and mean of i^2 (for the heat). With PWM switching, V(t) is the supply while
+   *  the PWM phase is below the duty and 0 otherwise; every edge inside the step is resolved. */
+  Engine.prototype._advanceSolenoid = function (el, h, t0) {
+    var R = this._resistance(el), L = el.doc.inductance, dr = this._drive(el.doc.id);
+    var segs = [];
+    if (this.options.pwm_switching && dr.duty != null) {
+      var f = this.options.pwm_frequency || el.doc.pwm_frequency, t = t0, t1 = t0 + h;
+      if (!(f > 0)) throw new Error("PWM switching needs a frequency");
+      while (t < t1 - 1e-15) {
+        var ph = t * f - Math.floor(t * f), on = ph < dr.duty;
+        var end = t + ((on ? dr.duty : 1) - ph) / f;
+        if (end <= t + 1e-15) end = t + 1e-12;
+        end = Math.min(end, t1);
+        segs.push([end - t, on ? dr.supply : 0]);
+        t = end;
+      }
+    } else segs.push([h, dr.average]);
+    var i = el.current, sumI = 0, sumI2 = 0, a = R / L;
+    segs.forEach(function (sg) {
+      var dt = sg[0], iInf = sg[1] / R, d0 = i - iInf, e = Math.exp(-a * dt), g = (1 - e) / a;
+      // integrals over the segment: i(t) = iInf + d0 e^{-a t}
+      sumI += iInf * dt + d0 * g;
+      sumI2 += iInf * iInf * dt + 2 * iInf * d0 * g + d0 * d0 * (1 - e * e) / (2 * a);
+      i = iInf + d0 * e;
+    });
+    el.current = i;
+    el.currentMean = sumI / h;
+    el.resistanceNow = R;
+    return { mean: sumI / h, meanSq: sumI2 / h, R: R };
   };
 
   /** Normal force and capacity of each clutch (sources may chain: a ball cam reads another clutch). */
@@ -244,12 +304,15 @@
     var h = this.h, w = this.q, dof = this.dof, self = this, eps = this.eps;
     this.warnings = [];
 
-    // 1. Solenoids: L di/dt = V - R i, exact for a constant voltage over the step.
+    // 1. Solenoids: current over the step (exact; with PWM switching, edge by edge), then the
+    //    winding's self-heating at the step's resistance.
+    var t0 = this.steps * h;
     for (var id in this.elements) {
       var el = this.elements[id];
       if (el.type !== "solenoid") continue;
-      var R = el.doc.resistance, iInf = this._voltage(id) / R;
-      el.current = iInf + (el.current - iInf) * Math.exp(-h * R / el.doc.inductance);
+      var r = this._advanceSolenoid(el, h, t0), th0 = el.doc.thermal;
+      el.heat = r.R * r.meanSq;
+      if (th0) el.temperature += h * (el.heat - th0.h * (el.temperature - th0.ambient)) / (th0.mass * th0.specific_heat);
     }
     // 2. Clutch capacities.
     var caps = this._capacities();
@@ -406,9 +469,13 @@
       if (!el) throw new Error("no element " + id);
       if (el.type === "solenoid") {
         if (q === "current") return el.current;
+        if (q === "current_mean") return el.currentMean == null ? el.current : el.currentMean;
         if (q === "force") return this._solenoidForce(el);
         if (q === "voltage") return this._voltage(id);
-        if (q === "power") return el.current * el.current * el.doc.resistance;
+        if (q === "duty") { var dd = this._drive(id).duty; return dd == null ? null : dd; }
+        if (q === "resistance") return this._resistance(el);
+        if (q === "temperature") return el.temperature;
+        if (q === "power") return el.heat != null ? el.heat : el.current * el.current * this._resistance(el);
       } else {
         var c = this.last.clutches[id];
         if (q === "temperature") return el.temperature;
@@ -425,11 +492,11 @@
   /** Fill `last` without advancing time, so values can be read before the first step. */
   Engine.prototype._peek = function () {
     var save = { q: this.q.slice(), theta: this.theta.slice(), t: this.t, steps: this.steps, el: {} };
-    for (var id in this.elements) save.el[id] = { current: this.elements[id].current, temperature: this.elements[id].temperature };
+    for (var id in this.elements) save.el[id] = { current: this.elements[id].current, currentMean: this.elements[id].currentMean, temperature: this.elements[id].temperature };
     var h = this.h; this.h = 1e-9; this.step(); this.h = h;
     var last = this.last;
     this.q = save.q; this.theta = save.theta; this.t = save.t; this.steps = save.steps;
-    for (id in save.el) { this.elements[id].current = save.el[id].current; this.elements[id].temperature = save.el[id].temperature; }
+    for (id in save.el) { this.elements[id].current = save.el[id].current; this.elements[id].currentMean = save.el[id].currentMean; this.elements[id].temperature = save.el[id].temperature; }
     this.last = last;
   };
 

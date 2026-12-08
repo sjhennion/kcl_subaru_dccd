@@ -280,9 +280,9 @@
   },
   {
    "id": "coil",
-   "type": "voltage",
+   "type": "duty",
    "element": "coil",
-   "role": "average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)"
+   "role": "PWM duty cycle from the DCCD ECU (chopper signal 300-2000 Hz, documented)"
   }
  ],
  "elements": [
@@ -290,8 +290,18 @@
    "id": "coil",
    "type": "solenoid",
    "resistance": 1.5,
+   "resistance_temp": 20,
+   "temp_coeff": 0.00393,
    "inductance": 0.05,
+   "supply_voltage": 13.5,
+   "pwm_frequency": 300,
    "max_current": 4.0,
+   "thermal": {
+    "mass": 0.3051716963221074,
+    "specific_heat": 385,
+    "h": 5,
+    "ambient": 80
+   },
    "force": {
     "law": "saturating_square",
     "force_sat": 3000,
@@ -353,6 +363,6 @@
   "spec": "specs/dccd_2004_2005.yaml",
   "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
   "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
-  "estimate": "friction coefficients, magnet force curve, coil inductance, heat transfer"
+  "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer"
  }
 }

@@ -1,65 +1,373 @@
 {
-  "format": "drivetrain-scenarios/1",
-  "note": "Engine-neutral test scenarios. Times are in seconds and must be whole multiples of the component's integration step; a runner advances one step at a time from t = 0. Port settings use the component spec's names and SI units (rad/s, N*m); port torque is the torque the outside applies to the component.",
-  "component": "dccd_2004_2005",
-  "scenarios": [
-    {"id": "open_cruise", "description": "Open (no coil), torque in, equal road loads: 35:65 split",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "torque", "torque": 150},
-                                   "front": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400}},
-                 "inputs": {"coil": 0}}],
-     "checkpoints": [0.01, 0.1, 1.0]},
-    {"id": "front_ice_open", "description": "Input held at speed, front wheels on ice, coil off",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "speed", "speed": 104.72, "follow": 0.02},
-                                   "front": {"mode": "load", "road_speed": 100.0, "grip": 30, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400}},
-                 "inputs": {"coil": 0}}],
-     "checkpoints": [0.01, 0.1, 1.0]},
-    {"id": "front_ice_locking", "description": "As front_ice_open with 6 V on the coil: the LSD locks",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "speed", "speed": 104.72, "follow": 0.02},
-                                   "front": {"mode": "load", "road_speed": 100.0, "grip": 30, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400}},
-                 "inputs": {"coil": 6}}],
-     "checkpoints": [0.01, 0.05, 0.2, 1.0]},
-    {"id": "rear_ice_open", "description": "Input held at speed, rear wheels on ice, coil off",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "speed", "speed": 104.72, "follow": 0.02},
-                                   "front": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 30, "stiffness": 400}},
-                 "inputs": {"coil": 0}}],
-     "checkpoints": [0.01, 0.1, 1.0]},
-    {"id": "tight_turn_locked", "description": "Front axle faster than rear (a turn) with the coil on: the locked diff binds and the LSD slips",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "torque", "torque": 50},
-                                   "front": {"mode": "load", "road_speed": 104.72, "grip": 2000, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 2000, "stiffness": 400}},
-                 "inputs": {"coil": 6}}],
-     "checkpoints": [0.01, 0.1, 1.0]},
-    {"id": "bench_outputs_held", "description": "Both outputs held at different speeds, input free: the LSD carries its capacity and heats",
-     "initial": {"speed": 104.72},
-     "events": [{"t": 0, "ports": {"input": {"mode": "torque", "torque": 0},
-                                   "front": {"mode": "speed", "speed": 115.19, "follow": 0.05},
-                                   "rear": {"mode": "speed", "speed": 94.25, "follow": 0.05}},
-                 "inputs": {"coil": 3}}],
-     "checkpoints": [0.01, 0.1, 1.0, 2.0]},
-    {"id": "coil_switching", "description": "Input held at speed, front on ice; the coil is switched on, then off",
-     "initial": {"speed": 100.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "speed", "speed": 104.72, "follow": 0.02},
-                                   "front": {"mode": "load", "road_speed": 100.0, "grip": 60, "stiffness": 400},
-                                   "rear": {"mode": "load", "road_speed": 100.0, "grip": 3000, "stiffness": 400}},
-                 "inputs": {"coil": 0}},
-                {"t": 0.3, "inputs": {"coil": 6}},
-                {"t": 0.8, "inputs": {"coil": 0}}],
-     "checkpoints": [0.2998, 0.31, 0.4, 0.8, 0.85, 1.2]},
-    {"id": "torque_load_and_inertia", "description": "Front loaded by a fixed torque, rear by a road load with its own inertia",
-     "initial": {"speed": 50.0},
-     "events": [{"t": 0, "ports": {"input": {"mode": "torque", "torque": 400},
-                                   "front": {"mode": "torque", "torque": -100},
-                                   "rear": {"mode": "load", "road_speed": 50.0, "grip": 1000, "stiffness": 200, "load_inertia": 0.5}},
-                 "inputs": {"coil": 1.5}}],
-     "checkpoints": [0.01, 0.1, 0.5]}
-  ]
+ "format": "drivetrain-scenarios/1",
+ "note": "Engine-neutral test scenarios. Times are in seconds and must be whole multiples of the component's integration step; a runner advances one step at a time from t = 0. Port settings use the component spec's names and SI units (rad/s, N*m); port torque is the torque the outside applies to the component. Electrical inputs are PWM duty fractions (0 to 1). An event may set engine options (SPEC.md section 7), e.g. PWM switching.",
+ "component": "dccd_2004_2005",
+ "scenarios": [
+  {
+   "id": "open_cruise",
+   "description": "Open (no coil), torque in, equal road loads: 35:65 split",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "torque",
+       "torque": 150
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    1.0
+   ]
+  },
+  {
+   "id": "front_ice_open",
+   "description": "Input held at speed, front wheels on ice, coil off",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "speed",
+       "speed": 104.72,
+       "follow": 0.02
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 30,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    1.0
+   ]
+  },
+  {
+   "id": "front_ice_locking",
+   "description": "As front_ice_open with the coil at full-lock duty (53.9 %): the LSD locks",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "speed",
+       "speed": 104.72,
+       "follow": 0.02
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 30,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0.539
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.05,
+    0.2,
+    1.0
+   ]
+  },
+  {
+   "id": "rear_ice_open",
+   "description": "Input held at speed, rear wheels on ice, coil off",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "speed",
+       "speed": 104.72,
+       "follow": 0.02
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 30,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    1.0
+   ]
+  },
+  {
+   "id": "tight_turn_locked",
+   "description": "Front axle faster than rear (a turn) with the coil on: the locked diff binds and the LSD slips",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "torque",
+       "torque": 50
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 104.72,
+       "grip": 2000,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0.539
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    1.0
+   ]
+  },
+  {
+   "id": "bench_outputs_held",
+   "description": "Both outputs held at different speeds, input free: the LSD carries its capacity and heats",
+   "initial": {
+    "speed": 104.72
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "torque",
+       "torque": 0
+      },
+      "front": {
+       "mode": "speed",
+       "speed": 115.19,
+       "follow": 0.05
+      },
+      "rear": {
+       "mode": "speed",
+       "speed": 94.25,
+       "follow": 0.05
+      }
+     },
+     "inputs": {
+      "coil": 0.25
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    1.0,
+    2.0
+   ]
+  },
+  {
+   "id": "coil_switching",
+   "description": "Input held at speed, front on ice; the coil is switched on, then off",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "speed",
+       "speed": 104.72,
+       "follow": 0.02
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 60,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 3000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0
+     }
+    },
+    {
+     "t": 0.3,
+     "inputs": {
+      "coil": 0.539
+     }
+    },
+    {
+     "t": 0.8,
+     "inputs": {
+      "coil": 0
+     }
+    }
+   ],
+   "checkpoints": [
+    0.2998,
+    0.31,
+    0.4,
+    0.8,
+    0.85,
+    1.2
+   ]
+  },
+  {
+   "id": "torque_load_and_inertia",
+   "description": "Front loaded by a fixed torque, rear by a road load with its own inertia",
+   "initial": {
+    "speed": 50.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "torque",
+       "torque": 400
+      },
+      "front": {
+       "mode": "torque",
+       "torque": -100
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 50.0,
+       "grip": 1000,
+       "stiffness": 200,
+       "load_inertia": 0.5
+      }
+     },
+     "inputs": {
+      "coil": 0.111
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.1,
+    0.5
+   ]
+  },
+  {
+   "id": "front_ice_locking_pwm_300hz",
+   "description": "As front_ice_locking with the PWM switched on and off at 300 Hz (the documented minimum): the coil current ripples, the LSD still holds",
+   "initial": {
+    "speed": 100.0
+   },
+   "events": [
+    {
+     "t": 0,
+     "ports": {
+      "input": {
+       "mode": "speed",
+       "speed": 104.72,
+       "follow": 0.02
+      },
+      "front": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 30,
+       "stiffness": 400
+      },
+      "rear": {
+       "mode": "load",
+       "road_speed": 100.0,
+       "grip": 2000,
+       "stiffness": 400
+      }
+     },
+     "inputs": {
+      "coil": 0.539
+     },
+     "options": {
+      "pwm_switching": true,
+      "pwm_frequency": 300
+     }
+    }
+   ],
+   "checkpoints": [
+    0.01,
+    0.0502,
+    0.2,
+    1.0
+   ]
+  }
+ ]
 }

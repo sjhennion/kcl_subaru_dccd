@@ -9,6 +9,7 @@ function engineAdapter(component) {
     setSpeed: (w) => e.setSpeed(w),
     setPort: (id, s) => e.setPort(id, s),
     setInput: (id, v) => e.setInput(id, v),
+    setOption: (k, v) => e.setOption(k, v),
     step: () => e.step(),
     read: (name) => e.read(name),
   };

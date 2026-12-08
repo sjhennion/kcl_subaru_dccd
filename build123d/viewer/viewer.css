@@ -118,3 +118,4 @@ table.ro th{font-weight:500;color:var(--mute);font-size:13px;line-height:1.25;ve
 @media(max-width:900px){main.simming{grid-template-columns:minmax(0,1fr)}main.simming .stage{top:0;z-index:5}main.simming #vp{height:40vh;min-height:220px}main.simming .rail{display:none}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#vp{height:min(58vh,560px)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.port[data-port=coil] .prow{grid-template-columns:5em minmax(0,1fr) 9em}

@@ -41,6 +41,8 @@ relative) assumes double precision. Only the final node poses need Godot's (sing
    tolerance 1e-9, at most 40 iterations, Armijo 1e-4, at most 30 halvings, 1e-12 movement
    stop, port drop order.
 4. `Advance(dt)`: whole steps; the remainder carries over (an accumulator with `floor(acc / h + 1e-9)`).
+   `SetOption("pwm_switching", …)` / `SetOption("pwm_frequency", …)`: the solenoid step of section 5.1
+   resolves every PWM edge inside a step analytically, so switching at 2000 Hz needs no smaller step.
 5. `Read(name)`: the names in section 6. The conformance runner uses only these.
 6. Run the conformance tests. When one fails, compare checkpoint by checkpoint against the JS engine
    (`node sim/tools/make_conformance.js` shows the reference values; `runner.js` can print any value

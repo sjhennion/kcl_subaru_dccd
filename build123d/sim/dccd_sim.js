@@ -30,13 +30,15 @@
   function DCCD(component) {
     this.engine = new DS.Engine(component);
     this.component = component;
+    this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
     this.reset();
   }
 
   DCCD.prototype.reset = function () {
     this.engine.reset();
     this.ports = { input: defaultPort("torque"), front: defaultPort("load"), rear: defaultPort("load") };
-    this.coil = { voltage: 0 };
+    // The ECU's signal: PWM duty (0-1) of the supply voltage; switched = simulate the on/off pulses.
+    this.coil = { duty: 0, switched: false, frequency: null };
     return this;
   };
 
@@ -44,7 +46,9 @@
 
   DCCD.prototype._push = function () {
     for (var id in this.ports) this.engine.setPort(id, toEngine(this.ports[id]));
-    this.engine.setInput("coil", this.coil.voltage);
+    this.engine.setInput("coil", this.coil.duty);
+    this.engine.setOption("pwm_switching", !!this.coil.switched);
+    this.engine.setOption("pwm_frequency", this.coil.frequency || null);
   };
 
   /** Advance dt seconds of simulated time (whole engine steps; the remainder carries over). */
@@ -78,8 +82,11 @@
       pilot: { torque: r("elements.pilot.torque"), capacity: r("elements.pilot.capacity"), slip: r("elements.pilot.slip"),
                power: r("elements.pilot.power"), temp: r("elements.pilot.temperature") },
       camForce: r("elements.lsd.normal_force"),
-      coil: { voltage: this.coil.voltage, current: r("elements.coil.current"), power: r("elements.coil.power"),
-              magnetForce: r("elements.coil.force"), overCurrent: r("elements.coil.current") > coilMax },
+      coil: { duty: r("elements.coil.duty"), voltage: r("elements.coil.voltage"), current: r("elements.coil.current"),
+              currentMean: r("elements.coil.current_mean"), resistance: r("elements.coil.resistance"),
+              temp: r("elements.coil.temperature"), power: r("elements.coil.power"),
+              magnetForce: r("elements.coil.force"), overCurrent: r("elements.coil.current_mean") > coilMax,
+              switched: !!this.coil.switched, frequency: this.coil.frequency || this.coilDoc.pwm_frequency },
       power: { input: Tin * w.input, front: Tf * w.front, rear: Tr * w.rear,
                clutches: r("energy.heat"), kinetic: r("energy.kinetic") },
       warnings: e.warnings.slice(),

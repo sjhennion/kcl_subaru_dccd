@@ -55,6 +55,13 @@ def ball_cam(spec) -> dict:
     return {"balls": b["balls"], "radius": r, "ramp_angle": a, "force_per_torque": 1 / (r * tan(a))}
 
 
+def coil_copper_mass(spec, parts) -> float:
+    """Copper in the winding: the coil part's volume x fill factor x copper density (kg)."""
+    t = spec["simulation"]["coil"]["thermal"]
+    vol = next(p.volume for p in parts if p.label == "coil")              # mm^3
+    return vol * 1e-9 * t["copper_fill"] * t["density_kg_m3"]
+
+
 def body_inertias(parts, spec) -> dict:
     """Mass and inertia per body about its own axis, and plate masses for the heat model.
 
@@ -129,13 +136,17 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
                 port["via"] = {"kind": v["kind"], "teeth": spline_teeth(v["spline"]), "part": v["part"], "outside": v["outside"]}
             ports.append(port)
         else:
-            ports.append({"id": pid, "type": "voltage", "element": p["element"], "role": p["role"]})
+            ports.append({"id": pid, "type": p.get("type", "voltage"), "element": p["element"], "role": p["role"]})
 
     geo, cam = clutch_geometry(spec), ball_cam(spec)
     thermal = lambda mass, h: {"mass": mass, "specific_heat": th["specific_heat_j_kg_k"], "h": h, "ambient": th["oil_temp_c"]}
     elements = [
-        {"id": "coil", "type": "solenoid", "resistance": coil["resistance_ohm"], "inductance": coil["inductance_h"],
+        {"id": "coil", "type": "solenoid", "resistance": coil["resistance_ohm"], "resistance_temp": coil["resistance_temp_c"],
+         "temp_coeff": coil["temp_coeff_per_k"], "inductance": coil["inductance_h"],
+         "supply_voltage": coil["supply_voltage"], "pwm_frequency": coil["pwm_hz"],
          "max_current": coil["max_current_a"],
+         "thermal": {"mass": coil_copper_mass(spec, parts), "specific_heat": coil["thermal"]["specific_heat_j_kg_k"],
+                     "h": coil["thermal"]["h_w_k"], "ambient": th["oil_temp_c"]},
          "force": {"law": "saturating_square", "force_sat": mag["force_sat_n"], "current_knee": mag["current_knee_a"]}},
         {"id": "pilot", "type": "friction_clutch", "between": ["ring", "carrier"], "mu": f["pilot_mu"],
          "faces": f["pilot_interfaces"], **geo["pilot"], "normal_force": {"source": "solenoid", "element": "coil"},
@@ -162,7 +173,7 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
             "spec": "specs/dccd_2004_2005.yaml",
             "documented": "tooth split 35:65 (TRB); coil 1-2 ohm, 4 A max, PWM 300-2000 Hz (TRB p81, p94)",
             "derived": "tooth counts, clutch radii and plate counts, ball cam geometry, inertias: from the CAD parts",
-            "estimate": "friction coefficients, magnet force curve, coil inductance, heat transfer",
+            "estimate": "friction coefficients, magnet force curve, coil inductance and supply voltage, heat transfer",
             **(provenance or {}),
         },
     }

@@ -92,8 +92,8 @@
         },
         {
           "type": "object", "additionalProperties": false, "required": ["id", "type", "element"],
-          "description": "An electrical input: the average voltage across a solenoid element.",
-          "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"const": "voltage"}, "element": {"$ref": "#/$defs/id"}, "role": {"type": "string"}}
+          "description": "An electrical input to a solenoid element: 'voltage' sets the average voltage directly; 'duty' sets the PWM duty cycle (0 to 1) of the element's supply voltage.",
+          "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"enum": ["voltage", "duty"]}, "element": {"$ref": "#/$defs/id"}, "role": {"type": "string"}}
         }
       ]
     },
@@ -141,7 +141,13 @@
           "description": "Coil and armature: L di/dt = V - R i; pull F(i).",
           "properties": {
             "id": {"$ref": "#/$defs/id"}, "type": {"const": "solenoid"},
-            "resistance": {"type": "number", "exclusiveMinimum": 0}, "inductance": {"type": "number", "exclusiveMinimum": 0},
+            "resistance": {"type": "number", "exclusiveMinimum": 0, "description": "ohm at resistance_temp (or always, without temp_coeff)"},
+            "resistance_temp": {"type": "number", "description": "degC at which resistance is given"},
+            "temp_coeff": {"type": "number", "description": "per kelvin: R = resistance (1 + temp_coeff (T - resistance_temp))"},
+            "inductance": {"type": "number", "exclusiveMinimum": 0},
+            "supply_voltage": {"type": "number", "exclusiveMinimum": 0, "description": "V switched by the PWM (a duty port's full scale)"},
+            "pwm_frequency": {"type": "number", "exclusiveMinimum": 0, "description": "Hz, nominal; used when PWM switching is simulated"},
+            "thermal": {"$ref": "#/$defs/thermal"},
             "max_current": {"type": "number", "description": "Rated maximum, A; exceeding it is reported, not limited."},
             "force": {
               "type": "object", "additionalProperties": false, "required": ["law", "force_sat", "current_knee"],

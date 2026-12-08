@@ -107,9 +107,21 @@ wheel on ice. `voltage` ports set the average voltage on a solenoid element (ini
 
 ### 3.5 Elements
 
-**solenoid**: coil current i with L di/dt = V − R i, where V is from its voltage port.
-Pull (law `saturating_square`): F(i) = F_sat · x² / (1 + x²), x = |i| / i_knee. `max_current` is a
-rating. Exceeding it is reported by presentation layers and is not limited.
+**solenoid**: coil current i with L di/dt = V − R i.
+
+- **Drive.** V comes from the element's electrical port. A `voltage` port sets the average voltage.
+  A `duty` port sets a PWM duty d (0 to 1) of `supply_voltage`, so the average is d · supply_voltage.
+  With the run option `pwm_switching` (section 7), V is instead the supply while the PWM phase
+  (t · f mod 1) is below d, and 0 otherwise. f is the option `pwm_frequency`, or the element's
+  `pwm_frequency`.
+- **Resistance.** With `temp_coeff`: R = resistance · (1 + temp_coeff · (T − resistance_temp)), with T
+  the winding temperature. Copper rises about 0.39 % per kelvin.
+- **Heat.** With `thermal`, the winding heats by R · mean(i²) over each step and loses h (T − ambient)
+  to its surroundings, like a clutch pack.
+- **Pull.** Law `saturating_square`: F = F_sat · x² / (1 + x²), with x = |ī| / i_knee, where ī is the
+  mean current over the step. When switching is faster than the step, the pull follows the
+  average, not a sample.
+- **Rating.** `max_current` is a rating. Exceeding it is reported by presentation layers and is not limited.
 
 **friction_clutch** `between: [a, b]`: capacity = mu · faces · r_eff · F_n, where F_n comes from `normal_force`:
 
@@ -156,7 +168,11 @@ Compute log cosh x stably as |x| + log1p(exp(−2|x|)) − log 2.
 One step advances time by exactly h = `integration.step`. Inputs (port settings, voltages, named
 inputs) are read at the start of the step and held through it. In order:
 
-1. **Solenoids.** i ← i∞ + (i − i∞) · exp(−h R / L), with i∞ = V / R (exact for constant V).
+1. **Solenoids.** R from the winding temperature. Split the step into pieces of constant V: one piece
+   when averaging, and one per PWM edge when switching. Within each piece, i ← i∞ + (i − i∞) ·
+   exp(−(R/L) δ) with i∞ = V / R, accumulating the exact integrals of i and i² over the piece. Then
+   ī = ∫i / h, the heat is R ∫i² / h, and the temperature updates (Heat above). This is exact at any
+   PWM frequency, whatever the step size.
 2. **Capacities** of all clutches, from the new currents (section 3.5).
 3. **Collect** the mass matrix (with load inertias), the force terms, and the speed ports in
    component port order. If the speed ports' vectors G are more than the degrees of freedom allow
@@ -196,7 +212,7 @@ Engines expose values by these names. The conformance files use them.
 | `bodies.<id>.speed`, `bodies.<id>.angle` | absolute, rad/s and rad |
 | `ports.<id>.torque`, `.speed`, `.power` | rotational ports: torque applied by the outside, port speed, their product |
 | `ports.<id>.voltage` | voltage ports |
-| `elements.<id>.current`, `.force`, `.voltage`, `.power` | solenoids (power = i² R) |
+| `elements.<id>.current`, `.current_mean`, `.force`, `.voltage`, `.duty`, `.resistance`, `.temperature`, `.power` | solenoids: current at the step's end, mean over the step, pull (from the mean), average voltage, duty (null for a voltage port), resistance now, winding temperature, heat (R · mean i²) |
 | `elements.<id>.torque`, `.capacity`, `.slip`, `.power`, `.normal_force`, `.temperature` | clutches |
 | `energy.ports`, `energy.heat`, `energy.kinetic` | Σ port power, Σ slip power, dKE/dt over the last step |
 
@@ -212,7 +228,8 @@ load(component)                    validate (section 3.3) and reset
 reset()                            t = 0, speeds and angles 0, currents 0, temperatures ambient, default settings
 set_speed(w)                       every coordinate at w (rad/s)
 set_port(id, setting)              rotational port; replaces the setting (section 3.4)
-set_input(id, value)               voltage port, or a named input
+set_input(id, value)               electrical port (voltage: V; duty: 0 to 1), or a named input
+set_option(name, value)            pwm_switching (false = average voltage), pwm_frequency (Hz, null = the element's)
 step()                             one step of exactly h (section 5)
 advance(dt)                        whole steps covering dt; the remainder carries to the next call
 read(name)                         section 6
@@ -271,7 +288,7 @@ to the transmission's output gear, and its `coil` port is driven by the transmis
 `conformance/scenarios.json` lists scenarios. Each has:
 
 - `initial.speed` (rad/s), applied with `set_speed`;
-- `events` at times t (s), each giving port settings (`set_port`) and inputs (`set_input`);
+- `events` at times t (s), each giving engine options (`set_option`), port settings (`set_port`) and inputs (`set_input`), applied in that order;
 - `checkpoints` (s).
 
 All times are whole multiples of the component's step.
@@ -309,7 +326,9 @@ Run the reference checks: `node --test sim/test` (engine, DCCD physics, conforma
 - Gear meshes are kinematic: no mesh friction or efficiency loss. Bearings and oil drag are lossless.
 - Clutches: constant `mu` (no Stribeck curve or temperature dependence), one lumped temperature per pack.
 - Ball cam: wound up at once. The few degrees of cam travel and its axial stiffness are not modelled.
-- Solenoid: no back-EMF from armature motion, and no magnetic hysteresis.
+- Solenoid: no back-EMF from armature motion, no magnetic hysteresis or eddy currents, and the
+  inductance is constant (no dependence on the air gap or on saturation). The drive is open loop:
+  a current-regulating ECU would hold the current as the coil warms; this model holds the duty.
 - Load mode stands in for a tyre on a road moving at `road_speed`. Vehicle dynamics are outside the component.
 - The `max_speed` guard is not physics (section 5, step 6).
 

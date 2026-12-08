@@ -27,13 +27,13 @@ const SLIDERS={ // per mode: [key, label, min, max, step, unit]
 const PRESETS=[
   {id:'cruise',name:'Cruising, open',ui:{input:{mode:'torque',torque:150},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:0}},
   {id:'ice',name:'Front wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:0}},
-  {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:6}},
+  {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:53.9}},
   {id:'rearice',name:'Rear wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:30},coil:0}},
-  {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:6}},
-  {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:3}},
+  {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:53.9}},
+  {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:25}},
   // Carrier held still and the sun driven: the pinions spin in place and turn the case (ring).
   {id:'held',name:'Bench: carrier held, sun driven',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:300},rear:{mode:'speed',speed:0},coil:0}}];
-const UI={coil:0};
+const UI={coil:0,pwm:{sw:false,f:300}};   // coil: PWM duty in %
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
 function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?150:0,speed:955,road:955,grip:2000};UI.coil=0;}
@@ -47,15 +47,19 @@ function renderPorts(){
       '<div class="seg" role="group" aria-label="'+P.title+' drive">'+P.modes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(u.mode===m)+'">'+MODE[m]+'</button>').join('')+'</div>'+
       slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
       '</fieldset>');}
-  h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>average coil voltage (the ECU drives it by PWM)</span></legend>'+
-    '<div class="prow"><span>Voltage</span><input type="range" data-key="coil" min="0" max="12" step="0.1" value="'+UI.coil+'" aria-label="Coil voltage"><output>'+fmt(UI.coil,1)+' V</output></div></fieldset>');
+  const sup=simModel?simModel.sim.elements.find(e=>e.id==='coil').supply_voltage:13.5;
+  h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>PWM duty from the DCCD ECU, of a '+sup+' V supply (53.9 % = full lock in the 2008 ECU)</span></legend>'+
+    '<div class="prow"><span>Duty</span><input type="range" data-key="coil" min="0" max="100" step="0.5" value="'+UI.coil+'" aria-label="Coil PWM duty"><output>'+dutyText(UI.coil,sup)+'</output></div>'+
+    '<div class="prow"><label class="ctl" style="grid-column:1/3"><input type="checkbox" data-key="pwm_sw"'+(UI.pwm.sw?' checked':'')+'> Pulse the PWM (on/off switching)</label>'+
+    '<select data-key="pwm_f" aria-label="PWM frequency">'+[300,1000,2000].map(f=>'<option value="'+f+'"'+(f==UI.pwm.f?' selected':'')+'>'+f+' Hz</option>').join('')+'</select></div></fieldset>');
   $('simPorts').innerHTML=h.join('');
 }
+function dutyText(d,sup){return fmt(d,1)+' % · '+fmt(d/100*sup,1)+' V';}
 function pushPorts(){
   if(!sim)return;
   for(const k in PORTS){const u=UI[k],p=sim.ports[k];
     p.mode=u.mode;p.torque=k==='input'?u.torque:-u.torque;p.speed=u.speed*RPM;p.roadSpeed=u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
-  sim.coil.voltage=UI.coil;
+  sim.coil.duty=UI.coil/100;sim.coil.switched=UI.pwm.sw;sim.coil.frequency=+UI.pwm.f;
 }
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
 function resetSim(){
@@ -102,13 +106,13 @@ function initSim(m){
   buildCharts();
   applyPreset(PRESETS[0].id);
   const lsd=m.sim.elements.find(e=>e.id==='lsd'),cam=lsd.normal_force;
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
 }
 
 function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
   torque_input:o.torque.input,torque_front:o.torque.front,torque_rear:o.torque.rear,
   lsd_torque:o.lsd.torque,lsd_capacity:o.lsd.capacity,lsd_slip_rpm:o.lsd.slipRpm,lsd_temp_c:o.lsd.temp,
-  pilot_torque:o.pilot.torque,cam_force_n:o.camForce,coil_voltage:o.coil.voltage,coil_current:o.coil.current,magnet_force_n:o.coil.magnetForce};}
+  pilot_torque:o.pilot.torque,cam_force_n:o.camForce,coil_duty:o.coil.duty,coil_voltage:o.coil.voltage,coil_current:o.coil.current,coil_resistance:o.coil.resistance,coil_temp_c:o.coil.temp,magnet_force_n:o.coil.magnetForce};}
 
 function simStep(dt){
   if(!sim||!simRunning)return;
@@ -184,7 +188,7 @@ function drawSim(force){
     // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
     const split=share==null?'–':share<0?'binding: front dragged':share>1?'binding: rear dragged':fmt(share*100,0)+' : '+fmt(100-share*100,0);
     $('simMore').innerHTML='<dl><dt>Front : rear</dt><dd>'+split+'</dd><dt>LSD torque</dt><dd>'+fmt(Math.abs(o.lsd.torque),0)+' of '+fmt(o.lsd.capacity,0)+' N·m</dd><dt>LSD slip</dt><dd>'+fmt(o.lsd.slipRpm,1)+' rpm</dd><dt>LSD pack</dt><dd>'+fmt(o.lsd.temp,1)+' °C, '+fmt(o.lsd.power/1000,2)+' kW heat</dd></dl>'+
-      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.voltage,1)+' V, '+fmt(o.coil.current,2)+' A</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Ball cam force</dt><dd>'+fmt(o.camForce/1000,2)+' kN</dd></dl>';
+      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.duty*100,1)+' % duty'+(o.coil.switched?' pulsed at '+o.coil.frequency+' Hz':', averaged')+'</dd><dt>Coil current</dt><dd>'+fmt(o.coil.currentMean,2)+' A at '+fmt(o.coil.resistance,2)+' Ω, '+fmt(o.coil.temp,1)+' °C</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Ball cam force</dt><dd>'+fmt(o.camForce/1000,2)+' kN</dd></dl>';
     const lock=o.lsd.capacity<1?['','Open: no coil current']:o.lsd.locked?['lock','Locked']:['slip','Slipping'];
     const w=o.warnings.slice();if(o.coil.overCurrent)w.push('Coil current is above the 4 A the ECU allows.');
     $('simState').innerHTML='<span class="badge '+lock[0]+'"><i></i>LSD '+lock[1]+'</span><span class="badge"><i style="background:var(--s1)"></i>t = '+fmt(o.t,3)+' s</span>'+w.map(x=>'<span class="badge warn"><i></i>'+esc(x)+'</span>').join('');
@@ -217,8 +221,11 @@ $('simCsv').onclick=downloadCsv;
 $('simRate').onchange=()=>drawSim(true);
 $('simPorts').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
 $('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
-  if(k==='coil')UI.coil=v;else UI[k][key]=v;
-  const unit=k==='coil'?'V':(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=(k==='coil'?v.toFixed(1):v)+' '+unit;pushPorts();});
+  if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.sim.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
+  UI[k][key]=v;
+  const unit=(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=v+' '+unit;pushPorts();});
+$('simPorts').addEventListener('change',e=>{const t=e.target,key=t.dataset.key;
+  if(key==='pwm_sw'){UI.pwm.sw=t.checked;pushPorts();}else if(key==='pwm_f'){UI.pwm.f=+t.value;pushPorts();}});
 
 
 return {

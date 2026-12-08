@@ -343,14 +343,27 @@ simulation:
             via: {kind: spline, spline: sun_bore_spline, part: sun_gear, outside: front drive pinion shaft}}
     rear: {body: carrier, role: "transfer drive gear, to the rear axle",
            via: {kind: spline, spline: carrier.output_spline, part: carrier_rear, outside: transfer drive gear}}
-    coil: {element: coil, role: "average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)"}
+    coil: {element: coil, type: duty, role: "PWM duty cycle from the DCCD ECU (chopper signal 300-2000 Hz, documented)"}
   inertia_exclude: [front_drive_pinion_shaft, transfer_drive_gear]   # the outputs belong to the transmission
   density_kg_m3: 7850            # steel, every part, until materials are known
   coil:
-    resistance_ohm: 1.5          # documented range 1.0-2.0 (trb_203 p81, p94); mid value
-    max_current_a: 4.0           # documented (trb_203 p94): the ECU limits the coil to 4 A
-    inductance_h: 0.05           # estimate: gives L/R ~ 33 ms
-    status: documented (R range, max current) / estimate (inductance)
+    resistance_ohm: 1.5          # at 20 C: documented range 1.0-2.0 (trb_203 p81, p94); mid value
+    resistance_temp_c: 20        # estimate: the temperature the documented range refers to (not stated)
+    temp_coeff_per_k: 0.00393    # copper: R = R20 (1 + a (T - 20)); about +24 % at the 80 C oil temperature
+    max_current_a: 4.0           # documented (trb_203 p94; trb_913 item 1): the ECU limits the coil to 4 A
+    inductance_h: 0.05           # estimate: gives L/R ~ 33 ms cold
+    supply_voltage: 13.5         # estimate: vehicle system voltage with the engine running (13.5-14.4 V)
+    pwm_hz: 300                  # documented range 300-2000 Hz (trb_913 item 1); the lowest = the most ripple
+    pwm_hz_range: [300, 2000]
+    full_lock_duty: 0.539        # 2008MY ECU (2008 booklet module 917 p239): 53.9 % duty = full lock. With the
+                                 # coil at oil temperature (1.86 ohm) and 13.5 V that is 3.9 A, i.e. the documented
+                                 # 4 A maximum, so it is used for the 2004-2005 presets too (an assumption).
+    thermal:                     # the winding heats itself (i^2 R) and loses heat to the oil
+      copper_fill: 0.7           # estimate: share of the coil section that is copper
+      density_kg_m3: 8960        # copper
+      specific_heat_j_kg_k: 385  # copper
+      h_w_k: 5                   # estimate: to the transfer case oil through the yoke
+    status: documented (R range, 4 A, PWM range) / estimate (inductance, supply, temperature reference, thermal)
   magnet:                        # armature pull vs coil current: F = F_sat * x^2 / (1 + x^2), x = i / i_knee
     force_sat_n: 3000            # estimate: magnetic pressure at ~1.2 T over the armature pole area
     current_knee_a: 3.0          # estimate

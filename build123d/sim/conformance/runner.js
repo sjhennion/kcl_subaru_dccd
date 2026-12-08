@@ -1,7 +1,8 @@
 // Runs drivetrain scenarios against any implementation that offers the generic adapter:
 //   adapter.setSpeed(w)                          all bodies at one speed (rad/s), before t = 0
 //   adapter.setPort(id, settings)                settings as in scenarios.json
-//   adapter.setInput(id, value)                  e.g. coil voltage
+//   adapter.setInput(id, value)                  e.g. coil duty (0-1)
+//   adapter.setOption(name, value)               engine options, e.g. pwm_switching
 //   adapter.step(h)                              advance exactly one integration step
 //   adapter.read(name)                           a value by its generic name (see SPEC.md)
 // A port to another language (GDScript, C#) reimplements this ~40-line runner.
@@ -16,7 +17,8 @@ function runScenario(sc, adapter, h, names) {
   const out = [];
   let e = 0;
   for (let n = 0; n <= last; n++) {
-    while (e < ev.length && steps(ev[e].t) === n) {
+    while (e < ev.length && steps(ev[e].t) === n) {   // options, then ports, then inputs
+      for (const [k, v] of Object.entries(ev[e].options || {})) adapter.setOption(k, v);
       for (const [id, s] of Object.entries(ev[e].ports || {})) adapter.setPort(id, s);
       for (const [id, v] of Object.entries(ev[e].inputs || {})) adapter.setInput(id, v);
       e++;
