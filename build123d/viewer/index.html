@@ -79,6 +79,7 @@ setTimeout(function(){if(!window.__viewerStarted)__viewerFail('The viewer script
 </script>
 <script src="sim/engine.js"></script>
 <script src="sim/dccd_sim.js"></script>
+<script src="flow_chart.js"></script>
 <script src="sim_panel.js"></script>
 <script>
 (async()=>{
@@ -133,7 +134,7 @@ function fitAll(){if(!sec)return;const bx=boxes();for(const k in bx)fit(k,bx[k])
 // Pose a point of a part: end view parts turn with their body (pinions about their pins).
 function poser(key,id){
   const p=info[id];if(key==='side'||!p||!p.body)return null;      // end views turn; the side section does not
-  const b=bodies[p.body];if(!b||b.fixed)return null;
+  const b=bodies[p.body];if(!b||(b.fixed&&!ang[b.id]))return null;   // fixed bodies turn only when watched from the carrier
   if(b.orbits){const thc=ang[b.orbits.carrier]||0,phi=(ang[b.id]||0)-thc,px=b.orbits.pivot[0]*1000,py=b.orbits.pivot[1]*1000;
     const c1=Math.cos(phi),s1=Math.sin(phi),c2=Math.cos(thc),s2=Math.sin(thc);
     return (x,y)=>{const dx=x-px,dy=y-py,x1=px+c1*dx-s1*dy,y1=py+s1*dx+c1*dy;return [c2*x1-s2*y1,s2*x1+c2*y1];};}

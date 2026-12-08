@@ -337,10 +337,13 @@ simulation:
     the few degrees the ball cam allows. The armature is taken to turn with the case (estimate).
     The front drive pinion shaft belongs to the transmission; it turns with the sun.
   ports:
-    input: {body: ring, role: differential case, driven by the transmission}
-    front: {body: sun, role: front drive pinion shaft, to the front axle}
-    rear: {body: carrier, role: transfer drive gear, to the rear axle}
-    coil: {element: coil, role: average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)}
+    input: {body: ring, role: "differential case, driven by the transmission",
+            via: {kind: spline, spline: oil_pump_drive_gear.internal_spline, part: oil_pump_drive_gear, outside: transmission output shaft}}
+    front: {body: sun, role: "front drive pinion shaft, to the front axle",
+            via: {kind: spline, spline: sun_bore_spline, part: sun_gear, outside: front drive pinion shaft}}
+    rear: {body: carrier, role: "transfer drive gear, to the rear axle",
+           via: {kind: spline, spline: carrier.output_spline, part: carrier_rear, outside: transfer drive gear}}
+    coil: {element: coil, role: "average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)"}
   inertia_exclude: [front_drive_pinion_shaft, transfer_drive_gear]   # the outputs belong to the transmission
   density_kg_m3: 7850            # steel, every part, until materials are known
   coil:

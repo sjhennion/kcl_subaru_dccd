@@ -30,7 +30,9 @@ const PRESETS=[
   {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:6}},
   {id:'rearice',name:'Rear wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:30},coil:0}},
   {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:6}},
-  {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:3}}];
+  {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:3}},
+  // Carrier held still and the sun driven: the pinions spin in place and turn the case (ring).
+  {id:'held',name:'Bench: carrier held, sun driven',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:300},rear:{mode:'speed',speed:0},coil:0}}];
 const UI={coil:0};
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
@@ -58,7 +60,7 @@ function pushPorts(){
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
 function resetSim(){
   if(!sim)return;sim.reset();pushPorts();sim.setSpeed(startSpeed());
-  hist=[];simOut=sim.outputs();if(opts.onPose)opts.onPose(null,simOut);drawSim(true);
+  hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();
   for(const k in PORTS)Object.assign(UI[k],p.ui[k]);UI.coil=p.ui.coil;renderPorts();resetSim();}
@@ -71,11 +73,31 @@ function showTab(t){
   if(sim_)drawSim(true);
 }
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
+// Viewing frame: "Watch from the carrier" subtracts the carrier's angle from every body, so the
+// carrier stands still and the gears are seen rolling against each other (the housing then turns
+// backwards). The simulation itself is unchanged.
+function viewAngles(a){
+  if(!a||!$('simRel')||!$('simRel').checked)return a;
+  const c=a.carrier||0,o={};for(const k in a)o[k]=a[k]-c;if(simModel)for(const b of simModel.sim.bodies)if(b.fixed)o[b.id]=-c;return o;}
+let flow=null,lastAngles=null;
+function ensureExtras(){
+  if($('flowCard'))return;
+  const head=document.querySelector('#sim .simhead');
+  const rel=document.createElement('label');rel.className='ctl';
+  rel.innerHTML='<input type="checkbox" id="simRel"> Watch from the carrier';
+  head.appendChild(rel);
+  $('simRel').onchange=()=>{if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut);if(flow)flow.spin(viewAngles(lastAngles));};
+  const card=document.createElement('div');card.className='card';card.id='flowCard';
+  card.innerHTML='<h2>Power flow</h2><div id="flow"></div><p class="note">Solid links carry torque, thicker for more; dashed links carry force. Markers in the boxes turn with each part (pinions: their spin on their pins). Mesh torques are shown without the parts\' inertia.</p>';
+  head.insertAdjacentElement('afterend',card);
+}
 function initSim(m){
   simModel=m&&m.sim?m:null;$('tabSim').hidden=!simModel;if(!simModel)showTab('inspect');
   if(opts.onInit)opts.onInit(simModel?simModel.sim:null);
   if(!simModel||!window.DCCDSim){sim=null;return;}
   sim=new DCCDSim.DCCD(m.sim);
+  ensureExtras();
+  flow=window.FlowChart?FlowChart.create($('flow'),m.sim):null;
   $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
   buildCharts();
   applyPreset(PRESETS[0].id);
@@ -92,7 +114,9 @@ function simStep(dt){
   if(!sim||!simRunning)return;
   try{simOut=sim.step(dt*(+$('simRate').value));}catch(e){simRunning=false;$('simRun').textContent='Run';$('simState').textContent='Simulation stopped: '+e.message;return;}
   hist.push(sample(simOut));if(hist.length>60000)hist.splice(0,10000);
-  if(opts.onPose)opts.onPose(simOut.angles,simOut);
+  lastAngles=simOut.angles;const va=viewAngles(lastAngles);
+  if(opts.onPose)opts.onPose(va,simOut);
+  if(flow)flow.spin(va);
 }
 
 // Charts: one measure per chart, the same colour for a shaft in every chart.
@@ -152,7 +176,7 @@ function drawChart(ch,pts){
 function drawSim(force){
   if(!sim||!simOut)return;
   const now=performance.now();
-  if(force||now-lastRO>120){lastRO=now;const o=simOut;
+  if(force||now-lastRO>120){lastRO=now;const o=simOut;if(flow)flow.update(o);
     const row=(s,spd,tq,pw)=>'<tr><td><span class="chip"><i style="background:var('+s.v+')"></i>'+s.name+'</span></td><td>'+fmt(spd,0)+'</td><td>'+fmt(tq,0)+'</td><td>'+fmt(pw/1000,1)+'</td></tr>';
     $('simTable').innerHTML='<tr><th>Shaft</th><th>Speed<br>rpm</th><th>Torque<br>N·m</th><th>Power<br>kW</th></tr>'+
       row(SERIES[2],o.rpm.input,o.torque.input,o.power.input)+row(SERIES[0],o.rpm.front,o.torque.front,o.power.front)+row(SERIES[1],o.rpm.rear,o.torque.rear,o.power.rear);

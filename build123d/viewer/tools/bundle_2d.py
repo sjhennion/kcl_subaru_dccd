@@ -29,7 +29,7 @@ def main(out: Path = VIEWER / "standalone.html", link_3d: str = "3d.html", link_
     page = (VIEWER / "index.html").read_text()
     css = (VIEWER / "viewer.css").read_text()
     page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + css + "\n</style>", 1)
-    for src in ["sim/engine.js", "sim/dccd_sim.js", "sim_panel.js"]:
+    for src in ["sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
         page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text()) + "\n</script>", 1)
@@ -54,7 +54,7 @@ def main_3d(out: Path = VIEWER / "standalone_3d.html", link_2d: str = "index.htm
             model_id: str = "dccd_2004_2005") -> Path:
     page = (VIEWER / "3d.html").read_text()
     page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + (VIEWER / "viewer.css").read_text() + "\n</style>", 1)
-    for src in ["lib/three.min.js", "lib/GLTFLoader.js", "lib/OrbitControls.js", "sim/engine.js", "sim/dccd_sim.js", "sim_panel.js"]:
+    for src in ["lib/three.min.js", "lib/GLTFLoader.js", "lib/OrbitControls.js", "sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
         page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text()) + "\n</script>", 1)

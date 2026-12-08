@@ -113,10 +113,21 @@ def component(spec, parts, provenance: dict | None = None) -> dict:
             {"type": "gear_mesh", "a": outer, "b": "ring", "teeth_a": zp, "teeth_b": zr, "internal": True, "carrier": "carrier"},
         ]
 
+    def spline_teeth(path: str) -> int:          # "carrier.output_spline" or "<rings entry>[.key]"
+        head, *rest = path.split(".")
+        node = spec["carrier"] if head == "carrier" else spec["rings"][head]
+        for k in rest:
+            node = node[k]
+        return node["teeth"]
+
     ports = []
     for pid, p in sm["ports"].items():
         if "body" in p:
-            ports.append({"id": pid, "type": "rotational", "body": p["body"], "role": p["role"]})
+            port = {"id": pid, "type": "rotational", "body": p["body"], "role": p["role"]}
+            if "via" in p:
+                v = p["via"]
+                port["via"] = {"kind": v["kind"], "teeth": spline_teeth(v["spline"]), "part": v["part"], "outside": v["outside"]}
+            ports.append(port)
         else:
             ports.append({"id": pid, "type": "voltage", "element": p["element"], "role": p["role"]})
 

@@ -52,5 +52,19 @@ sim.read("ports.rear.torque");      // N*m the outside applies (negative: the DC
 sim.read("elements.lsd.torque");    // clutch torque on the sun
 ```
 
+## Seeing how power moves
+
+The viewer's Simulate tab has a power-flow chart (`viewer/flow_chart.js`) with live speeds and torques.
+- **Splines:** transmission → case (43 teeth), sun → front drive shaft (24), carrier → transfer gear (32).
+- **Gear meshes:** ring and outer pinions (65 : 19), outer and inner pinions (19 : 19), inner pinions and sun (19 : 23).
+- **Pinion pins:** carry the pinions' torque into the carrier.
+- **Clutches:** the LSD clutch, and the control chain that clamps it (coil, armature, pilot clutch, ball cam).
+
+**When do the pinions turn on their pins?** Only when the two outputs turn at different speeds. When
+the front and rear turn together, the whole planetary turns as one block with the case. "Watch from
+the carrier" holds the carrier still on screen, so the gears are seen rolling against each other. The
+"Bench: carrier held, sun driven" scenario reproduces the classic textbook case: the planets spin in
+place and turn the case at Zs/Zr of the sun's speed (300 rpm → 106 rpm).
+
 In the browser, load `engine.js` (`window.DrivetrainSim`) and, for the DCCD naming layer,
 `dccd_sim.js` (`window.DCCDSim`).

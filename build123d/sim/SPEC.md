@@ -97,6 +97,10 @@ initial setting is `{mode: "torque", torque: 0}`.
 | `speed` | `speed` (0), `follow` (0.05 s) | a constraint: the port speed moves toward `speed` with time constant `follow`; T is the constraint's reaction |
 | `load` | `road_speed` (0), `grip` (1), `stiffness` (400 N·m·s/rad), `load_inertia` (0) | T = −grip · tanh(stiffness · (v − road_speed) / grip), plus `load_inertia` added to the port body |
 
+A rotational port may carry `via` (`kind`: spline, gear or shaft; `teeth`; `part`; `outside`): how
+the outside joins the body. It is descriptive, for power-flow charts and documentation, and has no
+effect on the dynamics.
+
 `load` is a smooth tyre: linear (stiffness) at small slip, limited to ±grip. A low `grip` is a
 wheel on ice. `voltage` ports set the average voltage on a solenoid element (initially 0). Named
 **inputs** (`set_input(name, value)`) feed `normal_force` sources of type `input`.

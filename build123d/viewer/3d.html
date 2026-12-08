@@ -81,6 +81,7 @@ setTimeout(function(){if(!window.__viewerStarted)__viewerFail('The viewer script
 <script src="lib/OrbitControls.js"></script>
 <script src="sim/engine.js"></script>
 <script src="sim/dccd_sim.js"></script>
+<script src="flow_chart.js"></script>
 <script src="sim_panel.js"></script>
 <script>
 (async()=>{
@@ -298,7 +299,7 @@ function placeParts(){
   const sp=st.spread;
   for(const p of parts){const i=p.userData.info,b=p.userData.base;if(!b)continue;
     const bd=simBodies[i.body],r=i.radial;let th=0,phi=0,x=b.x,y=b.y;
-    if(bd&&!bd.fixed){
+    if(bd&&(!bd.fixed||ang[bd.id])){       // fixed bodies turn only when watched from the carrier
       if(bd.orbits){th=ang[bd.orbits.carrier]||0;phi=(ang[bd.id]||0)-th;
         const cx=bd.orbits.pivot[0],cy=bd.orbits.pivot[1],dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}
       else th=ang[bd.id]||0;}

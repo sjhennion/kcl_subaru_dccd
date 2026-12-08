@@ -246,25 +246,43 @@
    "id": "input",
    "type": "rotational",
    "body": "ring",
-   "role": "differential case"
+   "role": "differential case, driven by the transmission",
+   "via": {
+    "kind": "spline",
+    "teeth": 43,
+    "part": "oil_pump_drive_gear",
+    "outside": "transmission output shaft"
+   }
   },
   {
    "id": "front",
    "type": "rotational",
    "body": "sun",
-   "role": "front drive pinion shaft"
+   "role": "front drive pinion shaft, to the front axle",
+   "via": {
+    "kind": "spline",
+    "teeth": 24,
+    "part": "sun_gear",
+    "outside": "front drive pinion shaft"
+   }
   },
   {
    "id": "rear",
    "type": "rotational",
    "body": "carrier",
-   "role": "transfer drive gear"
+   "role": "transfer drive gear, to the rear axle",
+   "via": {
+    "kind": "spline",
+    "teeth": 32,
+    "part": "carrier_rear",
+    "outside": "transfer drive gear"
+   }
   },
   {
    "id": "coil",
    "type": "voltage",
    "element": "coil",
-   "role": "average coil voltage from the DCCD ECU (PWM 300-2000 Hz"
+   "role": "average coil voltage from the DCCD ECU (PWM 300-2000 Hz, documented)"
   }
  ],
  "elements": [
