@@ -18,10 +18,14 @@ to compare the two on the same parts. The KCL files in the repo root are unchang
 
 ## Run
 
+Setup, commands and timings: `docs/LOCAL_SETUP.md`. Where the work stands and what is open:
+`docs/STATUS.md`.
+
 ```sh
-pip install -r requirements.txt
-python -m pytest -q tests   # ~10 s
-python build.py             # ~12 s
+pip install -r requirements.txt && pip install --no-deps bd_warehouse==0.4.0 bd_materials
+python -m pytest -n auto tests   # whole suite in parallel (the 2004-2005 model's checks dominate)
+python build.py                  # the original KCL port's parts (~12 s)
+python build_viewer.py           # the 2004-2005 model, viewer, simulation files (~6 min)
 ```
 
 The GLB files are in metres with Y up, so they drop into Godot without the x10 scale

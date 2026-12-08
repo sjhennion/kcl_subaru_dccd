@@ -1,0 +1,74 @@
+# Project status and handoff
+
+State of the work as of 2026-12-08 (branch `build123d-port`), written when the project moved from a
+cloud session to a local machine. Read this first in a new session; `LOCAL_SETUP.md` says how to
+build and test.
+
+## Goal
+
+A spec-driven, evidence-tracked model of the 2004-2005 USDM Subaru WRX STi drivetrain, starting
+with the DCCD (driver's control centre differential) and working outward one stage at a time,
+CAD and physics together, built from measured or estimated real-world parts. Later: port the
+simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Specs (the source of truth; every number has a status and a source) | `specs/*.yaml` |
+| Sources (manuals, videos, vendor pages; facts and page refs only, no documents) | `specs/references.yaml` |
+| OEM part numbers, with sources | `specs/part_numbers.yaml` |
+| Video evidence (findings per video; frames and transcripts are not stored) | `docs/video_evidence/` |
+| DCCD CAD | `dccd/dccd_0405/` (layout, parts, carrier, details, sections, sim_data) |
+| Drivetrain stages around it | `drivetrain/` (`system.py`, `transfer.py`, `extension_case.py`) |
+| Simulation engine (generic), DCCD layer, components, systems, conformance | `sim/` (`SPEC.md` is the engine-neutral spec) |
+| Web viewer (2D sections page, 3D page, simulation panel, flow chart) | `viewer/` |
+| Viewer build (CAD -> glTF, sections, components, single-file bundles) | `build_viewer.py` |
+
+## Built so far
+
+- **DCCD** (`specs/dccd_2004_2005.yaml`): case, top cap, oil pump drive gear, double-pinion planetary
+  (sun 23, pinions 19, ring 65, module 1.5), 12-plate LSD, ball cam (3 balls), pilot clutch, armature,
+  electromagnet, carrier with an internal output spline in its rear bore. Simulation: planetary,
+  LSD and pilot clutches, solenoid with PWM duty and temperature-dependent resistance, ball cam
+  as a spring (pack clearance and stiffness).
+- **Transfer gears** (`specs/transfer_gears_2004_2005.yaml`): drive gear (hollow, externally splined
+  stub into the carrier) and driven gear with the rear drive shaft, 1:1, ~27 teeth, helical.
+- **Extension case** (`specs/extension_case_2004_2005.yaml`): casting (sized to its contents),
+  flanged drive gear bearing, needle bearings on the front drive pinion shaft, guides, seals, bolts.
+- **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
+  tyres; stages not yet built are massless 1:1 stubs that change no result.
+
+## Open questions (what would settle each)
+
+1. **Absolute scale of the DCCD.** Module 1.5 is the best estimate (it fits the documented
+   36.3 x 52 mm thrust washer); nothing measures a diameter. One caliper reading settles it: the
+   DCCD case OD (model ~117 mm), an LSD plate OD, or the ring/sun gear tip diameter.
+2. **Transfer gear centre distance** (85 mm used; two photo readings give ~57 and ~97 mm): measure
+   the gearbox rear face from the output shaft's centre to the transfer driven gear's front bearing
+   cup (in the oil pump plate). Tooth count ~27 is from video, low confidence.
+3. **Extension case shape and size**: modelled as a prism sized to its contents (221 x 230 mm joint
+   face); photos show it tapering to a long output neck; MT-00973 reads ~175 mm across. Wait for 1-2.
+4. Others are listed in the viewer's "Known so far / open" panel (from `build_viewer.py`) and in
+   `docs/video_evidence/summary.md`.
+
+## Next, as agreed
+
+1. ~~Local setup and faster tests~~ (this move).
+2. **DCCD controller**, manual mode first: dial -> lock ratio (0/15/35/65/85/100 %) -> PWM duty
+   (0-53.9 %), parking brake frees the diff; inputs and outputs from the 6MT diagnostics manual
+   (`specs/drivetrain_2004_2005.yaml` `dccd_ecu`). Auto mode's logic is not documented: placeholder.
+3. **Rear driveline**: propshaft and R180 rear diff (3.90, documented); LSD type to be found.
+
+## Conventions
+
+- Specs first: change the YAML, then the code that reads it. Every value carries a status
+  (documented / video / photo / figure / measured_drawing / estimate) and a source.
+- Facts only from sources: no copyrighted documents, frames or transcripts in the repo.
+- Recalled (unverified) facts are marked and never set a number.
+- Part labels are the names everything else keys on (bodies, part numbers, viewer); a group label
+  must never equal a part label (the glTF export refuses it).
+- After a model change: rebuild (`build_viewer.py`), review and regenerate the conformance vectors
+  if the DCCD component changed (`node sim/tools/make_conformance.js`), run all tests.
+- The viewer is published as Claude artifacts (single-file pages for the iOS app, which does not
+  load an artifact's extra files). Publishing needs the artifacts connector in the session.

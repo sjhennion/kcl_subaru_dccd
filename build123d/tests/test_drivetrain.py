@@ -55,9 +55,10 @@ from dccd.dccd_0405.layout import load as load_dccd  # noqa: E402
 
 @pytest.fixture(scope="module")
 def built():
-    from dccd.dccd_0405.assembly import dccd_0405
-    asm = dccd_0405(load_dccd())
-    return {"dccd": [p for g in asm.children for p in g.children], "driven": transfer.parts()}
+    from conftest import dccd_build              # the same build as test_dccd_0405 (one per process)
+    _, groups, outputs = dccd_build()
+    dccd = [p for g in groups.values() for p in g] + [p for v in outputs.values() for p in v]
+    return {"dccd": dccd, "driven": transfer.parts()}
 
 
 def test_transfer_specs_agree_and_mesh_at_their_pitch_circles():

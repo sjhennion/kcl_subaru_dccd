@@ -7,12 +7,15 @@ from dccd.dccd_0405 import parts as P
 from dccd.dccd_0405.assembly import groups
 from dccd.dccd_0405.layout import load, planetary
 
-SPEC = load()
-PL = planetary(SPEC)
+from conftest import dccd_build                                # noqa: E402
 from dccd.dccd_0405 import details as D                       # noqa: E402
-OUTPUTS = {"front_output": [P.front_drive_pinion_shaft(SPEC)],
-           "rear_output": [D.transfer_drive_gear_thrust_washer(SPEC), D.transfer_drive_gear(SPEC)]}
-ALL = [p for g in groups(SPEC).values() for p in g] + [p for v in OUTPUTS.values() for p in v]
+
+SPEC, GROUPS, OUTPUTS = dccd_build()   # built once per test process (placing copies them, so sharing is safe)
+PL = planetary(SPEC)
+ALL = [p for g in GROUPS.values() for p in g] + [p for v in OUTPUTS.values() for p in v]
+# The slow pairwise checks are split into chunks so pytest-xdist can spread them over cores
+# (python -m pytest -n auto tests); without xdist they simply run one after another.
+CHUNKS = 8
 
 
 def _boxes_touch(a, b):
@@ -81,12 +84,17 @@ def test_neighbouring_pairs_do_not_clash():
             assert d > 2 * PL.pinion_pitch_r
 
 
-def test_all_parts_valid():
-    assert all(p.is_valid for p in ALL)
+@pytest.mark.parametrize("k", range(CHUNKS))
+def test_all_parts_valid(k):
+    bad = [p.label for p in ALL[k::CHUNKS] if not p.is_valid]
+    assert bad == []
 
 
-def test_no_two_parts_overlap():
+@pytest.mark.parametrize("k", range(CHUNKS))
+def test_no_two_parts_overlap(k):
     for i, a in enumerate(ALL):
+        if i % CHUNKS != k:
+            continue
         for b in ALL[i + 1:]:
             if not _boxes_touch(a, b) or _threaded(a, b):
                 continue
@@ -235,13 +243,16 @@ def test_top_cap_and_its_gear_are_separate_parts():
 
 # --- viewer explode sliders ----------------------------------------------------------------------
 
-def test_explode_parts_never_adds_overlaps():
+@pytest.mark.parametrize("k", range(CHUNKS))
+def test_explode_parts_never_adds_overlaps(k):
     # "Explode parts" at a large setting, with the first Explode at zero (the worst case):
     # the parts are placed exactly as the viewer places them, and no two may collide
     # (screw threads in their tapped holes excepted, as in the assembled check).
     from dccd.dccd_0405.explode import place
-    moved = place({**groups(SPEC), **OUTPUTS}, explode=0.0, detail=4.0, spread=0.0)
+    moved = place({**GROUPS, **OUTPUTS}, explode=0.0, detail=4.0, spread=0.0)
     for i, a in enumerate(moved):
+        if i % CHUNKS != k:
+            continue
         for b in moved[i + 1:]:
             if not _boxes_touch(a, b) or _threaded(a, b):
                 continue
@@ -257,7 +268,7 @@ def test_explode_chain_preserves_gaps_between_assemblies():
     # nearest part, so the gap between them stays the same.
     from dccd.dccd_0405.explode import EXPLODE_CHAIN, chain_of, chain_shifts, part_motion
     d = {}
-    for g, parts in groups(SPEC).items():
+    for g, parts in GROUPS.items():
         for p in parts:
             m, c = part_motion(p.label, p), chain_of(p.label, g)
             if c and "detail" in m:

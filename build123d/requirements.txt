@@ -5,3 +5,4 @@ build123d==0.14.0
 pyyaml
 pytest
 numpy
+pytest-xdist   # parallel tests: python -m pytest -n auto tests

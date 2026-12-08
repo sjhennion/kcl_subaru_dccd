@@ -1,0 +1,70 @@
+# Working locally
+
+How to build, test and view the model on your own machine (Windows commands shown; macOS and
+Linux are the same with `source .venv/bin/activate` and `python3`). Then read `docs/STATUS.md`.
+
+## Install once
+
+- Git, Python 3.13 (64-bit; 3.12 also works), Node.js 22 LTS.
+- Clone and switch to the working branch:
+
+```bat
+git clone https://github.com/sjhennion/kcl_subaru_dccd
+cd kcl_subaru_dccd
+git checkout build123d-port
+cd build123d
+```
+
+- Python packages, in a virtual environment. bd_warehouse 0.4.0 declares `build123d<0.14` but works
+  with 0.14.0, so it goes in without its dependencies:
+
+```bat
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip install --no-deps bd_warehouse==0.4.0 bd_materials
+```
+
+- Node packages (only the frame renderer needs Playwright; the simulation needs none):
+
+```bat
+npm install
+npx playwright install chromium
+```
+
+## Everyday commands (from `build123d/`, venv active)
+
+| What | Command | Time (cloud, 4 slow cores) |
+|---|---|---|
+| All Python tests, in parallel | `python -m pytest -n auto tests` | 7 min on 4 workers (20 min serial) |
+| One test file / one test | `python -m pytest -q tests/test_drivetrain.py -k mesh` | |
+| Simulation tests (node) | `npm run test:sim` | seconds |
+| Rebuild the viewer (CAD -> glTF, sections, sim components, single-file pages) | `python build_viewer.py` | ~6 min |
+| Regenerate conformance vectors (after a DCCD component change, review the diff) | `npm run conformance` | seconds |
+| Regenerate the drivetrain system file | `python -m drivetrain.system` | seconds |
+| View the viewer | `python -m http.server -d viewer 8000`, then http://localhost:8000 | |
+| Single-file pages (what is published) | `viewer/standalone.html`, `viewer/standalone_3d.html` (written by the build) | |
+
+`-n auto` uses one worker per core. Each worker builds the DCCD model once (about two minutes on the
+cloud machine, less on a desktop CPU) before running its share, so the gain is largest on many cores.
+The slow pairwise checks (overlaps, explode, valid solids) are split into 8 chunks each so the workers
+share them.
+
+## Order after a model change
+
+1. Edit the spec (`specs/*.yaml`), then the code that reads it.
+2. `python build_viewer.py` (rewrites `sim/components/*.json` and `sim/systems/*.json` too).
+3. If `sim/components/dccd_2004_2005.json` changed: `npm run conformance`, and review the diff of
+   `sim/conformance/dccd_2004_2005.expected.json` (every other engine is held to it).
+4. `python -m pytest -n auto tests` (includes the node simulation tests).
+5. Commit; the build stamps the commit into `viewer/data/model.json` the next time it runs.
+
+## Notes
+
+- Generated files are not committed: `viewer/models/`, `viewer/data/`, `viewer/sim/`,
+  `viewer/standalone*.html`, `out/` (see `.gitignore`). The specs, code, components, systems and
+  conformance vectors are.
+- The published viewer pages are Claude artifacts; publishing them needs a Claude session with the
+  artifacts connector. The single-file pages exist because the Claude iOS app does not load an
+  artifact's extra files.
+- Godot work (later) needs the GPU and runs locally; see `sim/GODOT.md`.
