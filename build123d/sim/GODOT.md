@@ -45,8 +45,10 @@ relative) assumes double precision. Only the final node poses need Godot's (sing
 4. `Advance(dt)`: whole steps; the remainder carries over (an accumulator with `floor(acc / h + 1e-9)`).
    `SetOption("pwm_switching", …)` / `SetOption("pwm_frequency", …)`: the solenoid step of section 5.1
    resolves every PWM edge inside a step analytically, so switching at 2000 Hz needs no smaller step.
-5. `Read(name)`: the names in section 6. The conformance runner uses only these.
-6. Run the conformance tests. When one fails, compare checkpoint by checkpoint against the JS engine
+5. `MergeSystem(system, components)`: section 9. Ids are prefixed, so `Read` takes ids with dots
+   (`bodies.dccd.sun.speed`): the kind is the first part, the quantity the last.
+6. `Read(name)`: the names in section 6. The conformance runner uses only these.
+7. Run the conformance tests, and the system test (the stubbed drivetrain must give the DCCD's vectors). When one fails, compare checkpoint by checkpoint against the JS engine
    (`node sim/tools/make_conformance.js` shows the reference values; `runner.js` can print any value
    at any step).
 

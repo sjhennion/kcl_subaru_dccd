@@ -1,0 +1,177 @@
+{
+ "format": "drivetrain-system/1",
+ "id": "drivetrain_2004_2005",
+ "name": "2004-2005 Subaru Impreza WRX STi, USDM, 6-speed manual (TY85x family)",
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "dccd.sun",
+  "dccd.carrier",
+  "dccd.pilot_hub"
+ ],
+ "components": [
+  {
+   "id": "transmission",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "6-speed manual gearbox, engine side to the DCCD's case (input)"
+  },
+  {
+   "id": "dccd",
+   "file": "components/dccd_2004_2005.json",
+   "status": "modelled"
+  },
+  {
+   "id": "front_diff",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "front differential in the transmission case, driven by the front drive pinion shaft"
+  },
+  {
+   "id": "front_axles",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "front half shafts with inner and outer CV joints (left and right)"
+  },
+  {
+   "id": "front_wheels",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "front hubs, wheels and tyres (left and right)"
+  },
+  {
+   "id": "transfer_driven_gear",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "transfer driven gear and the rear drive shaft in the extension case"
+  },
+  {
+   "id": "propshaft",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "two-piece propeller shaft with a centre bearing and universal joints"
+  },
+  {
+   "id": "rear_diff",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "rear differential"
+  },
+  {
+   "id": "rear_axles",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "rear half shafts with CV joints (left and right)"
+  },
+  {
+   "id": "rear_wheels",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "rear hubs, wheels and tyres (left and right)"
+  }
+ ],
+ "connections": [
+  {
+   "type": "ratio",
+   "a": "transmission.shaft",
+   "b": "dccd.ring",
+   "ratio": 1,
+   "note": "stub: spline to dccd.ring, 1:1 until transmission is built"
+  },
+  {
+   "type": "ratio",
+   "a": "front_diff.shaft",
+   "b": "dccd.sun",
+   "ratio": 1,
+   "note": "stub: shaft to dccd.sun, 1:1 until front_diff is built"
+  },
+  {
+   "type": "ratio",
+   "a": "front_axles.shaft",
+   "b": "front_diff.shaft",
+   "ratio": 1,
+   "note": "stub: spline to front_diff.shaft, 1:1 until front_axles is built"
+  },
+  {
+   "type": "ratio",
+   "a": "front_wheels.shaft",
+   "b": "front_axles.shaft",
+   "ratio": 1,
+   "note": "stub: spline to front_axles.shaft, 1:1 until front_wheels is built"
+  },
+  {
+   "type": "ratio",
+   "a": "transfer_driven_gear.shaft",
+   "b": "dccd.carrier",
+   "ratio": 1,
+   "note": "stub: gear_mesh to dccd.carrier, 1:1 until transfer_driven_gear is built"
+  },
+  {
+   "type": "ratio",
+   "a": "propshaft.shaft",
+   "b": "transfer_driven_gear.shaft",
+   "ratio": 1,
+   "note": "stub: spline to transfer_driven_gear.shaft, 1:1 until propshaft is built"
+  },
+  {
+   "type": "ratio",
+   "a": "rear_diff.shaft",
+   "b": "propshaft.shaft",
+   "ratio": 1,
+   "note": "stub: flange to propshaft.shaft, 1:1 until rear_diff is built"
+  },
+  {
+   "type": "ratio",
+   "a": "rear_axles.shaft",
+   "b": "rear_diff.shaft",
+   "ratio": 1,
+   "note": "stub: spline to rear_diff.shaft, 1:1 until rear_axles is built"
+  },
+  {
+   "type": "ratio",
+   "a": "rear_wheels.shaft",
+   "b": "rear_axles.shaft",
+   "ratio": 1,
+   "note": "stub: spline to rear_axles.shaft, 1:1 until rear_wheels is built"
+  }
+ ],
+ "ports": [
+  {
+   "id": "input",
+   "from": "transmission.in",
+   "role": "transmission output, drives the DCCD case"
+  },
+  {
+   "id": "front",
+   "from": "front_wheels.out",
+   "role": "front tyres on the road (road load until the tyres are built)"
+  },
+  {
+   "id": "rear",
+   "from": "rear_wheels.out",
+   "role": "rear tyres on the road (road load until the tyres are built)"
+  },
+  {
+   "id": "coil",
+   "from": "dccd.coil",
+   "role": "PWM duty from the DCCD ECU (manual for now)"
+  }
+ ],
+ "provenance": {
+  "spec": "specs/drivetrain_2004_2005.yaml",
+  "stubs": [
+   "transmission",
+   "front_diff",
+   "front_axles",
+   "front_wheels",
+   "transfer_driven_gear",
+   "propshaft",
+   "rear_diff",
+   "rear_axles",
+   "rear_wheels"
+  ]
+ }
+}

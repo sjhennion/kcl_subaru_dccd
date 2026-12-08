@@ -493,8 +493,10 @@
   /** A value by its generic name (SPEC.md, "Outputs"). */
   Engine.prototype.read = function (name) {
     if (!this.last) { var keep = this.steps; this._peek(); }
-    var p = name.split("."), id = p[1], q = p[2];
+    // kind.<id>.quantity; ids from a system carry their component's prefix ("dccd.lsd").
+    var p = name.split("."), id = p.slice(1, -1).join("."), q = p[p.length - 1];
     if (name === "t") return this.t;
+    if (p[0] === "energy") id = p[1];
     if (p[0] === "bodies") {
       if (!(id in this.bi)) throw new Error("no body " + id);
       if (q === "speed") return this.bodySpeed(id);
@@ -549,5 +551,71 @@
     this.last = last;
   };
 
-  return { Engine: Engine, solve: solve, nullBasis: nullBasis };
+  // ---- systems: several components joined into one (SPEC.md section 9) --------------------
+
+  /** Merge a drivetrain-system/1 document and its components (by component id in the system:
+   *  {id: componentDoc}) into one drivetrain-component/1 document that the Engine runs. */
+  function mergeSystem(sys, docs) {
+    if (!sys || sys.format !== "drivetrain-system/1") throw new Error("not a drivetrain-system/1 document");
+    var out = { format: "drivetrain-component/1", id: sys.id, name: sys.name, integration: sys.integration,
+                coordinates: sys.coordinates.slice(), bodies: [], relations: [], ports: [], elements: [] };
+    var known = {}, portOf = {};
+    sys.components.forEach(function (c) {
+      var d = docs[c.id];
+      if (!d || d.format !== "drivetrain-component/1") throw new Error("component " + c.id + " is missing");
+      var P = function (id) { return c.id + "." + id; };
+      d.bodies.forEach(function (b) {
+        var nb = JSON.parse(JSON.stringify(b));
+        nb.id = P(b.id);
+        if (nb.orbits) nb.orbits.carrier = P(nb.orbits.carrier);
+        known[nb.id] = true;
+        out.bodies.push(nb);
+      });
+      d.relations.forEach(function (r) {
+        var nr = JSON.parse(JSON.stringify(r));
+        ["a", "b", "carrier"].forEach(function (k) { if (nr[k]) nr[k] = P(nr[k]); });
+        if (nr.races) nr.races = nr.races.map(P);
+        out.relations.push(nr);
+      });
+      d.elements.forEach(function (e) {
+        var ne = JSON.parse(JSON.stringify(e));
+        ne.id = P(e.id);
+        if (ne.between) ne.between = ne.between.map(P);
+        var nf = ne.normal_force;
+        if (nf) {
+          if (nf.element) nf.element = P(nf.element);
+          if (nf.clutch) nf.clutch = P(nf.clutch);
+          if (nf.input) nf.input = P(nf.input);
+        }
+        out.elements.push(ne);
+      });
+      d.ports.forEach(function (pt) {
+        var np = JSON.parse(JSON.stringify(pt));
+        if (np.body) np.body = P(np.body);
+        if (np.element) np.element = P(np.element);
+        portOf[P(pt.id)] = np;
+      });
+    });
+    (sys.connections || []).forEach(function (cn) {
+      var r = JSON.parse(JSON.stringify(cn));
+      delete r.note;
+      ["a", "b", "carrier"].forEach(function (k) {
+        if (r[k] && !known[r[k]]) throw new Error("connection names unknown body " + r[k]);
+      });
+      out.relations.push(r);
+    });
+    // Only the ports the system lists are driven from outside, under the system's names.
+    sys.ports.forEach(function (sp) {
+      var src = portOf[sp.from];
+      if (!src) throw new Error("system port " + sp.id + " comes from unknown port " + sp.from);
+      var np = JSON.parse(JSON.stringify(src));
+      np.id = sp.id;
+      if (sp.role) np.role = sp.role;
+      out.ports.push(np);
+    });
+    sys.coordinates.forEach(function (id) { if (!known[id]) throw new Error("coordinate " + id + " is not a body"); });
+    return out;
+  }
+
+  return { Engine: Engine, mergeSystem: mergeSystem, solve: solve, nullBasis: nullBasis };
 });

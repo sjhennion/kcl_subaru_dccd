@@ -79,3 +79,13 @@ plates' axial travel ten times larger (the armature's travel is drawn, not simul
 
 In the browser, load `engine.js` (`window.DrivetrainSim`) and, for the DCCD naming layer,
 `dccd_sim.js` (`window.DCCDSim`).
+
+## The drivetrain around the DCCD
+
+`specs/drivetrain_2004_2005.yaml` lists every stage from the transmission out to the tyres. Each is
+built like the DCCD, CAD and physics together from evidence; until then it is a stub
+(`components/stub_shaft.json`, massless, 1:1). `python -m drivetrain.system` (also run by
+`build_viewer.py`) writes `systems/drivetrain_2004_2005.json`; `mergeSystem` in `engine.js` joins it
+into one component. With every outside stage a stub, the system reproduces the DCCD's conformance
+results exactly (`test/system.test.js`), so each real part that replaces a stub changes the
+numbers only by what it adds.

@@ -282,30 +282,41 @@ angles for the visuals.
 
 ## 9. Systems: joining components
 
-The transmission and the DCCD will run as **one** system in **one** solver, not as separate
-simulations exchanging values each frame. Locked clutches and gear meshes make the couplings
-infinitely stiff, and splitting them across solvers makes them oscillate or lag.
+Components that touch (the DCCD and the transmission, the DCCD and the axles) run as **one**
+system in **one** solver, not as separate simulations exchanging values each frame. Locked
+clutches and gear meshes make the couplings infinitely stiff, and splitting them across solvers
+makes them oscillate or lag.
 
-Planned format `drivetrain-system/1` (to be specified with the transmission):
+Format `drivetrain-system/1` (schema `sim/schema/drivetrain-system.schema.json`):
 
 ```json
-{ "format": "drivetrain-system/1", "id": "gr6_6mt",
-  "components": [{"id": "trans", "file": "components/gr6_6mt.json"},
-                 {"id": "dccd", "file": "components/dccd_2004_2005.json"}],
-  "connections": [{"type": "ratio", "a": "dccd.ring", "b": "trans.driven_gear_x", "ratio": -0.89}],
-  "ports": [{"id": "engine", "from": "trans.input"}, {"id": "front", "from": "dccd.front"}, {"id": "rear", "from": "dccd.rear"}] }
+{ "format": "drivetrain-system/1", "id": "drivetrain_2004_2005",
+  "integration": {"step": 0.0002, "slip_smoothing": 0.05, "max_speed": 1256.6},
+  "coordinates": ["dccd.sun", "dccd.carrier", "dccd.pilot_hub"],
+  "components": [{"id": "dccd", "file": "components/dccd_2004_2005.json", "status": "modelled"},
+                 {"id": "propshaft", "file": "components/stub_shaft.json", "status": "stub"}],
+  "connections": [{"type": "ratio", "a": "propshaft.shaft", "b": "dccd.carrier", "ratio": 1}],
+  "ports": [{"id": "rear", "from": "propshaft.out"}, {"id": "coil", "from": "dccd.coil"}] }
 ```
 
-An engine **merges** a system into one component:
+An engine **merges** a system into one component, then runs it as in sections 3 to 8:
 
-- prefix every body, element, port and input id with `<component>.`;
-- concatenate the bodies, relations and elements;
-- add the connections as relations;
-- choose coordinates (each component's, minus one per connection; the format will say which);
-- expose the listed ports.
+- prefix every body, relation, element and port reference with `<component>.` (bodies, `a`, `b`,
+  `carrier`, `races`, `orbits.carrier`, `between`, normal-force `element`, `clutch` and `input`);
+- concatenate the bodies, relations and elements; add the connections as relations (an unknown
+  body is an error);
+- the coordinates are the system's `coordinates`;
+- only the listed `ports` are driven from outside, under the system's ids. A component's other
+  ports are not driven (torque 0), which is right for the ends that connections join.
 
-Everything in sections 3 to 8 then applies unchanged. The DCCD's port `input` becomes a relation
-to the transmission's output gear, and its `coil` port is driven by the transmission-side ECU model.
+Values are read with the prefixed ids, e.g. `bodies.dccd.sun.speed`, `elements.dccd.lsd.torque`.
+`integration` replaces the components' own.
+
+**Stubs.** A stage that is not built yet is `components/stub_shaft.json`: one massless shaft,
+joined 1:1 to its neighbours. It adds no inertia and no degree of freedom, so a system of real
+components and stubs gives exactly the results of its real components. The 2004-2005 drivetrain
+(`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
+with every stage out to the tyres stubbed. A test holds it to the DCCD's conformance vectors.
 
 ## 10. Conformance
 

@@ -1,0 +1,13 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "stub_shaft",
+ "name": "Stub: a drivetrain stage that is not built yet. One massless shaft that passes speed and torque through unchanged. Used only inside a system, joined 1:1 to its neighbours.",
+ "integration": {"step": 0.0002, "slip_smoothing": 0.05, "max_speed": 1256.6370614359173},
+ "coordinates": ["shaft"],
+ "bodies": [{"id": "shaft", "inertia": 0, "parts": []}],
+ "relations": [],
+ "ports": [{"id": "in", "type": "rotational", "body": "shaft", "role": "from the stage before"},
+           {"id": "out", "type": "rotational", "body": "shaft", "role": "to the stage after"}],
+ "elements": [],
+ "provenance": {"status": "stub", "note": "replaced by the stage's own component when it is built"}
+}

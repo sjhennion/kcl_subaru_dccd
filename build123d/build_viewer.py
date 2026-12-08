@@ -172,6 +172,7 @@ def glb_to_gltf_json(glb: Path) -> Path:
 from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
 from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
+from drivetrain.system import write as write_system  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 # The hosted viewer (claude.ai artifacts): the main one, and the single-file 3D one for phones.
@@ -242,6 +243,7 @@ def main():
     (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
     sim = component(spec, solids)
     write_component(sim)
+    write_system()                      # the drivetrain around it: sim/systems/ (stubs until built)
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
     for f in SIM_FILES:
         (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text())

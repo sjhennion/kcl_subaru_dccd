@@ -1,0 +1,92 @@
+# The 2004-2005 WRX STi (USDM, 6-speed manual) drivetrain, from the transmission out to the tyres.
+#
+# One stage per real assembly, in the order power flows. Each stage is built the way the DCCD was:
+# CAD and physics together, from measured or estimated real-world parts with evidence. Until then
+# a stage is a STUB: a massless shaft that passes speed and torque through 1:1, so it changes no
+# result. When a stage is built, its stub is replaced by its own component and the connection
+# gets its real ratio.
+#
+# build_viewer.py / drivetrain/system.py writes sim/systems/drivetrain_2004_2005.json from this file.
+#
+# "recalled" below = from general knowledge, NOT yet checked against a source. Nothing marked
+# recalled may set a number in the model until it is confirmed (see references.yaml for sources).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6-speed manual (TY85x family)
+system: drivetrain_2004_2005
+
+stages:
+  transmission:
+    status: stub
+    stands_for: 6-speed manual gearbox, engine side to the DCCD's case (input)
+    connects: {to: dccd.ring, kind: spline, via: "oil_pump_drive_gear.internal_spline (DCCD spec)"}
+    port: {id: input, role: "transmission output, drives the DCCD case"}
+    note: >
+      Kept as a source (torque or speed) for now: the user chose to go outward first. When built:
+      engine torque x gear ratio, then the gear sets themselves.
+
+  dccd:
+    status: modelled
+    spec: specs/dccd_2004_2005.yaml
+    component: sim/components/dccd_2004_2005.json
+
+  # ---- front path ------------------------------------------------------------------------
+  front_diff:
+    status: stub
+    stands_for: front differential in the transmission case, driven by the front drive pinion shaft
+    connects: {to: dccd.sun, kind: shaft, via: "front drive pinion shaft (modelled in the DCCD spec, turns with the sun)"}
+    recalled: >
+      Hypoid ring and pinion; final drive about 3.9:1; a helical (torque-sensing) LSD on the STi.
+      All unverified.
+    evidence_needed: [final drive tooth counts, diff type and its torque bias ratio, case and gear dimensions]
+  front_axles:
+    status: stub
+    stands_for: front half shafts with inner and outer CV joints (left and right)
+    connects: {to: front_diff.shaft, kind: spline}
+    evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
+  front_wheels:
+    status: stub
+    stands_for: front hubs, wheels and tyres (left and right)
+    connects: {to: front_axles.shaft, kind: spline}
+    port: {id: front, role: "front tyres on the road (road load until the tyres are built)"}
+    recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
+    evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
+
+  # ---- rear path -------------------------------------------------------------------------
+  transfer_driven_gear:
+    status: stub
+    stands_for: transfer driven gear and the rear drive shaft in the extension case
+    connects: {to: dccd.carrier, kind: gear_mesh, via: "transfer drive gear (modelled in the DCCD spec, on the carrier)"}
+    recalled: >
+      Meshes with the transfer drive gear, so it turns the other way at the tooth ratio; the
+      overall rear ratio must equal the front's. Unverified.
+    evidence_needed: [tooth count (the drive gear's 40 is an estimate too), helix angle and hand, shaft and bearings]
+  propshaft:
+    status: stub
+    stands_for: two-piece propeller shaft with a centre bearing and universal joints
+    connects: {to: transfer_driven_gear.shaft, kind: spline}
+    evidence_needed: [lengths, tube diameters and wall, joint types, mass]
+  rear_diff:
+    status: stub
+    stands_for: rear differential
+    connects: {to: propshaft.shaft, kind: flange}
+    recalled: >
+      R180 housing; final drive about 3.9:1 (must match the front); LSD type differs by year and
+      market (helical or clutch type). All unverified.
+    evidence_needed: [final drive tooth counts, LSD type for 2004 and 2005 USDM, dimensions]
+  rear_axles:
+    status: stub
+    stands_for: rear half shafts with CV joints (left and right)
+    connects: {to: rear_diff.shaft, kind: spline}
+    evidence_needed: [shaft lengths and diameters, spline counts]
+  rear_wheels:
+    status: stub
+    stands_for: rear hubs, wheels and tyres (left and right)
+    connects: {to: rear_axles.shaft, kind: spline}
+    port: {id: rear, role: "rear tyres on the road (road load until the tyres are built)"}
+    evidence_needed: [as the front wheels]
+
+coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (manual for now)"}
+note: >
+  Left and right sides share one stub per axle until each differential is built; the wheels then
+  split into four. Stub connections are 1:1 and keep the direction of rotation; a real gear mesh
+  (the transfer gears) will reverse it, and the ports downstream will read accordingly.
