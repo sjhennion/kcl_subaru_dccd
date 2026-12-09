@@ -64,6 +64,9 @@ pip install -U yt-dlp opencv-python numpy pillow imagehash pyyaml
 # ffmpeg must be on PATH
 ```
 
+(Since 2026-12-09 the tools live in `video/tools/`, with `video/requirements.txt` and the data in
+`video/data/`; `video/tools/fetch.py` runs the download below. See `video/README.md`.)
+
 Download at the best available resolution, with metadata and subtitles:
 
 ```sh

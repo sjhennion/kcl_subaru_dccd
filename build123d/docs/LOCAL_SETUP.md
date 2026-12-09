@@ -114,6 +114,9 @@ Old entries are not removed; delete `out/cache/` now and then to reclaim the spa
   as Claude artifacts. The single-file pages (`standalone.html`, `standalone_3d.html`) began for
   the Claude iOS app; they are still built and served as the light pages for phones.
 - Godot work (later) needs the GPU and runs locally; see `sim/GODOT.md`.
+- Video evidence: the tools are in `video/tools/` (`pip install -r video/requirements.txt` into the
+  same environment); the videos, frame dumps and proof crops stay in `video/data/` (not committed).
+  See `video/README.md`.
 
 ## Deploying the viewer (Cloudflare)
 

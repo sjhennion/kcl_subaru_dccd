@@ -1,0 +1,12 @@
+# The video tools (video/tools/), on top of requirements.txt; same environment (build123d/.venv).
+# Known good (2026-12-09): yt-dlp 2026.12.06, opencv-python 5.1.0.95, scipy 1.18.1, ImageHash 4.3.2,
+# imageio-ffmpeg 0.8.2 (its ffmpeg is the fallback; the 4K AV1 downloads decode faster with a full build
+# in video/data/bin and an NVIDIA GPU: grab.py tries av1_cuvid first).
+yt-dlp[default]
+opencv-python
+scipy
+ImageHash
+imageio-ffmpeg
+pillow
+numpy
+pyyaml
