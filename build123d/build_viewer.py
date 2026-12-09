@@ -85,7 +85,7 @@ def part_numbers(label: str) -> list:
     """OEM part numbers for a part (specs/part_numbers.yaml): a key is a part label, or a label prefix
     ending in "_" (for numbered parts); the longest match wins."""
     import yaml
-    reg = yaml.safe_load((HERE / "specs" / "part_numbers.yaml").read_text())["parts"]
+    reg = yaml.safe_load((HERE / "specs" / "part_numbers.yaml").read_text(encoding="utf-8"))["parts"]
     keys = [k for k in reg if label == k or (k.endswith("_") and label.startswith(k))]
     return reg[max(keys, key=len)] if keys else []
 
@@ -197,7 +197,7 @@ def glb_to_gltf_json(glb: Path) -> Path:
     binary = data[off + 8: off + 8 + blen]
     doc["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(binary).decode()
     out = glb.with_suffix(".gltf.json")
-    out.write_text(json.dumps(doc, separators=(",", ":")))
+    out.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8", newline="\n")
     return out
 
 
@@ -247,7 +247,7 @@ def bodies_by_part(system: dict) -> dict:
     out = {}
     for c in system["components"]:
         pre = c.get("prefix", c["id"] + ".")
-        doc = json.loads((HERE / "sim" / c["file"]).read_text())
+        doc = json.loads((HERE / "sim" / c["file"]).read_text(encoding="utf-8"))
         for b in doc["bodies"]:
             for label in b.get("parts", []):
                 out[label] = pre + b["id"]
@@ -256,7 +256,7 @@ def bodies_by_part(system: dict) -> dict:
 
 def write_component(doc: dict) -> None:
     SIM_COMPONENT.parent.mkdir(parents=True, exist_ok=True)
-    SIM_COMPONENT.write_text(json.dumps(doc, indent=1) + "\n")
+    SIM_COMPONENT.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def main():
@@ -296,21 +296,21 @@ def main():
     export(with_drivetrain(dccd_0405(light)), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
     solids = [p for g in asm.children for p in g.children]
     # 2D sections for the default (no WebGL) page.
-    (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")))
+    (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")), encoding="utf-8", newline="\n")
     sim = component(spec, [p for p in solids if p.label not in driven and p.label not in static])
     write_component(sim)
     transfer.write_component(list(driven.values()), next(p for p in solids if p.label == "transfer_drive_gear"))
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
-    system = json.loads(system_file.read_text())
+    system = json.loads(system_file.read_text(encoding="utf-8"))
     # The viewer runs the whole system (engine.js mergeSystem); it ships the component files with it.
-    sim_components = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text()) for c in system["components"]}
+    sim_components = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text(encoding="utf-8")) for c in system["components"]}
     by_part = bodies_by_part(system)
     for rec in parts:
         if rec["body"] is None and rec["id"] in by_part:      # drivetrain parts (exact labels in their components)
             rec["body"] = by_part[rec["id"]]
     (OUT / "sim").mkdir(exist_ok=True)                       # the page loads the same simulation code
     for f in SIM_FILES:
-        (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text())
+        (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
 
     port = dccd_assembly(spec=load_port())
     port_parts = []
@@ -354,7 +354,7 @@ def main():
              "open": ["Superseded by the 2004-05 layout model"]},
         ],
     }
-    (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1))
+    (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     print(bundle_standalone())
     for f in sorted((OUT / "models").glob("*")):
         print(f.name, f.stat().st_size)

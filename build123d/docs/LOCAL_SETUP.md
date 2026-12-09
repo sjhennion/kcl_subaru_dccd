@@ -59,6 +59,22 @@ share them.
 4. `python -m pytest -n auto tests` (includes the node simulation tests).
 5. Commit; the build stamps the commit into `viewer/data/model.json` the next time it runs.
 
+## Windows notes
+
+- Line endings: the repo's `.gitattributes` keeps text files LF even with `core.autocrlf=true`. The
+  conformance test hashes `sim/components/dccd_2004_2005.json` byte for byte, so a CRLF copy fails it.
+  A clone made before `.gitattributes` existed needs its files checked out again (from the repo root,
+  with no local changes): `git ls-files -z | xargs -0 rm -f` then `git checkout -- .` (Git Bash).
+  The Python build writes its files UTF-8 with LF endings for the same reason.
+- Masses and inertias from the CAD kernel differ from the committed (Linux-built) files in the last
+  digits; the component tests compare floats to 1e-6 relative. So `build_viewer.py` on Windows
+  rewrites `sim/components/dccd_2004_2005.json` and `transfer_gears.json` with only that noise
+  (about 1e-11 relative), which changes the DCCD file's hash and fails the conformance test. When the
+  model did not change, restore them: `git checkout -- sim/components`.
+- Workers: `-n auto` takes every hardware thread and makes the machine sluggish while it runs. On a
+  machine you are using, prefer a fixed count such as `python -m pytest -n 4 tests`. On a 16-thread
+  desktop, 4 workers at below-normal priority took about 40 minutes for the full suite.
+
 ## Notes
 
 - Generated files are not committed: `viewer/models/`, `viewer/data/`, `viewer/sim/`,
@@ -68,3 +84,4 @@ share them.
   artifacts connector. The single-file pages exist because the Claude iOS app does not load an
   artifact's extra files.
 - Godot work (later) needs the GPU and runs locally; see `sim/GODOT.md`.
+

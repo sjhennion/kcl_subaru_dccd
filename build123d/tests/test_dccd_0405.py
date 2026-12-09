@@ -287,7 +287,7 @@ def _claimed_elsewhere():
     the DCCD but a body of sim/components/transfer_gears.json)."""
     import json
     from pathlib import Path
-    doc = json.loads((Path(__file__).parents[1] / "sim" / "components" / "transfer_gears.json").read_text())
+    doc = json.loads((Path(__file__).parents[1] / "sim" / "components" / "transfer_gears.json").read_text(encoding="utf-8"))
     return {e for b in doc["bodies"] for e in b.get("parts", [])}
 
 
@@ -301,7 +301,7 @@ def test_every_part_belongs_to_a_simulation_body():
 def _component_file():
     import json
     from pathlib import Path
-    return json.loads((Path(__file__).parents[1] / "sim" / "components" / "dccd_2004_2005.json").read_text())
+    return json.loads((Path(__file__).parents[1] / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
 
 
 def test_committed_component_matches_the_model():
@@ -309,31 +309,17 @@ def test_committed_component_matches_the_model():
     # If this fails after a model change: rebuild, then review and regenerate the conformance
     # vectors (node sim/tools/make_conformance.js), since engines are held to them.
     import json
+    from conftest import assert_same
     from dccd.dccd_0405.sim_data import component
     want = json.loads(json.dumps(component(SPEC, ALL)))
-    have = _component_file()
-
-    def same(a, b, where=""):
-        if isinstance(a, dict):
-            assert a.keys() == b.keys(), where
-            for k in a:
-                same(a[k], b[k], f"{where}.{k}")
-        elif isinstance(a, list):
-            assert len(a) == len(b), where
-            for i, (x, y) in enumerate(zip(a, b)):
-                same(x, y, f"{where}[{i}]")
-        elif isinstance(a, float):
-            assert b == pytest.approx(a, rel=1e-6, abs=1e-12), where
-        else:
-            assert a == b, where
-    same(want, have)
+    assert_same(want, _component_file())
 
 
 def test_component_follows_the_schema():
     import json
     from pathlib import Path
     jsonschema = pytest.importorskip("jsonschema")
-    schema = json.loads((Path(__file__).parents[1] / "sim" / "schema" / "drivetrain-component.schema.json").read_text())
+    schema = json.loads((Path(__file__).parents[1] / "sim" / "schema" / "drivetrain-component.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(_component_file(), schema)
 
 

@@ -9,7 +9,7 @@ SPEC_PATH = Path(__file__).resolve().parent.parent / "specs" / "dccd.yaml"
 
 @lru_cache
 def load(path: Path = SPEC_PATH) -> dict:
-    spec = yaml.safe_load(path.read_text())
+    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     _derive(spec)
     return spec
 

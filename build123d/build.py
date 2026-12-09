@@ -85,7 +85,7 @@ def main():
         add_extras(OUT / f"{name}.glb", extras)
         print(f"{name}.glb / .step")
 
-    (OUT / "catalog.json").write_text(json.dumps(catalog, indent=2))
+    (OUT / "catalog.json").write_text(json.dumps(catalog, indent=2), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

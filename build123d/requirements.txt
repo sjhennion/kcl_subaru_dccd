@@ -6,3 +6,4 @@ pyyaml
 pytest
 numpy
 pytest-xdist   # parallel tests: python -m pytest -n auto tests
+jsonschema     # the component-schema test skips itself without it

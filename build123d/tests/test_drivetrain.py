@@ -3,11 +3,11 @@ import json
 
 from drivetrain.system import ROOT, load, system
 
-DCCD = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text())
+DCCD = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
 
 
 def test_system_file_matches_the_spec():
-    built = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text())
+    built = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
     assert built == system(load(), DCCD), "run python -m drivetrain.system"
 
 
@@ -42,7 +42,7 @@ def test_stubs_carry_no_numbers_from_recall():
             assert c["type"] == "ratio" and c["ratio"] == 1
         else:                                       # a built stage: the transfer gears, splined to the carrier
             assert c["type"] == "ratio" and c["ratio"] == 1 and c["a"] == "transfer_gears.drive_gear" and c["b"] == "carrier"
-    stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text())
+    stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
 
@@ -99,10 +99,11 @@ def test_driven_parts_clear_the_dccd(built):
 
 
 def test_transfer_component_matches_the_parts(built):
-    doc = json.loads(transfer.COMPONENT.read_text())
+    doc = json.loads(transfer.COMPONENT.read_text(encoding="utf-8"))
     drive = next(p for p in built["dccd"] if p.label == "transfer_drive_gear")
-    want = transfer.component(transfer.load(), DCCD, built["driven"], drive)
-    assert doc == want, "run python -m drivetrain.transfer (or build_viewer.py)"
+    want = json.loads(json.dumps(transfer.component(transfer.load(), DCCD, built["driven"], drive)))
+    from conftest import assert_same
+    assert_same(want, doc)  # if this fails: run python -m drivetrain.transfer (or build_viewer.py)
     b = {x["id"]: x for x in doc["bodies"]}
     assert b["driven_gear"]["orbits"]["carrier"] == "ground" and 0.5 < b["driven_gear"]["mass"] < 3
     z = transfer.load()["pair"]["teeth"]
@@ -159,8 +160,8 @@ def test_extension_case_holds_its_bearings():
 def test_part_numbers_name_real_parts_and_cite_sources(built, case_parts):
     import yaml
     from drivetrain.system import ROOT as R
-    reg = yaml.safe_load((R / "specs" / "part_numbers.yaml").read_text())["parts"]
-    refs = yaml.safe_load((R / "specs" / "references.yaml").read_text())["sources"]
+    reg = yaml.safe_load((R / "specs" / "part_numbers.yaml").read_text(encoding="utf-8"))["parts"]
+    refs = yaml.safe_load((R / "specs" / "references.yaml").read_text(encoding="utf-8"))["sources"]
     labels = {p.label for p in built["dccd"] + built["driven"] + case_parts}
     for key, entries in reg.items():
         hits = [l for l in labels if l == key or (key.endswith("_") and l.startswith(key))]

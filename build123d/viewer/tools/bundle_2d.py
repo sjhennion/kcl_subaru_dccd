@@ -26,16 +26,16 @@ def script_safe(text: str) -> str:
 
 
 def main(out: Path = VIEWER / "standalone.html", link_3d: str = "3d.html", link_3d_phone: str = "") -> Path:
-    page = (VIEWER / "index.html").read_text()
-    css = (VIEWER / "viewer.css").read_text()
+    page = (VIEWER / "index.html").read_text(encoding="utf-8")
+    css = (VIEWER / "viewer.css").read_text(encoding="utf-8")
     page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + css + "\n</style>", 1)
     for src in ["sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
-        page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text()) + "\n</script>", 1)
+        page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text(encoding="utf-8")) + "\n</script>", 1)
     data = ""
     for el_id, path in [("data-model", "data/model.json"), ("data-sections", "data/sections.json")]:
-        compact = json.dumps(json.loads((VIEWER / path).read_text()), separators=(",", ":"))
+        compact = json.dumps(json.loads((VIEWER / path).read_text(encoding="utf-8")), separators=(",", ":"))
         data += f'<script type="application/json" id="{el_id}">{script_safe(compact)}</script>\n'
     # Before every script: the page's script runs while the document is still being parsed.
     assert page.count("<body>") == 1
@@ -46,25 +46,25 @@ def main(out: Path = VIEWER / "standalone.html", link_3d: str = "3d.html", link_
                             "if(a&&/\\bClaude\\//.test(u)&&/iPhone|iPad|iPod/.test(u))a.href=" + json.dumps(link_3d_phone) + ";})();</script>\n</body>", 1)
     assert 'src="' not in re.sub(r"<script type=\"application/json\".*?</script>", "", page, flags=re.S), "a file reference is left"
     assert "fetch(" in page          # the fallback stays, unused when the data is inline
-    out.write_text(page)
+    out.write_text(page, encoding="utf-8", newline="\n")
     return out
 
 
 def main_3d(out: Path = VIEWER / "standalone_3d.html", link_2d: str = "index.html",
             model_id: str = "dccd_2004_2005") -> Path:
-    page = (VIEWER / "3d.html").read_text()
-    page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + (VIEWER / "viewer.css").read_text() + "\n</style>", 1)
+    page = (VIEWER / "3d.html").read_text(encoding="utf-8")
+    page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + (VIEWER / "viewer.css").read_text(encoding="utf-8") + "\n</style>", 1)
     for src in ["lib/three.min.js", "lib/GLTFLoader.js", "lib/OrbitControls.js", "sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
-        page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text()) + "\n</script>", 1)
-    data = json.loads((VIEWER / "data" / "model.json").read_text())
+        page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text(encoding="utf-8")) + "\n</script>", 1)
+    data = json.loads((VIEWER / "data" / "model.json").read_text(encoding="utf-8"))
     data["models"] = [m for m in data["models"] if m["id"] == model_id]
     for m in data["models"]:
         m.pop("frames", None)           # no pre-rendered fallback: this build needs WebGL
         m["name"] += " (light)"
         m["facts"] = m["facts"] + [["This build", "Single file for phones: flat pilot plates, coarser mesh"]]
-    gltf = (VIEWER / "models" / f"{model_id}_light.gltf.json").read_text()
+    gltf = (VIEWER / "models" / f"{model_id}_light.gltf.json").read_text(encoding="utf-8")
     blocks = (f'<script type="application/json" id="data-model">{script_safe(json.dumps(data, separators=(",", ":")))}</script>\n'
               f'<script type="application/json" id="gltf-{model_id}">{script_safe(gltf)}</script>\n')
     assert page.count("<body>") == 1
@@ -72,7 +72,7 @@ def main_3d(out: Path = VIEWER / "standalone_3d.html", link_2d: str = "index.htm
     page = page.replace('href="index.html" id="to2d"', f'href="{link_2d}" id="to2d"', 1)
     rest = re.sub(r"<script type=\"application/json\".*?</script>", "", page, flags=re.S)
     assert 'src="' not in rest and 'href="viewer.css"' not in rest, "a file reference is left"
-    out.write_text(page)
+    out.write_text(page, encoding="utf-8", newline="\n")
     return out
 
 

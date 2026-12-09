@@ -15,7 +15,7 @@ STUB = "components/stub_shaft.json"
 
 
 def load(path: Path = SPEC) -> dict:
-    return yaml.safe_load(path.read_text())
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def _body(ref: str, root: str) -> str:
@@ -63,11 +63,11 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
 
 
 def write(out: Path | None = None) -> Path:
-    dccd = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text())
+    dccd = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
     doc = system(load(), dccd)
     out = out or ROOT / "sim" / "systems" / f"{doc['id']}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=1) + "\n")
+    out.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
     return out
 
 

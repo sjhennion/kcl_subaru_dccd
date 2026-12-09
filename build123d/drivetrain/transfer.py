@@ -36,7 +36,7 @@ EVIDENCE = {
 
 
 def load(path: Path = SPEC) -> dict:
-    return yaml.safe_load(path.read_text())
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def geometry(spec: dict, dccd: dict) -> dict:
@@ -144,9 +144,9 @@ def component(spec: dict, dccd_component: dict, built: list[Solid], drive: Solid
 
 def write_component(built: list[Solid] | None = None, drive: Solid | None = None) -> Path:
     spec = load()
-    dccd_component = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text())
+    dccd_component = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
     doc = component(spec, dccd_component, built or parts(spec), drive)
-    COMPONENT.write_text(json.dumps(doc, indent=1) + "\n")
+    COMPONENT.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
     return COMPONENT
 
 

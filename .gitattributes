@@ -1,0 +1,8 @@
+# Keep text files LF on every platform. The simulation's component files are hashed byte for byte
+# (sim/conformance), so a CRLF checkout on Windows would break the conformance check.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.glb binary

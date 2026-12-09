@@ -62,7 +62,7 @@ def main():
         "front_share": round(pl.front_share, 3),
         "parts": rows,
     }
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8", newline="\n")
     print(json.dumps({k: v for k, v in summary.items() if k != "parts"}, indent=2), len(rows), "parts")
 
 

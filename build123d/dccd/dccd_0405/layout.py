@@ -11,7 +11,7 @@ SPEC = Path(__file__).resolve().parents[2] / "specs" / "dccd_2004_2005.yaml"
 
 @lru_cache
 def load(path: Path = SPEC) -> dict:
-    return yaml.safe_load(path.read_text())
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 class Px:

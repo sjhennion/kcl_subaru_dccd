@@ -49,7 +49,7 @@ EVIDENCE = {
 
 
 def load(path: Path = SPEC) -> dict:
-    return yaml.safe_load(path.read_text())
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def outline_points(spec: dict) -> list[tuple[float, float]]:
