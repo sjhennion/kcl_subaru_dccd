@@ -42,6 +42,10 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   extension case, one glTF file each in the same frame. The 3D page's parts panel switches stages on
   and off; a stage with `load: false` is fetched only when switched on. A new stage (propshaft, rear
   diff) adds an entry there, and the build refuses a group that is in no stage.
+- **Build cache** (`dccd/cache.py`, `drivetrain/model.py`; `LOCAL_SETUP.md`, "The build cache"):
+  the parts per group, the model files per stage and the 2D sections are cached in `out/cache/`
+  under keys from their inputs, built `--jobs N` at a time; a stopped build resumes, and the tests
+  load their parts from the same cache.
 - The original KCL port (its parts, spec, tests and the viewer's "Original KCL parts" model) was
   removed on 2026-12-08; the 2004-2005 model replaced it.
 

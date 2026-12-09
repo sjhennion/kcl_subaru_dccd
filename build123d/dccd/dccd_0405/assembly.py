@@ -49,38 +49,44 @@ def _color(shape):
     return shape
 
 
-def groups(spec=None) -> dict[str, list]:
+def group_builders(spec=None, with_shaft: bool = True) -> dict:
+    """Each group as a function that builds its parts, so a build can make (or load from its
+    cache, drivetrain/model.py) one group at a time. In assembly order; the two outputs last."""
     spec = spec or load()
-    return {
-        "case": [P.differential_case(spec), D.oil_pump_drive_gear(spec), D.top_cap(spec), D.snap_ring(spec),
-                 P.ring_part(spec, "lsd_washer")],
-        "planetary": [*P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
-                      *C.pinion_pins(spec), *C.carrier_screws(spec)],
-        "lsd_clutch": P.clutch_pack(spec, "lsd"),
-        "ball_cam": [*P.cam_balls(spec), P.pilot_clutch_hub(spec),
-                     P.ring_part(spec, "thrust_needle_bearing")],
-        "pilot_clutch": [D.armature(spec), *P.clutch_pack(spec, "pilot")],
-        "electromagnet": [P.ring_part(spec, "electromagnet_yoke"), P.ring_part(spec, "coil"),
-                          P.ring_part(spec, "ball_bearing"), D.stopper(spec), D.coil_lead(spec)],
+    b = {
+        "case": lambda: [P.differential_case(spec), D.oil_pump_drive_gear(spec), D.top_cap(spec), D.snap_ring(spec),
+                         P.ring_part(spec, "lsd_washer")],
+        "planetary": lambda: [*P.carrier(spec), P.sun_gear(spec), *P.pinions(spec),
+                              *C.pinion_pins(spec), *C.carrier_screws(spec)],
+        "lsd_clutch": lambda: P.clutch_pack(spec, "lsd"),
+        "ball_cam": lambda: [*P.cam_balls(spec), P.pilot_clutch_hub(spec),
+                             P.ring_part(spec, "thrust_needle_bearing")],
+        "pilot_clutch": lambda: [D.armature(spec), *P.clutch_pack(spec, "pilot")],
+        "electromagnet": lambda: [P.ring_part(spec, "electromagnet_yoke"), P.ring_part(spec, "coil"),
+                                  P.ring_part(spec, "ball_bearing"), D.stopper(spec), D.coil_lead(spec)],
     }
+    if with_shaft:   # the two outputs to the transmission
+        b["front_output"] = lambda: [P.front_drive_pinion_shaft(spec)]
+        b["rear_output"] = lambda: [D.transfer_drive_gear_thrust_washer(spec), D.transfer_drive_gear(spec)]
+    return b
+
+
+def colored(members: list) -> list:
+    for m in members:
+        _color(m)
+    return members
+
+
+def groups(spec=None) -> dict[str, list]:
+    return {name: make() for name, make in group_builders(spec, with_shaft=False).items()}
 
 
 def dccd_0405(spec=None, explode: float = 0.0, with_shaft: bool = True) -> Compound:
-    spec = spec or load()
     children = []
-    for name, members in groups(spec).items():
-        for m in members:
-            _color(m)
-            if explode:
+    for name, make in group_builders(spec, with_shaft).items():
+        members = colored(make())
+        if explode:
+            for m in members:
                 m.move(Location((0, 0, explode * EXPLODE[name])))
         children.append(Compound(children=members, label=name))
-    if with_shaft:   # the two outputs to the transmission
-        outputs = {"front_output": [P.front_drive_pinion_shaft(spec)],
-                   "rear_output": [D.transfer_drive_gear_thrust_washer(spec), D.transfer_drive_gear(spec)]}
-        for label, members in outputs.items():
-            for part in members:
-                _color(part)
-                if explode:
-                    part.move(Location((0, 0, explode * EXPLODE[label])))
-            children.append(Compound(children=members, label=label))
     return Compound(children=children, label="dccd_2004_2005")

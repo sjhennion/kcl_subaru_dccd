@@ -39,7 +39,7 @@ npx playwright install chromium
 | All Python tests, in parallel | `python -m pytest -n auto tests` | 7 min on 4 workers (20 min serial) |
 | One test file / one test | `python -m pytest -q tests/test_drivetrain.py -k mesh` | |
 | Simulation tests (node) | `npm run test:sim` | seconds |
-| Rebuild the viewer (CAD -> glTF, sections, sim components, single-file pages) | `python build_viewer.py` | ~6 min |
+| Rebuild the viewer (CAD -> glTF, sections, sim components, single-file pages) | `python build_viewer.py --jobs 4` | ~6 min before the cache; see below |
 | Regenerate conformance vectors (after a DCCD component change, review the diff) | `npm run conformance` | seconds |
 | Regenerate the drivetrain system file | `python -m drivetrain.system` | seconds |
 | View the viewer | `python -m http.server -d viewer 8000`, then http://localhost:8000 | |
@@ -48,12 +48,37 @@ npx playwright install chromium
 `-n auto` uses one worker per core. Each worker builds the DCCD model once (about two minutes on the
 cloud machine, less on a desktop CPU) before running its share, so the gain is largest on many cores.
 The slow pairwise checks (overlaps, explode, valid solids) are split into 8 chunks each so the workers
-share them.
+share them. The tests take their parts from the build cache (below), so after a build no worker
+rebuilds the model.
+
+## The build cache (`out/cache/`)
+
+The heavy steps keep their results in `out/cache/` (not committed; delete it at any time):
+
+- the parts, one entry per group (case, planetary, ..., transfer_driven, extension) and model
+  variant (the light phone model rebuilds only the pilot plates and shares every other group);
+- the model files, one per drivetrain stage and variant;
+- the 2D sections.
+
+Each entry's key is a hash of everything it depends on: `specs/*.yaml`, the CAD code (`dccd/` and
+`drivetrain/`, less the files that shape no part, listed in `dccd/cache.py`), the build123d,
+bd_warehouse and OCP versions, and for the exports and sections their own code and settings. A
+change to any of them makes a new entry, so a stale result is never used. Entries are written
+atomically, so stopping a build (Ctrl+C, closing the window, a reboot) loses only the steps that
+were running: run it again and it carries on from there.
+
+`--jobs N` (default 4) runs the missing steps N processes at a time: first the groups, then the six
+model files and the sections. Use a higher count when you are not using the machine.
+
+`tests/conftest.py` loads the parts through the same cache: after a build the suite rebuilds
+nothing, and on a cold cache each test worker builds what it needs and saves it for the others.
+Old entries are not removed; delete `out/cache/` now and then to reclaim the space.
 
 ## Order after a model change
 
 1. Edit the spec (`specs/*.yaml`), then the code that reads it.
-2. `python build_viewer.py` (rewrites `sim/components/*.json` and `sim/systems/*.json` too).
+2. `python build_viewer.py --jobs 4` (rewrites `sim/components/*.json` and `sim/systems/*.json` too;
+   only the groups whose inputs changed are rebuilt).
 3. If `sim/components/dccd_2004_2005.json` changed: `npm run conformance`, and review the diff of
    `sim/conformance/dccd_2004_2005.expected.json` (every other engine is held to it).
 4. `python -m pytest -n auto tests` (includes the node simulation tests).
@@ -101,7 +126,7 @@ Each release:
 
 | What | Command |
 |---|---|
-| Build the viewer (CAD -> glTF, data, single-file pages) | `python build_viewer.py` |
+| Build the viewer (CAD -> glTF, data, single-file pages) | `python build_viewer.py --jobs 4` |
 | Optional: the no-WebGL frames for the 3D page | `npm run frames` |
 | Stage `out/site/` only (checks the build is there and every file is under 25 MiB) | `npm run site` |
 | Try the staged site locally as Cloudflare serves it | `npm run serve` |

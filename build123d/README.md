@@ -28,7 +28,7 @@ Setup, commands and timings: `docs/LOCAL_SETUP.md`. Where the work stands and wh
 ```sh
 pip install -r requirements.txt && pip install --no-deps bd_warehouse==0.4.0 bd_materials
 python -m pytest -n 4 tests      # whole suite in parallel (the 2004-2005 model's checks dominate)
-python build_viewer.py           # the model, viewer and simulation files
+python build_viewer.py --jobs 4  # the model, viewer and simulation files (cached: out/cache/)
 npm run deploy                   # publish the viewer (Cloudflare)
 ```
 

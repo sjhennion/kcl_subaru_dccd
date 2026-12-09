@@ -21,14 +21,25 @@ def assert_same(a, b, where=""):
         assert a == b, where
 
 
+OUTPUTS = ("front_output", "rear_output")
+
+
 @lru_cache(maxsize=None)
 def dccd_build():
-    """(spec, groups, outputs) of the 2004-2005 DCCD: the parts as the viewer builds them."""
-    from dccd.dccd_0405 import details as D
-    from dccd.dccd_0405 import parts as P
-    from dccd.dccd_0405.assembly import groups
+    """(spec, groups, outputs) of the 2004-2005 DCCD: the parts as the viewer builds them, through
+    the build cache (out/cache/, keyed on the specs, CAD code and library versions): after
+    `python build_viewer.py` nothing is rebuilt; otherwise each test process builds what is missing."""
+    from dccd.dccd_0405.assembly import group_builders
     from dccd.dccd_0405.layout import load
+    from drivetrain import model
     spec = load()
-    outputs = {"front_output": [P.front_drive_pinion_shaft(spec)],
-               "rear_output": [D.transfer_drive_gear_thrust_washer(spec), D.transfer_drive_gear(spec)]}
-    return spec, groups(spec), outputs
+    names = list(group_builders(spec))
+    built = model.load(names, log=lambda *_: None)
+    return spec, {n: built[n] for n in names if n not in OUTPUTS}, {n: built[n] for n in OUTPUTS}
+
+
+@lru_cache(maxsize=None)
+def drivetrain_group(name: str) -> list:
+    """A drivetrain group's parts (e.g. transfer_driven), through the build cache."""
+    from drivetrain import model
+    return model.load([name], log=lambda *_: None)[name]

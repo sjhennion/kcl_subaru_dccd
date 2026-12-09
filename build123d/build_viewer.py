@@ -1,6 +1,10 @@
 """Build the files the web viewer loads into viewer/: models/*.glb and data/model.json.
 
-    python build_viewer.py
+    python build_viewer.py [--jobs N]
+
+The heavy steps (each group's parts, each stage's model files, the 2D sections) are cached in
+out/cache/ (dccd/cache.py) and run N processes at a time: a stopped build resumes where it was,
+and a re-run rebuilds only what its inputs changed.
 
 The viewer opens on a 2D page (viewer/index.html: sections of the parts drawn on a canvas,
 no WebGL); viewer/3d.html explodes and sections the 3D model in the browser,
@@ -10,18 +14,25 @@ evidence level, source) is written to data/model.json from the specs.
 The 3D model is split by drivetrain stage (STAGES): one glTF file per stage, all in the same
 frame, so the page loads the stages it shows and fetches the others when they are switched on.
 """
+import argparse
 import base64
+import inspect
 import json
+import os
 import shutil
 import struct
 import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import date
 from pathlib import Path
 
 from build123d import Compound, export_gltf
 
+from dccd import cache
 from dccd.gltf import add_extras
-from dccd.dccd_0405.assembly import EXPLODE, dccd_0405
+from dccd.dccd_0405.assembly import EXPLODE
+from drivetrain import model
 from dccd.dccd_0405.layout import load as load_0405, mm_per_px, planetary
 
 HERE = Path(__file__).parent
@@ -75,21 +86,6 @@ STAGES = [
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
 ]
-
-
-def with_drivetrain(asm):
-    """The DCCD assembly plus the drivetrain stages built so far (sim/README: one stage at a time)."""
-    from build123d import Color, Compound
-    members = transfer.parts()
-    for m in members:
-        m.color = Color(*transfer.COLOURS[m.label])
-    case = extension_case.parts()
-    for m in case:
-        m.color = Color(*next(v for k, v in sorted(extension_case.COLOURS.items(), key=lambda kv: -len(kv[0]))
-                              if m.label.startswith(k)))
-    asm.children = list(asm.children) + [Compound(children=members, label="transfer_driven"),
-                                         Compound(children=case, label="extension")]   # not "extension_case": that is a part
-    return asm
 
 
 def part_numbers(label: str) -> list:
@@ -228,9 +224,8 @@ def dims(p):
     return {"diameter_mm": round(max(bb.size.X, bb.size.Y), 1), "length_mm": round(bb.size.Z, 1)}
 
 
-def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
+def export(asm, path: Path, linear_deflection=0.02, angular_deflection=0.2):
     """Export and tag every part node (extras.pid) and group node (extras.gid)."""
-    path = OUT / "models" / f"{name}.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     export_gltf(asm, path, binary=True, linear_deflection=linear_deflection, angular_deflection=angular_deflection)
     merge_primitives(path)
@@ -251,28 +246,6 @@ def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     return path
 
 
-def export_stages(asm, model_id, **tessellation) -> list[dict]:
-    """One model file per drivetrain stage (STAGES), at models/<model_id>/<stage>.gltf.json.
-    The groups keep their places, so the stage files line up when the page loads them together."""
-    groups = list(asm.children)
-    by_id = {g.label: g for g in groups}
-    staged = [g for s in STAGES for g in s["groups"]]
-    unknown, missing = sorted(set(by_id) - set(staged)), sorted(set(staged) - set(by_id))
-    if unknown or missing or len(staged) != len(set(staged)):
-        raise ValueError(f"STAGES must list every group once: not in a stage {unknown}, not built {missing}")
-    out = []
-    try:
-        for s in STAGES:
-            sub = Compound(children=[by_id[g] for g in s["groups"]], label=f"{model_id}_{s['id']}")
-            glb = export(sub, f"{model_id}/{s['id']}", **tessellation)
-            js = glb.with_suffix(".gltf.json")
-            out.append({"id": s["id"], "name": s["name"], "load": s["load"], "groups": s["groups"],
-                        "file": js.relative_to(OUT).as_posix(), "bytes": js.stat().st_size})
-    finally:
-        asm.children = groups          # the groups moved into each stage's compound: put them back
-    return out
-
-
 def bodies_by_part(system: dict) -> dict:
     """Part label -> body id in the merged system (components other than the root are prefixed)."""
     out = {}
@@ -290,49 +263,129 @@ def write_component(doc: dict) -> None:
     SIM_COMPONENT.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def main():
-    shutil.rmtree(OUT / "models", ignore_errors=True)       # generated: no stale model files left behind
-    (OUT / "models").mkdir(parents=True, exist_ok=True)
-    (OUT / "data").mkdir(parents=True, exist_ok=True)
+def stage_compound(groups: dict, stage: dict, label: str) -> Compound:
+    """One stage's groups as an assembly (the groups keep their places, so the stage files line up
+    when the page loads them together)."""
+    return Compound(children=[Compound(children=groups[g], label=g) for g in stage["groups"]], label=label)
 
+
+def check_stages(names: list[str]) -> None:
+    staged = [g for s in STAGES for g in s["groups"]]
+    unknown, missing = sorted(set(names) - set(staged)), sorted(set(staged) - set(names))
+    if unknown or missing or len(staged) != len(set(staged)):
+        raise ValueError(f"STAGES must list every group once: not in a stage {unknown}, not built {missing}")
+
+
+# The heavy steps after the parts (exports, sections, simulation data), each cached under a key
+# from the parts it uses (their group keys), its settings, and the source of the code it runs.
+def _code(*funcs) -> str:
+    return cache.digest(*[inspect.getsource(f) for f in funcs])
+
+
+TESSELLATION = {"full": {"linear_deflection": 0.02, "angular_deflection": 0.2},
+                "light": {"linear_deflection": 0.1, "angular_deflection": 0.6}}
+MODEL_ID = "dccd_2004_2005"
+
+
+def export_key(stage: dict, variant: str, fp: str) -> str:
+    return cache.digest("export", [model.key(g, variant, fp) for g in stage["groups"]], TESSELLATION[variant],
+                        _code(export, merge_primitives, glb_to_gltf_json, add_extras, stage_compound), stage["id"])
+
+
+def export_job(stage_id: str, variant: str, fp: str) -> Path:
+    """In a worker: one stage's model files (.glb and .gltf.json) in the cache, built if missing."""
+    stage = next(s for s in STAGES if s["id"] == stage_id)
+    target = cache.path("models", f"{MODEL_ID}.{variant}.{stage_id}", export_key(stage, variant, fp), ".glb")
+    if not target.with_suffix(".gltf.json").exists():
+        groups = model.load(stage["groups"], variant, log=lambda *_: None)
+        tmp = target.with_name(target.stem + f".{os.getpid()}.tmp.glb")
+        export(stage_compound(groups, stage, f"{MODEL_ID}_{stage_id}"), tmp, **TESSELLATION[variant])
+        os.replace(tmp, target)
+        os.replace(tmp.with_suffix(".gltf.json"), target.with_suffix(".gltf.json"))   # last: marks the step done
+    return target
+
+
+def sections_key(fp: str) -> str:
+    return cache.digest("sections", [model.key(g, "full", fp) for g in model.names()],
+                        cache.files_digest([HERE / "dccd" / "dccd_0405" / "sections.py"]))
+
+
+def sections_job(fp: str):
+    """In a worker: the 2D sections of every part (the 2D page's data), cached."""
+    def make():
+        groups = model.load(variant="full", log=lambda *_: None)
+        return sections(load_0405(), [p for ps in groups.values() for p in ps])
+    return cache.json_result("sections", sections_key(fp), make)
+
+
+def main(jobs: int = 4):
+    t0 = time.time()
+    log = lambda msg: print(f"[{time.time() - t0:6.1f}s] {msg}", flush=True)
+    (OUT / "data").mkdir(parents=True, exist_ok=True)
     spec = load_0405()
     pl = planetary(spec)
     s = mm_per_px(spec)
-    asm = with_drivetrain(dccd_0405(spec))
+    names = model.names()
+    check_stages(names)
+    fp = cache.cad_fingerprint()
+
+    # 1. Parts: every group the cache lacks, in parallel (the light model rebuilds only its pilot plates).
+    model.ensure(names, "full", jobs, log)
+    model.ensure(names, "light", jobs, log)
+    log("parts ready")
+
+    # 2. Model files per stage (full and light) and the 2D sections, in parallel, each cached.
+    todo = [(sid, v) for v in ("full", "light") for sid in (st["id"] for st in STAGES)]
+    with ProcessPoolExecutor(max_workers=max(1, min(jobs, len(todo) + 1))) as ex:
+        futs = {ex.submit(export_job, sid, v, fp): f"model {v}/{sid}" for sid, v in todo}
+        futs[ex.submit(sections_job, fp)] = "2D sections"
+        results = {}
+        for f in as_completed(futs):
+            results[futs[f]] = f.result()
+            log(f"{futs[f]} ready")
+    shutil.rmtree(OUT / "models", ignore_errors=True)       # generated: no stale model files left behind
+    stages = []
+    for v, folder in (("full", MODEL_ID), ("light", MODEL_ID + "_light")):
+        for st in STAGES:
+            src = results[f"model {v}/{st['id']}"]
+            dst = OUT / "models" / folder / f"{st['id']}.glb"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+            shutil.copyfile(src.with_suffix(".gltf.json"), dst.with_suffix(".gltf.json"))
+            if v == "full":
+                js = dst.with_suffix(".gltf.json")
+                stages.append({"id": st["id"], "name": st["name"], "load": st["load"], "groups": st["groups"],
+                               "file": js.relative_to(OUT).as_posix(), "bytes": js.stat().st_size})
+    (OUT / "data" / "sections.json").write_text(json.dumps(results["2D sections"], separators=(",", ":")), encoding="utf-8", newline="\n")
+
+    # 3. Part data, simulation files and model.json (quick; from the cached parts).
+    groups_parts = model.load(variant="full", log=log)
     parts, groups = [], []
-    driven = {p.label: p for p in next(g for g in asm.children if g.label == "transfer_driven").children}
-    static = {p.label for p in next(g for g in asm.children if g.label == "extension").children}
-    for g in asm.children:
-        grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
-               "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5)),
-               "stage": next((s["id"] for s in STAGES if g.label in s["groups"]), None)}
+    driven = {p.label: p for p in groups_parts["transfer_driven"]}
+    static = {p.label for p in groups_parts["extension"]}
+    for name, members in groups_parts.items():
+        grp = {"id": name, "name": GROUP_NAMES.get(name, name),
+               "explode": EXPLODE.get(name, DRIVETRAIN_EXPLODE.get(name, 5.5)),
+               "stage": next((st["id"] for st in STAGES if name in st["groups"]), None)}
         groups.append(grp)
-        for p in g.children:
+        for p in members:
             level, note = evidence(p.label)
-            rec = {"id": p.label, "group": g.label, "volume_mm3": round(p.volume, 1),
+            rec = {"id": p.label, "group": name, "volume_mm3": round(p.volume, 1),
                    "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note, **dims(p)}
             rec.update(part_motion(p.label, p))
             oem = part_numbers(p.label)
             if oem:
                 rec["oem"] = oem
-            ch = chain_of(p.label, g.label)
+            ch = chain_of(p.label, name)
             if ch:
                 rec["chain"] = ch
             rec["body"] = None if p.label in driven or p.label in static else body_of(p.label, spec)   # the simulation body it turns with
             parts.append(rec)
-    stages = export_stages(asm, "dccd_2004_2005")
-    # A light copy for the single-file phone viewer (it inlines these; they are not served):
-    # flat pilot plates (the waffle facing is half the model's triangles) and a coarser mesh.
-    import copy
-    light = copy.deepcopy(spec)
-    light["clutches"]["pilot"].pop("plate_waffle", None)
-    export_stages(with_drivetrain(dccd_0405(light)), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
-    solids = [p for g in asm.children for p in g.children]
-    # 2D sections for the default (no WebGL) page.
-    (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")), encoding="utf-8", newline="\n")
+    solids = [p for ps in groups_parts.values() for p in ps]
     sim = component(spec, [p for p in solids if p.label not in driven and p.label not in static])
     write_component(sim)
     transfer.write_component(list(driven.values()), next(p for p in solids if p.label == "transfer_drive_gear"))
+    log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))
     # The viewer runs the whole system (engine.js mergeSystem); it ships the component files with it.
@@ -387,4 +440,7 @@ def bundle_standalone():
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description="Build the viewer's models and data (cached in out/cache/).")
+    ap.add_argument("-j", "--jobs", type=int, default=4,
+                    help="parallel processes for the heavy steps (default 4; up to the CPU count)")
+    main(jobs=ap.parse_args().jobs)

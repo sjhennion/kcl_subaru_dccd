@@ -55,10 +55,10 @@ from dccd.dccd_0405.layout import load as load_dccd  # noqa: E402
 
 @pytest.fixture(scope="module")
 def built():
-    from conftest import dccd_build              # the same build as test_dccd_0405 (one per process)
+    from conftest import dccd_build, drivetrain_group     # the same build as test_dccd_0405 (cached)
     _, groups, outputs = dccd_build()
     dccd = [p for g in groups.values() for p in g] + [p for v in outputs.values() for p in v]
-    return {"dccd": dccd, "driven": transfer.parts()}
+    return {"dccd": dccd, "driven": drivetrain_group("transfer_driven")}
 
 
 def test_transfer_specs_agree_and_mesh_at_their_pitch_circles():
@@ -179,7 +179,7 @@ def test_every_viewer_group_is_in_one_stage():
     from build_viewer import STAGES
     from conftest import dccd_build
     _, groups, outputs = dccd_build()
-    built = [*groups, *outputs, "transfer_driven", "extension"]   # with_drivetrain() adds the last two
+    built = [*groups, *outputs, "transfer_driven", "extension"]   # drivetrain.model adds the last two
     staged = [g for s in STAGES for g in s["groups"]]
     assert len(staged) == len(set(staged)), "a group is in two stages"
     assert set(staged) == set(built)
