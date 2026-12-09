@@ -55,22 +55,25 @@ rebuilds the model.
 
 The heavy steps keep their results in `out/cache/` (not committed; delete it at any time):
 
-- the parts, one entry per group (case, planetary, ..., transfer_driven, extension) and model
+- the parts, one entry per group (case, planetary, ..., transfer_driven, extension, propshaft) and model
   variant (the light phone model rebuilds only the pilot plates and shares every other group);
 - the model files, one per drivetrain stage and variant;
 - the 2D sections.
 
-Each entry's key is a hash of everything it depends on: the spec files the CAD code reads (the DCCD,
-transfer gears and extension case specs: those whose names appear in that code, so editing the
-drivetrain spec, part numbers or references rebuilds no part), the CAD code (`dccd/` and
-`drivetrain/`, less the files that shape no part, listed in `dccd/cache.py`), the build123d,
-bd_warehouse and OCP versions, and for the exports and sections their own code and settings. A
-change to any of them makes a new entry, so a stale result is never used. Entries are written
+Each entry's key is a hash of everything it depends on. For a group of parts: the code its module
+imports, directly or through other modules of `dccd/` and `drivetrain/` (found by reading the import
+statements, less the files that shape no part, listed in `dccd/cache.py`), the spec files that code
+reads (those whose names appear in it, so editing the drivetrain spec, part numbers or references
+rebuilds no part), and the build123d, bd_warehouse and OCP versions. So editing a stage's own file
+(`drivetrain/propshaft.py`, its spec) rebuilds that stage only, and any stage that imports it;
+editing the DCCD's code or spec rebuilds
+everything, since every stage is placed from it. The exports and sections add their own code and
+settings. A change to any of them makes a new entry, so a stale result is never used. Entries are written
 atomically, so stopping a build (Ctrl+C, closing the window, a reboot) loses only the steps that
 were running: run it again and it carries on from there.
 
-`--jobs N` (default 4) runs the missing steps N processes at a time: first the groups, then the six
-model files and the sections. Use a higher count when you are not using the machine.
+`--jobs N` (default 4) runs the missing steps N processes at a time: first the groups, then the
+model files (one per stage, full and light) and the sections. Use a higher count when you are not using the machine.
 
 `tests/conftest.py` loads the parts through the same cache: after a build the suite rebuilds
 nothing, and on a cold cache each test worker builds what it needs and saves it for the others.

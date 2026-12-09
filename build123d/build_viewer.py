@@ -296,12 +296,12 @@ TESSELLATION = {"full": {"linear_deflection": 0.02, "angular_deflection": 0.2},
 MODEL_ID = "dccd_2004_2005"
 
 
-def export_key(stage: dict, variant: str, fp: str) -> str:
+def export_key(stage: dict, variant: str, fp: dict) -> str:
     return cache.digest("export", [model.key(g, variant, fp) for g in stage["groups"]], TESSELLATION[variant],
                         _code(export, merge_primitives, glb_to_gltf_json, add_extras, stage_compound), stage["id"])
 
 
-def export_job(stage_id: str, variant: str, fp: str) -> Path:
+def export_job(stage_id: str, variant: str, fp: dict) -> Path:
     """In a worker: one stage's model files (.glb and .gltf.json) in the cache, built if missing."""
     stage = next(s for s in STAGES if s["id"] == stage_id)
     target = cache.path("models", f"{MODEL_ID}.{variant}.{stage_id}", export_key(stage, variant, fp), ".glb")
@@ -320,12 +320,12 @@ def section_groups() -> list[str]:
     return [g for g in model.names() if g not in off]
 
 
-def sections_key(fp: str) -> str:
+def sections_key(fp: dict) -> str:
     return cache.digest("sections", [model.key(g, "full", fp) for g in section_groups()],
                         cache.files_digest([HERE / "dccd" / "dccd_0405" / "sections.py"]))
 
 
-def sections_job(fp: str):
+def sections_job(fp: dict):
     """In a worker: the 2D sections of every part (the 2D page's data), cached."""
     def make():
         groups = model.load(section_groups(), variant="full", log=lambda *_: None)
@@ -342,7 +342,7 @@ def main(jobs: int = 4):
     s = mm_per_px(spec)
     names = model.names()
     check_stages(names)
-    fp = cache.cad_fingerprint()
+    fp = model.fingerprints()               # per group: the code and specs its parts come from
 
     # 1. Parts: every group the cache lacks, in parallel (the light model rebuilds only its pilot plates).
     model.ensure(names, "full", jobs, log)

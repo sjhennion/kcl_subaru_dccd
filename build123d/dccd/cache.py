@@ -6,6 +6,7 @@ change to any of them gives a new key, so a stale result is never used; an uncha
 loaded instead of rebuilt. Every result is written atomically (to a temporary file, then
 renamed), so stopping a build at any moment loses only the steps still running.
 """
+import ast
 import hashlib
 import importlib.metadata
 import json
@@ -15,10 +16,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "out" / "cache"
-FORMAT = 1                      # bump when the stored layout changes
+FORMAT = 2                      # bump when the stored layout or the keys change
 
-# Code that does not shape any part: editing it must not throw the part cache away.
-NOT_CAD = {"dccd/cache.py", "dccd/dccd_0405/sections.py", "dccd/dccd_0405/sim_data.py",
+# Code that does not shape any part: editing it must not throw the part cache away. (drivetrain/
+# model.py registers the groups; the one piece of it that shapes parts, its colouring, is keyed itself.)
+NOT_CAD = {"dccd/cache.py", "drivetrain/model.py", "dccd/dccd_0405/sections.py", "dccd/dccd_0405/sim_data.py",
            "dccd/dccd_0405/explode.py", "drivetrain/system.py", "drivetrain/ecu.py"}
 
 
@@ -36,12 +38,41 @@ def files_digest(paths) -> str:
                     for p in sorted(paths)])
 
 
-def cad_fingerprint() -> str:
-    """Everything every part depends on: the CAD code, the spec files it reads (those whose file
-    name appears in that code: the drivetrain spec, part numbers and references shape no part),
-    and the CAD library versions."""
-    code = [p for d in ("dccd", "drivetrain") for p in (ROOT / d).rglob("*.py")
-            if p.relative_to(ROOT).as_posix() not in NOT_CAD]
+def _module_file(name: str) -> Path | None:
+    base = ROOT / Path(*name.split("."))
+    for f in (base.with_suffix(".py"), base / "__init__.py"):
+        if f.exists():
+            return f
+    return None
+
+
+def code_closure(modules) -> list[Path]:
+    """The project's source files these modules import, directly or through each other (imports
+    inside functions included), less NOT_CAD."""
+    seen, todo = set(), list(modules)
+    while todo:
+        name = todo.pop()
+        parts = name.split(".")
+        todo += [".".join(parts[:i]) for i in range(1, len(parts))]     # the packages' __init__ files
+        f = _module_file(name)
+        if f is None or f in seen:
+            continue
+        seen.add(f)
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                found = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                found = [node.module] + [f"{node.module}.{a.name}" for a in node.names]
+            else:
+                continue
+            todo += [n for n in found if n.split(".")[0] in ("dccd", "drivetrain")]
+    return sorted(f for f in seen if f.relative_to(ROOT).as_posix() not in NOT_CAD)
+
+
+def fingerprint(modules) -> str:
+    """Everything the parts these modules make depend on: their code (code_closure), the spec files
+    it reads (those whose file name appears in it), and the CAD library versions."""
+    code = code_closure(modules)
     text = "".join(p.read_text(encoding="utf-8") for p in code)
     specs = [p for p in (ROOT / "specs").glob("*.yaml") if p.name in text]
     versions = {}

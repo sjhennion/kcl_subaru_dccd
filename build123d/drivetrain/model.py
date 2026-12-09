@@ -7,6 +7,8 @@ at a time through the build cache (dccd/cache.py), in parallel processes when as
 A stopped build keeps every group it finished; the next run builds only the rest.
 """
 import copy
+import importlib
+import inspect
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from dccd import cache
@@ -24,38 +26,34 @@ def _without_waffle(spec):
     return s
 
 
+# The drivetrain's groups after the DCCD's: group name -> its module in drivetrain/ (each has parts()
+# and COLOURS). Group names differ from part labels: the glTF export keys on both.
+STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "propshaft": "propshaft"}
+DCCD_MODULE = "dccd.dccd_0405.assembly"
+
+
+def _paint(members, colours):
+    """Colour each part by the longest COLOURS key its label starts with (an exact label included)."""
+    from build123d import Color
+    by_len = sorted(colours.items(), key=lambda kv: -len(kv[0]))
+    for m in members:
+        m.color = Color(*next(v for k, v in by_len if m.label.startswith(k)))
+    return members
+
+
+def _stage(module):
+    m = importlib.import_module(f"drivetrain.{module}")
+    return _paint(m.parts(), m.COLOURS)
+
+
 def builders(dccd_spec=None) -> dict:
     """Every group: name -> a function building its parts, coloured. The DCCD's groups in
-    assembly order, then the drivetrain's (group labels differ from part labels: the glTF
-    export keys on both)."""
-    from build123d import Color
-
+    assembly order, then the drivetrain's."""
     from dccd.dccd_0405.assembly import colored, group_builders
-    from drivetrain import extension_case, propshaft, transfer
-
-    def driven():
-        members = transfer.parts()
-        for m in members:
-            m.color = Color(*transfer.COLOURS[m.label])
-        return members
-
-    def extension():
-        members = extension_case.parts()
-        by_len = sorted(extension_case.COLOURS.items(), key=lambda kv: -len(kv[0]))
-        for m in members:
-            m.color = Color(*next(v for k, v in by_len if m.label.startswith(k)))
-        return members
-
-    def shaft():
-        members = propshaft.parts()
-        for m in members:
-            m.color = Color(*propshaft.COLOURS[m.label])
-        return members
 
     b = {name: (lambda make=make: colored(make())) for name, make in group_builders(dccd_spec).items()}
-    b["transfer_driven"] = driven
-    b["extension"] = extension            # not "extension_case": that is a part
-    b["propshaft"] = shaft
+    for name, module in STAGE_MODULES.items():
+        b[name] = lambda module=module: _stage(module)
     return b
 
 
@@ -69,30 +67,42 @@ def _spec(variant, name):
     return change(load_dccd()) if name in groups else load_dccd()
 
 
-def key(name: str, variant: str = "full", fingerprint: str | None = None) -> str:
+def fingerprints() -> dict:
+    """Group name -> what its parts depend on: the code its module imports (and the specs that code
+    reads), so editing one stage rebuilds only that stage (and the stages that import it)."""
+    dccd = cache.fingerprint([DCCD_MODULE])
+    paint = cache.digest(inspect.getsource(_paint), inspect.getsource(_stage))
+    out = {}
+    for name in names():
+        module = STAGE_MODULES.get(name)
+        out[name] = dccd if module is None else cache.digest(cache.fingerprint([f"drivetrain.{module}"]), paint)
+    return out
+
+
+def key(name: str, variant: str = "full", fps: dict | None = None) -> str:
     """A group's cache key. Groups a variant does not change share the full model's key."""
     v = variant if name in VARIANTS[variant][1] else "full"
-    return cache.digest(fingerprint or cache.cad_fingerprint(), name, v)
+    return cache.digest((fps or fingerprints())[name], name, v)
 
 
 def cache_name(name: str, variant: str) -> str:
     return f"{name}.{variant if name in VARIANTS[variant][1] else 'full'}"
 
 
-def build_one(name: str, variant: str = "full", fingerprint: str | None = None) -> list:
+def build_one(name: str, variant: str = "full", fps: dict | None = None) -> list:
     """One group's parts, from the cache or built (and cached)."""
-    k = key(name, variant, fingerprint)
+    k = key(name, variant, fps)
     return cache.parts(cache_name(name, variant), k, lambda: builders(_spec(variant, name))[name]())
 
 
-def _build_in_worker(name, variant, fingerprint):
-    build_one(name, variant, fingerprint)
+def _build_in_worker(name, variant, fps):
+    build_one(name, variant, fps)
     return name
 
 
 def ensure(groups: list[str], variant: str = "full", jobs: int = 1, log=print) -> None:
     """Build every listed group the cache lacks, `jobs` at a time (each in its own process)."""
-    fp = cache.cad_fingerprint()
+    fp = fingerprints()
     missing = [n for n in groups if not cache.path("parts", cache_name(n, variant), key(n, variant, fp), ".pkl").exists()]
     if not missing:
         return
@@ -112,5 +122,5 @@ def load(groups: list[str] | None = None, variant: str = "full", jobs: int = 1, 
     """name -> parts for the listed groups (default: all), fresh objects each call."""
     groups = groups or names()
     ensure(groups, variant, jobs, log)
-    fp = cache.cad_fingerprint()
+    fp = fingerprints()
     return {n: build_one(n, variant, fp) for n in groups}
