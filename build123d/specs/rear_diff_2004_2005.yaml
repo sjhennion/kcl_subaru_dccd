@@ -37,19 +37,42 @@ hypoid:
   crown_teeth: 39                # documented: DI-2, 3.900 (39/10)
   pinion_teeth: 10
   crown_nominal_d_mm: 180        # documented: DI-3 (STi; 160 on the other models)
-  crown_root_d_mm: 120           # estimate: the tooth band drawn from here to the nominal diameter
-  crown_bore_d_mm: 110           # estimate: sits on the case's drum
-  crown_width_mm: 28             # estimate: across the face, along the axle
-  tooth_depth_mm: 6              # estimate: the drawn tooth slots
+  # The gear pair (drivetrain/hypoid.py). The crown gear is cut as a Formate gear (usual above about 2.5:1):
+  # straight-sided tooth spaces, curved lengthwise along a face-mill cutter's circle. The pinion is generated:
+  # its tooth is what a slightly fuller copy of the crown gear, turning with it at 39:10 on the real offset,
+  # leaves untouched, computed section by section from the gear's flanks, so the pair meshes by construction.
+  # Positions: z along the axle from the pinion's axis (+ the car's right), r from the axle.
+  gear:
+    heel_r_mm: 90                # documented: nominal diameter 180 (the teeth's outer edge)
+    toe_r_mm: 63                 # estimate: face width about 27 across the radius
+    face_angle_deg: 74           # estimate: the teeth's tip cone (pitch angle about 72, for 3.9 with the offset)
+    root_angle_deg: 68           # estimate: the root cone, so the teeth taper in depth heel to toe
+    heel_depth_mm: 10            # estimate: whole depth at the heel (module about 4.6)
+    addendum_mm: 4.5             # estimate: tip above the pitch line (a hypoid gear's addendum is small)
+    face_z_heel_mm: -25.5        # estimate: the teeth's tips at the heel, from the pinion's axis; puts the gear's
+                                 # pitch surface at the mean point about 26 mm from the pinion's axis, the pinion's
+                                 # mean pitch radius; DI-00330 reads the heel pitch plane about 23 mm to the left
+    back_z_mm: -55               # estimate: the gear's back face, against the case's flange (DI-00330: bolt heads
+                                 # about 69-77 mm left of the pinion)
+    bore_d_mm: 118               # figure: DI-00330 side view (inner circle 94.45 pt)
+    mean_spiral_deg: 30          # estimate: usual for the gear member of a hypoid pair
+    cutter_r_mm: 95              # estimate: a 7.5 in face-mill cutter, usual for a 7 in ring gear
+    pressure_deg: 20             # estimate: the blades' side angle
+    hand: right                  # estimate: right-hand gear, left-hand pinion (the usual pairing for rear axles)
+    bolts: {count: 8, circle_d_mm: 138, d_mm: 10, depth_mm: 14}   # figure: DI-00330 side view (8 on a 55 pt radius)
+  pinion_blank: {big_r_mm: 36, small_r_mm: 29, small_end_from_center_mm: 56}   # estimate: the tips are lowered
+                                 # to the gear's root (less the clearance); the small end just past the gear's
+                                 # toe (r 63 meets the pinion's axis plane about 55 mm from the axle), clear of the case
+  generation: {backlash_mm: 0.25, clearance_mm: 1.0, sections: 24, profile_points: 10, min_top_land_mm: 0.4}
+                                 # the pinion's sections, computed from the crown gear's tooth flanks as the
+                                 # pair turns; where its flanks meet below the blank, the tooth ends in a small land
   pinion_offset_mm: 30.5         # figure: DI-00330, the pinion axis 24.3 pt below the axle (the front roller
                                  # bearing's rollers either side of it)
   ring_side: left                # figure: crown gear on the car's left (-X): DI-00330's plan view (its bolts on the
                                  # left) and the video t4BR9rpuVKA 1:33.5 (cover off, seen from behind). With the
                                  # propeller shaft turning as the engine does, the wheels roll forward
-  pinion_big_d_mm: 56            # estimate: the pinion head, big end (front) to small end (rear)
-  pinion_small_d_mm: 40
-  head_from_center_mm: [99.4, 62]   # figure (big end: DI-00330, behind the rear bearing at x 391 pt) / estimate
-                                 # (small end): the head's ends ahead of the axle axis
+  head_from_center_mm: 99.4      # figure: DI-00330, the head's big end (behind the rear bearing at x 391 pt) ahead of
+                                 # the axle; its teeth and size come from the generation (gear, pinion_blank)
   status: documented (teeth, ratio, nominal diameter) / estimate (shapes, offset, side)
 
 pinion:                          # front to rear, from the companion flange's face (estimate: sizes)
@@ -76,7 +99,7 @@ case:                            # the differential case (mechanical LSD; two ha
   drum_id_mm: 98
   inner_half_width_mm: 30.2      # estimate: inside, from the centre to the end walls (at the packs)
   wall_to_mm: 44                 # right end wall's outer face (estimate)
-  flange: {od_mm: 144, thickness_mm: 10}   # estimate: the crown gear bolts to it (DI-7 T4: 105 N.m)
+  flange: {od_mm: 160, thickness_mm: 10}   # estimate: carries the crown gear's 8 bolts on 138 mm (DI-00330; DI-7 T4: 105 N.m)
   journal_od_mm: 49.9            # estimate: under the side bearings
   journal_x_mm: [-82, 82]        # the journals' outer ends (left, right), from the case's centre: past the side bearings
   bore_d_mm: 32                  # estimate: the side gear hubs pass through

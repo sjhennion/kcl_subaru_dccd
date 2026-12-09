@@ -315,10 +315,31 @@ def test_rear_diff_parts_are_valid_single_solids_and_clear_of_each_other():
         vol = _overlap(a, b)
         assert vol < 0.5, f"{a.label} overlaps {b.label} by {vol:.2f} mm^3"
     by = {p.label: p for p in rd}
-    # the crown gear on the pinion's left, just clear of the pinion head; the axle along X
-    crown, pin = by["rear_diff_crown_gear"].bounding_box(), by["rear_diff_drive_pinion"].bounding_box()
-    assert crown.max.X < pin.min.X < crown.max.X + 2
-    assert abs(crown.size.Y - 180) < 0.5 and abs(crown.size.Z - 180) < 0.5 and crown.size.X < 40
+    # the crown gear on the car's left of the pinion, 180 mm across, its axis along X
+    crown = by["rear_diff_crown_gear"].bounding_box()
+    assert crown.max.X < 0 and abs(crown.size.Y - 180) < 0.5 and abs(crown.size.Z - 180) < 0.5 and crown.size.X < 40
+
+
+def test_rear_diff_hypoid_gears_mesh_as_they_turn():
+    """The pinion is generated from the crown gear (drivetrain/hypoid.py): turned together at 39:10 about
+    their own axes, at several angles over a tooth or two, they stay clear (the backlash) yet in contact
+    (the teeth within a fraction of a millimetre)."""
+    from build123d import Axis, Box, Pos
+    from conftest import drivetrain_group
+    spec = rear_diff.load()
+    L = rear_diff.layout(spec)
+    by = {p.label: p for p in drivetrain_group("rear_diff")}
+    pin = by["rear_diff_drive_pinion"]
+    (xp, yp), (ya, za) = L["pinion_axis"], L["axle"]
+    head = pin.bounding_box()
+    zone = Pos(xp, yp, (L["z"]["head"] + za) / 2) * Box(90, 90, za - L["z"]["head"] + 10)   # round the head
+    crown = by["rear_diff_crown_gear"] & zone
+    ratio = spec["hypoid"]["crown_teeth"] / spec["hypoid"]["pinion_teeth"]
+    for phi in (0.29, 3.3, 5.1):
+        g = crown.rotate(Axis((0, ya, za), (1, 0, 0)), phi)
+        q = pin.rotate(Axis((xp, yp, 0), (0, 0, 1)), -ratio * phi)
+        assert (g & q).volume < 1.0, f"the gears interfere at {phi} deg"
+        assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
 
 
 def test_rear_diff_every_part_has_a_body_colour_and_evidence():

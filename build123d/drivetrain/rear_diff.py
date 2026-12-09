@@ -17,7 +17,7 @@ import yaml
 from build123d import Align, Box, Cone, Cylinder, Pos, Rot, Solid
 
 from dccd.dccd_0405.details import annulus
-from drivetrain import propshaft
+from drivetrain import hypoid, propshaft
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "rear_diff_2004_2005.yaml"
@@ -110,7 +110,7 @@ def layout(spec: dict, pspec: dict | None = None) -> dict:
     z["collar"] = z["pilot"] + p["pilot_bearing"]["width_mm"]
     # Behind the collar, back from the axle (its place read off the photos): the collar fills the rest.
     z["center"] = zf + spec["placement"]["axle_from_flange_mm"]               # the axle axis
-    z["head"] = z["center"] - h["head_from_center_mm"][0]
+    z["head"] = z["center"] - h["head_from_center_mm"]
     z["shim"] = z["head"] - p["height_shim_mm"]
     z["rear"] = z["shim"] - p["rear_bearing"]["width_mm"]
     z["washer"] = z["rear"] - p["preload_washer_mm"]
@@ -147,16 +147,12 @@ def _pinion_parts(spec, L):
     flange -= annulus(zf - 1, zf + f["recess_depth_mm"], 0, f["recess_d_mm"] / 2)
     nut_ = annulus(zf + 1, zf + 1 + nut["length_mm"], nut["thread_d_mm"] / 2 + 0.05, nut["od_mm"] / 2)
     # The pinion: thread, spline (flange and pilot bearing), front bearing seat, rear seat, head.
-    zh0, zh1 = z["head"], z["center"] - h["head_from_center_mm"][1]
+    zh0 = z["head"]
     pin = annulus(zf + 1.5, zf + f["recess_depth_mm"] + 0.01, 0, nut["thread_d_mm"] / 2)
     pin += annulus(zf + f["recess_depth_mm"], z["front"] + 0.01, 0, r_spl)
     pin += annulus(z["front"], z["rear"] + 0.01, 0, r_front)
     pin += annulus(z["rear"], zh0 + 0.01, 0, r_rear)
-    head = _cone_z(zh0, zh1, h["pinion_big_d_mm"] / 2, h["pinion_small_d_mm"] / 2)
-    rb = h["pinion_big_d_mm"] / 2
-    head -= _slots(h["pinion_teeth"], rb - 1, 8, pi * (rb + h["pinion_small_d_mm"] / 2) / h["pinion_teeth"] / 2,
-                   (zh0 + zh1) / 2, zh1 - zh0 + 2)
-    pin += head
+    pin += Pos(0, 0, z["center"]) * hypoid.pinion_head(h, zh0 - z["center"], -h["pinion_blank"]["small_end_from_center_mm"])
     collar = annulus(z["collar"], z["front"], r_spl + 0.05, p["collar"]["od_mm"] / 2)
     spacer = annulus(z["spacer"], z["washer"], r_front + 0.05, p["spacer_od_mm"] / 2)
     washer = annulus(z["washer"], z["rear"], r_front + 0.05, p["spacer_od_mm"] / 2)
@@ -176,14 +172,10 @@ def _axle_parts(spec, case_x=0.0):
     pinion shaft along local Y (up). The crown gear keeps its place against the pinion's head."""
     h, c, s, sb, lsd = spec["hypoid"], spec["case"], spec["side_bearings"], spec["side_bearings"], spec["lsd"]
     out = []
-    # Crown gear on the left: its toothed face toward the pinion, just clear of the pinion head.
-    x_face = -(h["pinion_big_d_mm"] / 2 + 1) - case_x            # just clear of the pinion's head
-    x_back = x_face - h["crown_width_mm"]
-    r_out, r_root = h["crown_nominal_d_mm"] / 2, h["crown_root_d_mm"] / 2
-    crown = annulus(x_back, x_face, h["crown_bore_d_mm"] / 2, r_out)
-    crown -= _slots(h["crown_teeth"], (r_out + r_root) / 2 + 1, r_out - r_root + 2,
-                    pi * (r_out + r_root) / h["crown_teeth"] / 2, x_face, 2 * h["tooth_depth_mm"])
-    out.append((crown, "rear_diff_crown_gear"))
+    # Crown gear on the left, its teeth toward the pinion (hypoid.py; its frame is along the axle
+    # from the pinion's axis, so it moves by -case_x into the case's).
+    out.append((Pos(0, 0, -case_x) * hypoid.crown_gear(h), "rear_diff_crown_gear"))
+    x_back = h["gear"]["back_z_mm"] - case_x                                     # the gear's back, on the case's flange
 
     # Case: drum, end walls (stepped: the packs reach further out than the thrust washers), the
     # crown gear's flange, the journals under the side bearings.

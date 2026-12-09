@@ -46,7 +46,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7), the axle 405.5 mm behind
   the flange, a collar of about 130 mm in the nose, the hypoid offset 30.5 mm and the case centred 20 mm to the
   left of the pinion (all from the STi section view DI-00330, scaled by the 180 mm crown gear); hypoid 39/10 with a
-  180 mm crown gear on the pinion's left (documented ratio and size; offset 25 mm and the side estimated);
+  180 mm crown gear on the pinion's left (documented ratio and size; the side from DI-00330 and a video), real
+  teeth that mesh (`drivetrain/hypoid.py`): a Formate crown gear (straight-sided spaces curved along a face-mill
+  cutter, cone angles, spiral and pressure angle estimated) and a pinion generated from it, its sections computed
+  from the gear's flanks as the pair turns (backlash 0.25 mm, clearance 1 mm; about 10 s to build), checked
+  turning together at several angles;
   differential case with the mechanical LSD: pressure rings grooved for the pinion shaft, two pinions,
   side gears, two friction plates and disks and a spring plate and disk a side, thrust washers; side
   bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio, the bevel
@@ -117,7 +121,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    SPEC.md section 12; the viewer's Simulate tab drives the coil through it. Auto mode needs its
    logic documented, and the wheel speeds from the stages out to the tyres.
 3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals and housing~~
-   (2026-12-09, above). Next: the rear drive shafts (the photos show them: a DOJ at the differential,
+   (2026-12-09, above). Under way: the differential's parts to the drawings, in steps: ~~layout from
+   DI-00330~~, ~~hypoid teeth that mesh~~, bevel gears (pinions, side gears with their slotted hubs), the LSD
+   and case (case halves, pressure rings with lugs and V cams, plates and disks with their tabs, Belleville
+   springs; the simulation's cam angle and counts with them), bearings as cups, cones and rollers. Then:
+   the rear drive shafts (the photos show them: a DOJ at the differential,
    its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
