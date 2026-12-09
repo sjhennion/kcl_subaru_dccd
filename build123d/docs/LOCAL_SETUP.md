@@ -60,7 +60,9 @@ The heavy steps keep their results in `out/cache/` (not committed; delete it at 
 - the model files, one per drivetrain stage and variant;
 - the 2D sections.
 
-Each entry's key is a hash of everything it depends on: `specs/*.yaml`, the CAD code (`dccd/` and
+Each entry's key is a hash of everything it depends on: the spec files the CAD code reads (the DCCD,
+transfer gears and extension case specs: those whose names appear in that code, so editing the
+drivetrain spec, part numbers or references rebuilds no part), the CAD code (`dccd/` and
 `drivetrain/`, less the files that shape no part, listed in `dccd/cache.py`), the build123d,
 bd_warehouse and OCP versions, and for the exports and sections their own code and settings. A
 change to any of them makes a new entry, so a stale result is never used. Entries are written

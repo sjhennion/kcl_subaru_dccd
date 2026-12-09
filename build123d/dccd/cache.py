@@ -19,7 +19,7 @@ FORMAT = 1                      # bump when the stored layout changes
 
 # Code that does not shape any part: editing it must not throw the part cache away.
 NOT_CAD = {"dccd/cache.py", "dccd/dccd_0405/sections.py", "dccd/dccd_0405/sim_data.py",
-           "dccd/dccd_0405/explode.py", "drivetrain/system.py"}
+           "dccd/dccd_0405/explode.py", "drivetrain/system.py", "drivetrain/ecu.py"}
 
 
 def digest(*items) -> str:
@@ -37,16 +37,20 @@ def files_digest(paths) -> str:
 
 
 def cad_fingerprint() -> str:
-    """Everything every part depends on: specs, CAD code, CAD library versions."""
+    """Everything every part depends on: the CAD code, the spec files it reads (those whose file
+    name appears in that code: the drivetrain spec, part numbers and references shape no part),
+    and the CAD library versions."""
     code = [p for d in ("dccd", "drivetrain") for p in (ROOT / d).rglob("*.py")
             if p.relative_to(ROOT).as_posix() not in NOT_CAD]
+    text = "".join(p.read_text(encoding="utf-8") for p in code)
+    specs = [p for p in (ROOT / "specs").glob("*.yaml") if p.name in text]
     versions = {}
     for pkg in ("build123d", "bd_warehouse", "cadquery-ocp-novtk", "cadquery-ocp"):
         try:
             versions[pkg] = importlib.metadata.version(pkg)
         except importlib.metadata.PackageNotFoundError:
             pass
-    return digest(FORMAT, files_digest(list((ROOT / "specs").glob("*.yaml")) + code), versions)
+    return digest(FORMAT, files_digest(specs + code), versions)
 
 
 def path(kind: str, name: str, key: str, suffix: str) -> Path:
