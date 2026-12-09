@@ -11,6 +11,32 @@ def test_system_file_matches_the_spec():
     assert built == system(load(), DCCD), "run python -m drivetrain.system"
 
 
+def test_controller_file_matches_the_spec_and_both_schemas():
+    import pytest
+    from drivetrain import ecu
+    jsonschema = pytest.importorskip("jsonschema")
+    sysdoc = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
+    entry = next(c for c in sysdoc["controllers"] if c["id"] == "dccd_ecu")
+    doc = json.loads((ROOT / "sim" / entry["file"]).read_text(encoding="utf-8"))
+    assert doc == ecu.controller(load()), "run python -m drivetrain.system (it writes the controller too)"
+    schema = lambda name: json.loads((ROOT / "sim" / "schema" / name).read_text(encoding="utf-8"))
+    jsonschema.validate(doc, schema("drivetrain-controller.schema.json"))
+    jsonschema.validate(sysdoc, schema("drivetrain-system.schema.json"))
+    assert entry["drives"] == doc["drives"]["port"] and any(p["id"] == entry["drives"] for p in sysdoc["ports"])
+
+
+def test_controller_levels_documented_lock_ratios_and_full_lock_duty():
+    # The lock ratios are documented (6MT-8, 6MT-9); the duties are the 2008MY table (an estimate),
+    # whose full lock must stay the coil's full_lock_duty in the DCCD spec.
+    import yaml
+    from drivetrain import ecu
+    levels = ecu.controller(load())["manual"]["levels"]
+    assert [lv["lock_pct"] for lv in levels] == [0, 15, 35, 65, 85, 100]
+    dccd = yaml.safe_load((ROOT / "specs" / "dccd_2004_2005.yaml").read_text(encoding="utf-8"))
+    assert levels[-1]["duty"] == dccd["simulation"]["coil"]["full_lock_duty"]
+    assert levels[0]["duty"] == 0
+
+
 def test_every_stage_connects_to_one_that_exists():
     spec = load()
     stages = spec["stages"]

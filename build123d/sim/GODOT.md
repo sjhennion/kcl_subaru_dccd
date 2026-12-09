@@ -51,6 +51,9 @@ relative) assumes double precision. Only the final node poses need Godot's (sing
 7. Run the conformance tests, and the system test (the stubbed drivetrain must give the DCCD's vectors). When one fails, compare checkpoint by checkpoint against the JS engine
    (`node sim/tools/make_conformance.js` shows the reference values; `runner.js` can print any value
    at any step).
+8. `EvaluateController(controller, inputs)`: section 12, a table lookup with two overrides (the
+   parking brake, the auto placeholder). Call it whenever an input changes and set the port it
+   `drives` to its `duty`; check every mode, dial position and parking brake state as `test/ecu.test.js` does.
 
 ## The Godot node
 
@@ -124,7 +127,7 @@ step. That solver is unchanged; only the loading code grows.
 This repository is the source of truth: the CAD spec produces the component file, and the
 reference engine produces the expected values. Copy these into the Godot project, unchanged:
 
-- `sim/components/*.json`
+- `sim/components/*.json`, `sim/systems/*.json` and `sim/controllers/*.json`
 - `sim/conformance/scenarios.json` and `sim/conformance/*.expected.json`
 - `sim/schema/drivetrain-component.schema.json` (to validate on load, if wanted)
 - the model (`viewer/models/<model>/<stage>.glb`, one file per drivetrain stage, built by `build_viewer.py`)

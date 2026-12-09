@@ -8,7 +8,7 @@ mesh) and only the 2004-05 model.
 They began for the Claude iOS app, which opened an artifact's page but not the other files it
 loads; on the hosted site (Cloudflare) they are the one-request pages for phones and the
 standalone_3d page avoids the 16 MB model. This inlines all of the files:
-viewer.css, sim/engine.js, sim/dccd_sim.js, sim_panel.js, data/model.json, data/sections.json.
+viewer.css, sim/engine.js, sim/dccd_sim.js, sim/dccd_ecu.js, sim_panel.js, data/model.json, data/sections.json.
 
 Run after build_viewer.py:  python viewer/tools/bundle_2d.py
 The 3D page (3d.html, 16 MB model) is not bundled; the standalone page links to it.
@@ -30,7 +30,7 @@ def main(out: Path = VIEWER / "standalone.html", link_3d: str = "3d.html", link_
     page = (VIEWER / "index.html").read_text(encoding="utf-8")
     css = (VIEWER / "viewer.css").read_text(encoding="utf-8")
     page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + css + "\n</style>", 1)
-    for src in ["sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
+    for src in ["sim/engine.js", "sim/dccd_sim.js", "sim/dccd_ecu.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
         page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text(encoding="utf-8")) + "\n</script>", 1)
@@ -55,7 +55,7 @@ def main_3d(out: Path = VIEWER / "standalone_3d.html", link_2d: str = "index.htm
             model_id: str = "dccd_2004_2005") -> Path:
     page = (VIEWER / "3d.html").read_text(encoding="utf-8")
     page = page.replace('<link rel="stylesheet" href="viewer.css">', "<style>\n" + (VIEWER / "viewer.css").read_text(encoding="utf-8") + "\n</style>", 1)
-    for src in ["lib/three.min.js", "lib/GLTFLoader.js", "lib/OrbitControls.js", "sim/engine.js", "sim/dccd_sim.js", "flow_chart.js", "sim_panel.js"]:
+    for src in ["lib/three.min.js", "lib/GLTFLoader.js", "lib/OrbitControls.js", "sim/engine.js", "sim/dccd_sim.js", "sim/dccd_ecu.js", "flow_chart.js", "sim_panel.js"]:
         tag = f'<script src="{src}"></script>'
         assert tag in page, tag
         page = page.replace(tag, "<script>\n" + script_safe((VIEWER / src).read_text(encoding="utf-8")) + "\n</script>", 1)

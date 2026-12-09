@@ -1,0 +1,169 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "drivetrain-controller/1",
+ "title": "Drivetrain controller",
+ "description": "A control module that sets one system port from its own inputs (sim/SPEC.md section 12). Manual mode is a table, one row per dial position; the parking brake and the auto-mode placeholder free the differential.",
+ "type": "object",
+ "required": [
+  "format",
+  "id",
+  "drives",
+  "inputs",
+  "manual",
+  "parking_brake",
+  "auto",
+  "outputs"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "format": {
+   "const": "drivetrain-controller/1"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "drives": {
+   "type": "object",
+   "required": [
+    "port",
+    "quantity"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "port": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "quantity": {
+     "enum": [
+      "duty"
+     ]
+    }
+   }
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "default"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+     },
+     "type": {
+      "enum": [
+       "enum",
+       "integer",
+       "boolean"
+      ]
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "min": {
+      "type": "integer"
+     },
+     "max": {
+      "type": "integer"
+     },
+     "default": {},
+     "role": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "manual": {
+   "type": "object",
+   "required": [
+    "levels"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "levels": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "required": [
+       "dial",
+       "lock_pct",
+       "duty"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "dial": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "lock_pct": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "duty": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  "parking_brake": {
+   "enum": [
+    "free"
+   ]
+  },
+  "auto": {
+   "type": "object",
+   "required": [
+    "placeholder"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "placeholder": {
+     "enum": [
+      "free"
+     ]
+    }
+   }
+  },
+  "outputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+     },
+     "role": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "provenance": {
+   "type": "object"
+  }
+ }
+}

@@ -27,6 +27,11 @@
       "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
                      "from": {"type": "string", "description": "<component>.<port id>"},
                      "role": {"type": "string"}}}},
+    "controllers": {"type": "array", "description": "Controllers that set ports from their own inputs (sim/SPEC.md section 12).",
+      "items": {"type": "object", "required": ["id", "file", "drives"], "additionalProperties": false,
+        "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+                       "file": {"type": "string", "description": "a drivetrain-controller/1 document, relative to sim/"},
+                       "drives": {"type": "string", "description": "the system port it sets"}}}},
     "provenance": {"type": "object"}
   }
 }

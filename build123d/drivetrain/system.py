@@ -48,6 +48,8 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
             ports.append({"id": p["id"], "from": f"{sid}.in" if p["id"] == "input" else f"{sid}.out", "role": p["role"]})
     cp = spec["coil_port"]
     ports.append({"id": cp["id"], "from": cp["from"], "role": cp["role"]})
+    e = spec["dccd_ecu"]                     # the controller that sets the coil port (drivetrain/ecu.py)
+    controllers = [{"id": "dccd_ecu", "file": f"controllers/{e['controller']}.json", "drives": e["drives"]}]
     return {
         "format": "drivetrain-system/1",
         "id": spec["system"],
@@ -57,12 +59,15 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
         "components": components,
         "connections": connections,
         "ports": ports,
+        "controllers": controllers,
         "provenance": {"spec": "specs/drivetrain_2004_2005.yaml", "root": root,
                        "stubs": [c["id"] for c in components if c["status"] == "stub"]},
     }
 
 
 def write(out: Path | None = None) -> Path:
+    from drivetrain import ecu
+    ecu.write()                              # the controller file the system names
     dccd = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
     doc = system(load(), dccd)
     out = out or ROOT / "sim" / "systems" / f"{doc['id']}.json"

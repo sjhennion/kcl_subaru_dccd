@@ -11,6 +11,7 @@ The DCCD (and later the transmission) as a mechanism simulation that any engine 
 | `conformance/` | scenarios, expected values, and the reference runner |
 | `engine.js` | reference engine (browser and node) |
 | `dccd_sim.js` | DCCD naming layer the viewer uses |
+| `controllers/dccd_ecu_2004_2005.json`, `dccd_ecu.js` | the DCCD control module as data (generated: `python -m drivetrain.system`) and its reference implementation (SPEC.md section 12) |
 | `test/` | engine tests, DCCD physics tests, conformance tests |
 
 ```

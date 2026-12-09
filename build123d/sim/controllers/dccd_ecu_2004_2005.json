@@ -1,0 +1,116 @@
+{
+ "format": "drivetrain-controller/1",
+ "id": "dccd_ecu_2004_2005",
+ "name": "DCCD control module, 2004-2005 WRX STi (US): manual mode",
+ "drives": {
+  "port": "coil",
+  "quantity": "duty"
+ },
+ "inputs": [
+  {
+   "id": "mode",
+   "type": "enum",
+   "values": [
+    "manual",
+    "auto"
+   ],
+   "default": "manual",
+   "role": "manual mode switch"
+  },
+  {
+   "id": "dial",
+   "type": "integer",
+   "min": 0,
+   "max": 5,
+   "default": 0,
+   "role": "centre differential control dial, lowest position first"
+  },
+  {
+   "id": "parking_brake",
+   "type": "boolean",
+   "default": false,
+   "role": "parking brake switch"
+  }
+ ],
+ "manual": {
+  "levels": [
+   {
+    "dial": 0,
+    "lock_pct": 0,
+    "duty": 0.0
+   },
+   {
+    "dial": 1,
+    "lock_pct": 15,
+    "duty": 0.176
+   },
+   {
+    "dial": 2,
+    "lock_pct": 35,
+    "duty": 0.257
+   },
+   {
+    "dial": 3,
+    "lock_pct": 65,
+    "duty": 0.341
+   },
+   {
+    "dial": 4,
+    "lock_pct": 85,
+    "duty": 0.435
+   },
+   {
+    "dial": 5,
+    "lock_pct": 100,
+    "duty": 0.539
+   }
+  ]
+ },
+ "parking_brake": "free",
+ "auto": {
+  "placeholder": "free"
+ },
+ "outputs": [
+  {
+   "id": "duty",
+   "role": "PWM duty to the coil port (0-1)"
+  },
+  {
+   "id": "lock_pct",
+   "role": "the lock the module commands: the indicator's lock ratio, 0 when freed"
+  },
+  {
+   "id": "selected_lock_pct",
+   "role": "the dial's lock ratio in manual mode (null in auto)"
+  },
+  {
+   "id": "auto_light",
+   "role": "the AUTO light"
+  },
+  {
+   "id": "freed_by",
+   "role": "why the differential is free despite the dial: parking_brake, auto_placeholder or null"
+  },
+  {
+   "id": "placeholder",
+   "role": "true while the output comes from the undocumented auto mode's placeholder"
+  }
+ ],
+ "provenance": {
+  "spec": "specs/drivetrain_2004_2005.yaml (dccd_ecu)",
+  "documented": "lock ratios 0/15/35/65/85/100 % and AUTO; the parking brake frees the differential (output under 0.5 V); 6.0-7.0 V output at lock, engine off (user_manuals_2026_12 6MT-8, 6MT-9)",
+  "estimate": {
+   "duty": "estimate: the 2008MY ECU's table for the same lock ratios (references duty_lock_split_2008); no 2004-2005 table has been seen. Its 53.9 % at full lock agrees with the 2004-2005 manual's 6.0-7.0 V output at lock (0.539 x 12.3 V resting battery = 6.6 V).",
+   "dial": "estimate: one dial position per indicator level, lowest first (the manual names the dial as an input but not its positions)"
+  },
+  "not_documented": "auto mode: not documented",
+  "inputs_not_used": [
+   "wheel speeds x4 (ABS sensors)",
+   "lateral G sensor",
+   "accelerator position",
+   "stop light switch",
+   "ABS operating signal",
+   "rear differential oil temperature switch"
+  ]
+ }
+}

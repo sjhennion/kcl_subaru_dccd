@@ -65,9 +65,12 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
 ## Next, as agreed
 
 1. ~~Local setup and faster tests~~ (this move).
-2. **DCCD controller**, manual mode first: dial -> lock ratio (0/15/35/65/85/100 %) -> PWM duty
-   (0-53.9 %), parking brake frees the diff; inputs and outputs from the 6MT diagnostics manual
-   (`specs/drivetrain_2004_2005.yaml` `dccd_ecu`). Auto mode's logic is not documented: placeholder.
+2. ~~**DCCD controller**, manual mode~~ (2026-12-08): dial -> lock ratio (0/15/35/65/85/100 %,
+   documented) -> PWM duty (the 2008MY table, an estimate); the parking brake frees the diff
+   (documented); auto mode a placeholder that leaves it free. `specs/drivetrain_2004_2005.yaml`
+   `dccd_ecu` -> `sim/controllers/dccd_ecu_2004_2005.json` (`drivetrain/ecu.py`), `sim/dccd_ecu.js`,
+   SPEC.md section 12; the viewer's Simulate tab drives the coil through it. Auto mode needs its
+   logic documented, and the wheel speeds from the stages out to the tyres.
 3. **Rear driveline**: propshaft and R180 rear diff (3.90, documented); LSD type to be found.
 
 ## Conventions

@@ -216,7 +216,7 @@ from drivetrain import transfer  # noqa: E402
 from drivetrain import extension_case  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
-SIM_FILES = ["engine.js", "dccd_sim.js"]          # served next to the page
+SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
 
 
 def dims(p):
@@ -390,6 +390,7 @@ def main(jobs: int = 4):
     system = json.loads(system_file.read_text(encoding="utf-8"))
     # The viewer runs the whole system (engine.js mergeSystem); it ships the component files with it.
     sim_components = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text(encoding="utf-8")) for c in system["components"]}
+    sim_controllers = {c["id"]: json.loads((HERE / "sim" / c["file"]).read_text(encoding="utf-8")) for c in system.get("controllers", [])}
     by_part = bodies_by_part(system)
     for rec in parts:
         if rec["body"] is None and rec["id"] in by_part:      # drivetrain parts (exact labels in their components)
@@ -404,7 +405,7 @@ def main(jobs: int = 4):
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "stages": stages,
-             "groups": groups, "parts": parts, "chain": chain_info, "sim": system, "sim_components": sim_components,
+             "groups": groups, "parts": parts, "chain": chain_info, "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

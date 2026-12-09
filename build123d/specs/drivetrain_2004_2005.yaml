@@ -91,9 +91,25 @@ stages:
     port: {id: rear, role: "rear tyres on the road (road load until the tyres are built)"}
     evidence_needed: [as the front wheels]
 
-coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (manual for now)"}
-dccd_ecu:                       # not modelled yet: the controller that will drive coil_port
-  status: documented (inputs, outputs; user_manuals_2026_12 6MT-8, 6MT-9) / not built
+coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (sim/controllers/dccd_ecu_2004_2005.json)"}
+dccd_ecu:                       # the controller that drives coil_port (drivetrain/ecu.py -> sim/controllers/)
+  status: documented (inputs, outputs; user_manuals_2026_12 6MT-8, 6MT-9) / manual mode built, auto mode a placeholder
+  controller: dccd_ecu_2004_2005
+  drives: coil                  # the system port it sets (a PWM duty)
+  manual:                       # manual mode: the driver's dial sets the lock
+    lock_pct: [0, 15, 35, 65, 85, 100]       # documented: the indicator's lock ratios (6MT-8, 6MT-9)
+    duty_pct: [0, 17.6, 25.7, 34.1, 43.5, 53.9]
+    duty_status: >
+      estimate: the 2008MY ECU's table for the same lock ratios (references duty_lock_split_2008); no
+      2004-2005 table has been seen. Its 53.9 % at full lock agrees with the 2004-2005 manual's
+      6.0-7.0 V output at lock (0.539 x 12.3 V resting battery = 6.6 V).
+    dial_status: >
+      estimate: one dial position per indicator level, lowest first (the manual names the dial as an
+      input but not its positions)
+  parking_brake: free           # documented: output under 0.5 V with the parking brake applied (6MT-8)
+  auto:
+    status: not documented      # how the ECU sets the lock from wheel speeds, G, throttle and brakes
+    placeholder: free           # the model leaves the differential free in auto mode and lights AUTO
   inputs: [wheel speeds x4 (ABS sensors), lateral G sensor, accelerator position, stop light switch,
            parking brake switch, ABS operating signal, manual mode switch, centre differential control dial,
            rear differential oil temperature switch]

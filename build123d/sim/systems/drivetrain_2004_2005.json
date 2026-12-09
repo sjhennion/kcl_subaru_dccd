@@ -157,7 +157,14 @@
   {
    "id": "coil",
    "from": "dccd.coil",
-   "role": "PWM duty from the DCCD ECU (manual for now)"
+   "role": "PWM duty from the DCCD ECU (sim/controllers/dccd_ecu_2004_2005.json)"
+  }
+ ],
+ "controllers": [
+  {
+   "id": "dccd_ecu",
+   "file": "controllers/dccd_ecu_2004_2005.json",
+   "drives": "coil"
   }
  ],
  "provenance": {

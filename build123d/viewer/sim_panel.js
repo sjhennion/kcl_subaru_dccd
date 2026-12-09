@@ -26,18 +26,28 @@ const SLIDERS={ // per mode: [key, label, min, max, step, unit]
   speed:[['speed','Speed',0,3000,10,'rpm']],
   load:[['road','Road speed',0,3000,5,'rpm'],['grip','Grip',0,3000,5,'N·m']]};
 const PRESETS=[
-  {id:'cruise',name:'Cruising, open',ui:{input:{mode:'torque',torque:150},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:0}},
-  {id:'ice',name:'Front wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:0}},
-  {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:53.9}},
-  {id:'rearice',name:'Rear wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:30},coil:0}},
-  {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:53.9}},
+  {id:'cruise',name:'Cruising, open',ui:{input:{mode:'torque',torque:150},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:0,dial:0}},
+  {id:'ice',name:'Front wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:0,dial:0}},
+  {id:'icelock',name:'Front wheels on ice, locking',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:53.9,dial:5}},
+  {id:'rearice',name:'Rear wheels on ice, open',ui:{input:{mode:'speed',speed:1000},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:30},coil:0,dial:0}},
+  {id:'turn',name:'Tight turn, locked (binding)',ui:{input:{mode:'torque',torque:50},front:{mode:'load',road:1000,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:53.9,dial:5}},
   {id:'bench',name:'Bench: outputs held apart',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:1100},rear:{mode:'speed',speed:900},coil:25}},
   // Carrier held still and the sun driven: the pinions spin in place and turn the case (ring).
-  {id:'held',name:'Bench: carrier held, sun driven',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:300},rear:{mode:'speed',speed:0},coil:0}}];
-const UI={coil:0,pwm:{sw:false,f:300}};   // coil: PWM duty in %
+  {id:'held',name:'Bench: carrier held, sun driven',ui:{input:{mode:'torque',torque:0},front:{mode:'speed',speed:300},rear:{mode:'speed',speed:0},coil:0,dial:0}}];
+// The coil is set by the DCCD control module (sim/dccd_ecu.js: mode, dial, parking brake), or
+// directly as a duty for bench work. coil: the direct PWM duty in %.
+const UI={coil:0,pwm:{sw:false,f:300},control:'ecu',ecu:{mode:'manual',dial:0,parking_brake:false}};
+let ecuDoc=null;                           // the model's controller document, if it has one
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
-function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?150:0,speed:955,road:955,grip:2000};UI.coil=0;}
+function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?150:0,speed:955,road:955,grip:2000};UI.coil=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
+function ecuOut(){return ecuDoc?DCCDECU.evaluate(ecuDoc,UI.ecu):null;}
+function byEcu(){return !!ecuDoc&&UI.control==='ecu';}
+function dialText(){const l=ecuDoc.manual.levels[UI.ecu.dial];return l?l.lock_pct+' % lock':'–';}
+function ecuText(sup){const o=ecuOut();if(!o)return '';
+  if(o.freed_by==='parking_brake')return 'Free: the parking brake frees the differential (documented).';
+  if(o.placeholder)return 'AUTO lit. How auto mode sets the lock is not documented, so this model leaves the differential free.';
+  return 'Indicator '+o.lock_pct+' % · duty '+fmt(o.duty*100,1)+' % · '+fmt(o.duty*sup,1)+' V';}
 function slidersFor(k){const m=UI[k].mode;return m==='torque'?SLIDERS.torque[k==='input'?'input':'out']:SLIDERS[m];}
 function fmt(v,d){return v==null||!isFinite(v)?'–':(+v).toFixed(d);}
 
@@ -49,8 +59,14 @@ function renderPorts(){
       slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
       '</fieldset>');}
   const sup=simModel&&simModel.simDoc?simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage:13.5;
-  h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>PWM duty from the DCCD ECU, of a '+sup+' V supply (53.9 % = full lock in the 2008 ECU)</span></legend>'+
-    '<div class="prow"><span>Duty</span><input type="range" data-key="coil" min="0" max="100" step="0.5" value="'+UI.coil+'" aria-label="Coil PWM duty"><output>'+dutyText(UI.coil,sup)+'</output></div>'+
+  const ctl=byEcu(),n=ecuDoc?ecuDoc.manual.levels.length-1:0,auto=UI.ecu.mode==='auto';
+  h.push('<fieldset class="port" data-port="coil"><legend>Electromagnet <span>'+(ctl?'set by the DCCD control module: dial → lock ratio (documented) → PWM duty (2008MY table, an estimate) of a '+sup+' V supply':'PWM duty from the DCCD ECU, of a '+sup+' V supply (53.9 % = full lock in the 2008 ECU)')+'</span></legend>'+
+    (ecuDoc?'<div class="seg" role="group" aria-label="Coil control"><button type="button" data-control="ecu" aria-pressed="'+ctl+'">DCCD controller</button><button type="button" data-control="direct" aria-pressed="'+!ctl+'">Direct duty</button></div>':'')+
+    (ctl?'<div class="prow"><span>Mode</span><div class="seg" role="group" aria-label="Controller mode" style="grid-column:2/-1;justify-self:start"><button type="button" data-ecu-mode="manual" aria-pressed="'+!auto+'">Manual</button><button type="button" data-ecu-mode="auto" aria-pressed="'+auto+'">Auto</button></div></div>'+
+      '<div class="prow"><span>Dial</span><input type="range" data-key="dial" min="0" max="'+n+'" step="1" value="'+UI.ecu.dial+'" aria-label="Centre differential control dial"'+(auto?' disabled':'')+'><output>'+dialText()+'</output></div>'+
+      '<div class="prow"><label class="ctl" style="grid-column:1/-1"><input type="checkbox" data-key="parking_brake"'+(UI.ecu.parking_brake?' checked':'')+'> Parking brake applied</label></div>'+
+      '<p class="note" id="ecuOut" style="margin:2px 0 6px">'+esc(ecuText(sup))+'</p>'
+    :'<div class="prow"><span>Duty</span><input type="range" data-key="coil" min="0" max="100" step="0.5" value="'+UI.coil+'" aria-label="Coil PWM duty"><output>'+dutyText(UI.coil,sup)+'</output></div>')+
     '<div class="prow"><label class="ctl" style="grid-column:1/3"><input type="checkbox" data-key="pwm_sw"'+(UI.pwm.sw?' checked':'')+'> Pulse the PWM (on/off switching)</label>'+
     '<select data-key="pwm_f" aria-label="PWM frequency">'+[300,1000,2000].map(f=>'<option value="'+f+'"'+(f==UI.pwm.f?' selected':'')+'>'+f+' Hz</option>').join('')+'</select></div></fieldset>');
   $('simPorts').innerHTML=h.join('');
@@ -60,7 +76,7 @@ function pushPorts(){
   if(!sim)return;
   for(const k in PORTS){const u=UI[k],p=sim.ports[k];
     p.mode=u.mode;p.torque=k==='input'?u.torque:-u.torque;p.speed=u.speed*RPM;p.roadSpeed=u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
-  sim.coil.duty=UI.coil/100;sim.coil.switched=UI.pwm.sw;sim.coil.frequency=+UI.pwm.f;
+  sim.coil.duty=byEcu()?ecuOut().duty:UI.coil/100;sim.coil.switched=UI.pwm.sw;sim.coil.frequency=+UI.pwm.f;
 }
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?f.speed:f.mode==='load'?f.road:i.mode==='speed'?i.speed:0)*RPM;}
 function resetSim(){
@@ -68,7 +84,10 @@ function resetSim(){
   hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut,null);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();
-  for(const k in PORTS)Object.assign(UI[k],p.ui[k]);UI.coil=p.ui.coil;renderPorts();resetSim();}
+  for(const k in PORTS)Object.assign(UI[k],p.ui[k]);
+  // A driver's setting goes through the module; a bench duty (or a model without the module) is set directly.
+  if(ecuDoc&&p.ui.dial!=null){UI.control='ecu';UI.ecu.dial=p.ui.dial;}else{UI.control='direct';UI.coil=p.ui.coil;}
+  renderPorts();resetSim();}
 
 function showTab(t){
   if(t==='simulate'&&!simModel)t='inspect';
@@ -134,6 +153,7 @@ function initSim(m){
   if(opts.onInit)opts.onInit(doc);
   if(!simModel||!window.DCCDSim){sim=null;return;}
   sim=new DCCDSim.DCCD(doc);
+  ecuDoc=window.DCCDECU&&m.sim_controllers&&m.sim_controllers.dccd_ecu||null;
   ensureExtras();
   flow=window.FlowChart?FlowChart.create($('flow'),doc,m.sim_components&&m.sim_components.dccd):null;
   $('simPreset').innerHTML=PRESETS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
@@ -147,7 +167,7 @@ function initSim(m){
 function sample(o){return {t:o.t,rpm_input:o.rpm.input,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
   torque_input:o.torque.input,torque_front:o.torque.front,torque_rear:o.torque.rear,
   lsd_torque:o.lsd.torque,lsd_capacity:o.lsd.capacity,lsd_slip_rpm:o.lsd.slipRpm,lsd_temp_c:o.lsd.temp,
-  pilot_torque:o.pilot.torque,cam_angle_deg:o.cam.angle*180/Math.PI,cam_lift_mm:o.cam.lift*1000,pack_compression_mm:o.cam.compression*1000,cam_force_n:o.camForce,coil_duty:o.coil.duty,coil_voltage:o.coil.voltage,coil_current:o.coil.current,coil_resistance:o.coil.resistance,coil_temp_c:o.coil.temp,magnet_force_n:o.coil.magnetForce};}
+  pilot_torque:o.pilot.torque,cam_angle_deg:o.cam.angle*180/Math.PI,cam_lift_mm:o.cam.lift*1000,pack_compression_mm:o.cam.compression*1000,cam_force_n:o.camForce,ecu_lock_pct:byEcu()?ecuOut().lock_pct:NaN,coil_duty:o.coil.duty,coil_voltage:o.coil.voltage,coil_current:o.coil.current,coil_resistance:o.coil.resistance,coil_temp_c:o.coil.temp,magnet_force_n:o.coil.magnetForce};}
 
 function simStep(dt){
   if(!sim||!simRunning)return;
@@ -223,7 +243,7 @@ function drawSim(force){
     // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
     const split=share==null?'–':share<0?'binding: front dragged':share>1?'binding: rear dragged':fmt(share*100,0)+' : '+fmt(100-share*100,0);
     $('simMore').innerHTML='<dl><dt>Front : rear</dt><dd>'+split+'</dd><dt>LSD torque</dt><dd>'+fmt(Math.abs(o.lsd.torque),0)+' of '+fmt(o.lsd.capacity,0)+' N·m</dd><dt>LSD slip</dt><dd>'+fmt(o.lsd.slipRpm,1)+' rpm</dd><dt>LSD pack</dt><dd>'+fmt(o.lsd.temp,1)+' °C, '+fmt(o.lsd.power/1000,2)+' kW heat</dd></dl>'+
-      '<dl><dt>Coil</dt><dd>'+fmt(o.coil.duty*100,1)+' % duty'+(o.coil.switched?' pulsed at '+o.coil.frequency+' Hz':', averaged')+'</dd><dt>Coil current</dt><dd>'+fmt(o.coil.currentMean,2)+' A at '+fmt(o.coil.resistance,2)+' Ω, '+fmt(o.coil.temp,1)+' °C</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Pilot hub</dt><dd>wound '+fmt(o.cam.angle*180/Math.PI,1)+'° against the carrier</dd><dt>Ball lift</dt><dd>'+fmt(o.cam.lift*1000,2)+' mm ('+(o.cam.lift<o.cam.clearance?'closing the '+fmt(o.cam.clearance*1000,1)+' mm play':'pack squeezed '+fmt(o.cam.compression*1000,2)+' mm')+(o.cam.depth&&o.cam.lift>o.cam.depth?', balls bottomed out':'')+')</dd><dt>Ball cam force</dt><dd>'+fmt(o.cam.force/1000,2)+' kN</dd></dl>';
+      '<dl>'+(byEcu()?'<dt>DCCD module</dt><dd>'+esc(UI.ecu.mode==='auto'?'auto (placeholder: free)':UI.ecu.parking_brake?'manual, freed by the parking brake':'manual, '+ecuOut().lock_pct+' % lock')+'</dd>':'')+'<dt>Coil</dt><dd>'+fmt(o.coil.duty*100,1)+' % duty'+(o.coil.switched?' pulsed at '+o.coil.frequency+' Hz':', averaged')+'</dd><dt>Coil current</dt><dd>'+fmt(o.coil.currentMean,2)+' A at '+fmt(o.coil.resistance,2)+' Ω, '+fmt(o.coil.temp,1)+' °C</dd><dt>Magnet pull</dt><dd>'+fmt(o.coil.magnetForce,0)+' N</dd><dt>Pilot clutch</dt><dd>'+fmt(Math.abs(o.pilot.torque),1)+' of '+fmt(o.pilot.capacity,1)+' N·m</dd><dt>Pilot hub</dt><dd>wound '+fmt(o.cam.angle*180/Math.PI,1)+'° against the carrier</dd><dt>Ball lift</dt><dd>'+fmt(o.cam.lift*1000,2)+' mm ('+(o.cam.lift<o.cam.clearance?'closing the '+fmt(o.cam.clearance*1000,1)+' mm play':'pack squeezed '+fmt(o.cam.compression*1000,2)+' mm')+(o.cam.depth&&o.cam.lift>o.cam.depth?', balls bottomed out':'')+')</dd><dt>Ball cam force</dt><dd>'+fmt(o.cam.force/1000,2)+' kN</dd></dl>';
     const lock=o.lsd.capacity<1?['','Open: no coil current']:o.lsd.locked?['lock','Locked']:['slip','Slipping'];
     const w=o.warnings.slice();if(o.coil.overCurrent)w.push('Coil current is above the 4 A the ECU allows.');
     $('simState').innerHTML='<span class="badge '+lock[0]+'"><i></i>LSD '+lock[1]+'</span><span class="badge"><i style="background:var(--s1)"></i>t = '+fmt(o.t,3)+' s</span>'+w.map(x=>'<span class="badge warn"><i></i>'+esc(x)+'</span>').join('');
@@ -254,13 +274,21 @@ $('simReset').onclick=()=>resetSim();
 $('simPreset').onchange=e=>applyPreset(e.target.value);
 $('simCsv').onclick=downloadCsv;
 $('simRate').onchange=()=>drawSim(true);
-$('simPorts').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
+$('simPorts').addEventListener('click',e=>{
+  const cb=e.target.closest('button[data-control]');
+  if(cb){if(cb.dataset.control==='direct'&&byEcu())UI.coil=Math.round(ecuOut().duty*200)/2;   // carry on from the module's duty
+    UI.control=cb.dataset.control;renderPorts();pushPorts();return;}
+  const mb=e.target.closest('button[data-ecu-mode]');if(mb){UI.ecu.mode=mb.dataset.ecuMode;renderPorts();pushPorts();return;}
+  const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
 $('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
+  const sup=simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage;
+  if(key==='dial'){UI.ecu.dial=v;t.nextElementSibling.textContent=dialText();$('ecuOut').textContent=ecuText(sup);pushPorts();return;}
   if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
   UI[k][key]=v;
   const unit=(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=v+' '+unit;pushPorts();});
 $('simPorts').addEventListener('change',e=>{const t=e.target,key=t.dataset.key;
-  if(key==='pwm_sw'){UI.pwm.sw=t.checked;pushPorts();}else if(key==='pwm_f'){UI.pwm.f=+t.value;pushPorts();}});
+  if(key==='parking_brake'){UI.ecu.parking_brake=t.checked;$('ecuOut').textContent=ecuText(simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();}
+  else if(key==='pwm_sw'){UI.pwm.sw=t.checked;pushPorts();}else if(key==='pwm_f'){UI.pwm.f=+t.value;pushPorts();}});
 
 
 return {

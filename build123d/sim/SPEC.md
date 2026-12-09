@@ -1,6 +1,7 @@
 # Drivetrain simulation specification
 
-Version: `drivetrain-component/1`, `drivetrain-scenarios/1`, `drivetrain-expected/1`.
+Version: `drivetrain-component/1`, `drivetrain-system/1`, `drivetrain-controller/1`, `drivetrain-scenarios/1`,
+`drivetrain-expected/1`.
 
 This document defines a rotating-mechanism simulation independently of any language or engine.
 A mechanism is **data** (a *component* document). An **engine** reads that data and steps it in time.
@@ -13,7 +14,7 @@ will be described the same way, and the two will be joined into one system (sect
 
 Contents: 1 Files · 2 Conventions · 3 The component document · 4 Dynamics · 5 The step ·
 6 Outputs · 7 Engine interface · 8 Visual binding · 9 Systems (joining components) ·
-10 Conformance · 11 Assumptions and limits
+10 Conformance · 11 Assumptions and limits · 12 Controllers
 
 ---
 
@@ -28,6 +29,8 @@ Contents: 1 Files · 2 Conventions · 3 The component document · 4 Dynamics · 
 | `conformance/runner.js` | reference scenario runner (about 40 lines; port it with the engine) |
 | `engine.js` | reference engine |
 | `dccd_sim.js` | DCCD naming layer used by the viewer (optional for other engines) |
+| `schema/drivetrain-controller.schema.json`, `controllers/<id>.json` | a controller (section 12; generated: `python -m drivetrain.system`) |
+| `dccd_ecu.js` | reference implementation of the DCCD control module (section 12) |
 
 ## 2. Conventions
 
@@ -380,3 +383,54 @@ Run the reference checks: `node --test sim/test` (engine, DCCD physics, conforma
 
 Each of these could become a new element type or field. Version the format (`drivetrain-component/2`)
 when a change would alter results for an existing document.
+
+## 12. Controllers
+
+A **controller** is a control module: it reads its own inputs (switches, a dial) and sets one of the
+system's ports. It is not part of the mechanism and holds no state, so it is not solved with it:
+before each step (or whenever an input changes) the engine evaluates the controller and sets the
+port to its output. A system lists its controllers:
+
+```json
+"controllers": [{"id": "dccd_ecu", "file": "controllers/dccd_ecu_2004_2005.json", "drives": "coil"}]
+```
+
+Format `drivetrain-controller/1` (schema `sim/schema/drivetrain-controller.schema.json`). The DCCD
+control module (`controllers/dccd_ecu_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`
+`dccd_ecu`) sets the `coil` port's duty:
+
+| field | meaning |
+|---|---|
+| `drives` | `{port, quantity}`: the system port it sets and what it sets (`duty`, 0 to 1) |
+| `inputs` | `mode` (`manual` or `auto`), `dial` (integer, `min` to `max`), `parking_brake` (boolean); each with its `default` |
+| `manual.levels` | one row per dial position: `{dial, lock_pct, duty}` |
+| `parking_brake` | `free`: applied, it frees the differential |
+| `auto.placeholder` | `free`: what auto mode does until its logic is known |
+
+Evaluation, given the inputs (a missing one takes its default; `dial` is rounded to the nearest
+integer and held to `min`..`max`; an unknown `mode` is an error):
+
+1. `level` = the row of `manual.levels` whose `dial` equals the input, in manual mode; none in auto.
+2. `freed_by` = `parking_brake` if the parking brake is applied, else `auto_placeholder` in auto
+   mode, else none. The parking brake wins in both modes.
+3. The outputs:
+
+| output | value |
+|---|---|
+| `duty` | 0 if `freed_by`, else `level.duty` |
+| `lock_pct` | 0 if `freed_by`, else `level.lock_pct` (the lock the module commands) |
+| `selected_lock_pct` | `level.lock_pct` in manual mode (the dial still reads under the parking brake), else null |
+| `auto_light` | true in auto mode |
+| `freed_by` | `parking_brake`, `auto_placeholder` or null |
+| `placeholder` | true in auto mode |
+
+The DCCD module's lock ratios (0, 15, 35, 65, 85, 100 %) and the parking brake are documented for
+2004-2005. The duties are the 2008MY ECU's table for the same lock ratios, an estimate (its 53.9 % at
+full lock gives 6.6 V from a 12.3 V battery, inside the 6.0-7.0 V the 2004-2005 manual gives at lock).
+Auto mode is not documented: the model frees the differential and lights AUTO, and says so
+(`placeholder`). The documented inputs auto mode would use (wheel speeds, lateral G, throttle,
+brakes, ABS) are listed under `provenance.inputs_not_used`.
+
+A controller is a small table, so it needs no separate vectors: an engine is correct when it gives
+the outputs above for every combination of `mode`, every `dial` position and `parking_brake`
+(`test/ecu.test.js` checks the reference implementation the same way).
