@@ -3,8 +3,8 @@
 specs/rear_diff_2004_2005.yaml holds it. A T-type differential with a hypoid 3.900 (39/10) and a
 mechanical LSD (service manual 2004 DI-2 to DI-14). The drive pinion runs on the propeller shaft's
 axis, its companion flange against the shaft's flange yoke (drivetrain/propshaft.py); the crown gear,
-the differential case with its LSD and the side gears turn on the axle axis (X), above and 480 mm
-behind (read off photos). The carrier housing round them: drivetrain/rear_diff_housing.py.
+the differential case with its LSD and the side gears turn on the axle axis (X), above and 405.5 mm
+behind (the section view DI-00330), the case centred 20 mm to the car's left of the pinion. The carrier housing round them: drivetrain/rear_diff_housing.py.
 
 The axle-axis parts are built along local +Z (the axle) round the origin, then turned onto X and
 placed (AXLE); the pinion's parts are built along Z at their real positions and moved onto its axis.
@@ -50,8 +50,8 @@ _SIZES = "sizes estimated (the manual gives the parts and their order, not their
 EVIDENCE = {                                 # the longest key a label starts with
     "rear_diff_companion_flange": ("documented", "Companion flange (service manual 2004 DI-7); the STi's is larger than other models' for rigidity (DI-3); " + _SIZES),
     "rear_diff_pinion_nut": ("documented", "Self-locking nut, 181 N.m (service manual 2004 DI-7 T5, DI-30); " + _SIZES),
-    "rear_diff_drive_pinion": ("documented", "Drive pinion: hypoid, 10 teeth (3.900 = 39/10, service manual 2004 DI-2), on three bearings (DI-3); head shape, hypoid offset (25 mm below the crown's centre) and tooth form are estimates"),
-    "rear_diff_collar": ("documented", "Collar between the pilot and front bearings (service manual 2004 DI-7 (8), DI-29); its length (about 216 mm) fills the long nose the photos show, the axle 480 mm behind the flange; " + _SIZES),
+    "rear_diff_drive_pinion": ("documented", "Drive pinion: hypoid, 10 teeth (3.900 = 39/10, service manual 2004 DI-2), on three bearings (DI-3); head shape, hypoid offset 30.5 mm below the crown's centre (DI-00330); head shape and tooth form are estimates"),
+    "rear_diff_collar": ("documented", "Collar between the pilot and front bearings (service manual 2004 DI-7 (8), DI-29); about 128 mm long, from the front roller bearing to the small taper bearing (DI-00330 draws about 133); " + _SIZES),
     "rear_diff_preload_spacer": ("documented", "Bearing preload adjusting spacer: STi 52.2-53.2 mm, the middle one drawn (service manual 2004 DI-4)"),
     "rear_diff_preload_washer": ("documented", "Bearing preload adjusting washer: 2.31-2.59 mm, the middle one drawn (service manual 2004 DI-5)"),
     "rear_diff_pinion_height_shim": ("documented", "Pinion height adjusting shim: 3.09-3.66 mm, 3.42 drawn (the manual's worked example, DI-31)"),
@@ -120,7 +120,8 @@ def layout(spec: dict, pspec: dict | None = None) -> dict:
         raise ValueError(f"rear diff spec: no room for the collar ({z['front'] - z['collar']:.1f} mm)")
     z = dict(sorted(z.items(), key=lambda kv: kv[1]))                         # front to rear
     x, y = L["axis"]
-    return {"z": z, "pinion_axis": (x, y), "axle": (y + h["pinion_offset_mm"], z["center"])}
+    return {"z": z, "pinion_axis": (x, y), "axle": (y + h["pinion_offset_mm"], z["center"]),
+            "case_x": x + spec["placement"].get("case_offset_x_mm", 0.0)}      # the case's centre along the axle
 
 
 def _cone_z(z0, z1, r0, r1):
@@ -169,13 +170,14 @@ def _pinion_parts(spec, L):
             (bearing(z["rear"], p["rear_bearing"]), "rear_diff_rear_bearing")]
 
 
-def _axle_parts(spec):
+def _axle_parts(spec, case_x=0.0):
     """The axle's parts in its own frame: local +Z along the axle (+Z = the car's right), the
-    origin on the axle axis at the car's centre line, the pinion shaft along local Y (up)."""
+    origin on the axle axis at the differential case's centre (`case_x` from the pinion's axis), the
+    pinion shaft along local Y (up). The crown gear keeps its place against the pinion's head."""
     h, c, s, sb, lsd = spec["hypoid"], spec["case"], spec["side_bearings"], spec["side_bearings"], spec["lsd"]
     out = []
     # Crown gear on the left: its toothed face toward the pinion, just clear of the pinion head.
-    x_face = -(h["pinion_big_d_mm"] / 2 + 1)
+    x_face = -(h["pinion_big_d_mm"] / 2 + 1) - case_x            # just clear of the pinion's head
     x_back = x_face - h["crown_width_mm"]
     r_out, r_root = h["crown_nominal_d_mm"] / 2, h["crown_root_d_mm"] / 2
     crown = annulus(x_back, x_face, h["crown_bore_d_mm"] / 2, r_out)
@@ -258,9 +260,9 @@ def parts(spec: dict | None = None, pspec: dict | None = None) -> list[Solid]:
         (lsd["plate"] if k.endswith("plate") else lsd["disk"])["thickness_mm"] + lsd["gap_mm"] for k in lsd["pack"])
     if used - lsd["gap_mm"] > c["inner_half_width_mm"] - 0.1:          # the last piece clear of the wall
         raise ValueError(f"rear diff spec: the pressure ring and pack reach {used:.1f} mm, past the case wall ({c['inner_half_width_mm']})")
-    axle = Pos(0, ya, za) * Rot(0, 90, 0)          # local +Z -> +X (the car's right), local Y stays up
+    axle = Pos(L["case_x"], ya, za) * Rot(0, 90, 0)   # local +Z -> +X (the car's right), local Y stays up
     placed = [(Pos(x, y, 0) * s, label) for s, label in _pinion_parts(spec, L)]
-    placed += [(axle * s, label) for s, label in _axle_parts(spec)]
+    placed += [(axle * s, label) for s, label in _axle_parts(spec, L["case_x"] - x)]
     out = []
     for shape, label in placed:
         shape = shape.solids()[0] if len(shape.solids()) == 1 else shape

@@ -16,12 +16,14 @@ applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
 sources: [fsm_2004_di]           # specs/references.yaml
 
 placement:
-  axle_from_flange_mm: 480       # figure: photos. The axle (the side retainers' centre) 4.2 flange diameters behind the
-                                 # companion flange's face in the overhead view (photo 13), about 480 mm at its scale.
-                                 # With the propeller shaft's documented lengths that puts the front axle about 400 mm
-                                 # ahead of the DCCD case for the 2525 mm wheelbase, as the transmission's length suggests.
-                                 # The long nose holds a long collar between the pilot and front bearings.
-  status: figure (photos)
+  # figure: the STi section view DI-00330 (2004 manual DI-3; refs/manual_2004/NOTES.md), read from its vector
+  # paths and scaled by the crown gear's documented 180 mm (1.255 mm per point). It replaces the photo readings
+  # (480 mm nose, 115 mm flange), which were scaled from bolt heads with about 15% error.
+  axle_from_flange_mm: 405.5     # the companion flange's front face to the axle axis (photos read about 480)
+  case_offset_x_mm: -20          # the differential case's centre, from the pinion axis along the axle: 20 mm to the
+                                 # car's left (the crown gear's side). The side bearings and the carrier's side faces
+                                 # are symmetric about it; the pinion (and the propeller shaft) stay on the car's centre.
+  status: figure (DI-00330)
 
 type:                            # documented: fsm_2004_di DI-2, DI-3
   name: T-type with LSD
@@ -39,32 +41,32 @@ hypoid:
   crown_bore_d_mm: 110           # estimate: sits on the case's drum
   crown_width_mm: 28             # estimate: across the face, along the axle
   tooth_depth_mm: 6              # estimate: the drawn tooth slots
-  pinion_offset_mm: 25           # estimate: the hypoid offset, pinion below the crown's centre (usual for
-                                 # standard rotation); not published
-  ring_side: left                # estimate: crown gear on the pinion's left (-X). With the propeller shaft
-                                 # turning as the engine does (clockwise seen from the front), the
-                                 # wheels then roll forward: standard rotation
+  pinion_offset_mm: 30.5         # figure: DI-00330, the pinion axis 24.3 pt below the axle (the front roller
+                                 # bearing's rollers either side of it)
+  ring_side: left                # figure: crown gear on the car's left (-X): DI-00330's plan view (its bolts on the
+                                 # left) and the video t4BR9rpuVKA 1:33.5 (cover off, seen from behind). With the
+                                 # propeller shaft turning as the engine does, the wheels roll forward
   pinion_big_d_mm: 56            # estimate: the pinion head, big end (front) to small end (rear)
   pinion_small_d_mm: 40
-  head_from_center_mm: [90, 58]  # estimate: the head's big and small ends ahead of the axle axis, so the
-                                 # head lies over the crown's tooth band at the offset
+  head_from_center_mm: [99.4, 62]   # figure (big end: DI-00330, behind the rear bearing at x 391 pt) / estimate
+                                 # (small end): the head's ends ahead of the axle axis
   status: documented (teeth, ratio, nominal diameter) / estimate (shapes, offset, side)
 
 pinion:                          # front to rear, from the companion flange's face (estimate: sizes)
   # documented (DI-7, DI-29): companion flange and self-locking nut, front oil seal, pilot bearing,
   # collar, front bearing, preload adjusting spacer and washer, rear bearing, pinion height adjusting shim
-  flange: {od_mm: 115, thickness_mm: 12, recess_d_mm: 40, recess_depth_mm: 10, hub_od_mm: 56, hub_length_mm: 40}
-                                 # figure: photos, OD about 117 at their scale (the propeller shaft's flange yoke
-                                 # matches it); DI-3: the STi's flange is larger than other models', size not published
+  flange: {od_mm: 103, thickness_mm: 12, recess_d_mm: 40, recess_depth_mm: 10, hub_od_mm: 56, hub_length_mm: 40}
+                                 # figure: DI-00330, 82 pt = 103 mm across (the photos read about 117); the propeller
+                                 # shaft's flange yoke matches it. DI-3: the STi's flange is larger than other models'
   nut: {od_mm: 39, length_mm: 9, thread_d_mm: 22, torque_nm: 181}  # torque documented (DI-7 T5, DI-30)
   spline_d_mm: 29                # estimate: the pinion's front end, in the flange
   pilot_bearing: {bore_mm: 29, od_mm: 62, width_mm: 16}
   collar: {od_mm: 44}            # its length fills the nose to the axle's place (placement); about 216 mm
-  front_bearing: {bore_mm: 35, od_mm: 72, width_mm: 22}
+  front_bearing: {bore_mm: 35, od_mm: 72, width_mm: 24}   # width: DI-00330 (x 308-327 pt)
   preload_spacer_mm: 52.7        # documented: STi spacers 52.2-53.2 mm (DI-4); the middle one
   preload_washer_mm: 2.45        # documented: washers 2.31-2.59 mm (DI-5); the middle one
   spacer_od_mm: 46               # estimate
-  rear_bearing: {bore_mm: 40, od_mm: 76, width_mm: 25}
+  rear_bearing: {bore_mm: 40, od_mm: 76, width_mm: 27.5}  # width: DI-00330 (x 369-391 pt)
   height_shim_mm: 3.42           # documented: shims 3.09-3.66 mm (DI-5); the manual's worked example (DI-31)
   height_shim_od_mm: 56
   status: documented (order, spacer, washer and shim sizes, nut torque) / estimate (diameters, widths)
@@ -76,7 +78,7 @@ case:                            # the differential case (mechanical LSD; two ha
   wall_to_mm: 44                 # right end wall's outer face (estimate)
   flange: {od_mm: 144, thickness_mm: 10}   # estimate: the crown gear bolts to it (DI-7 T4: 105 N.m)
   journal_od_mm: 49.9            # estimate: under the side bearings
-  journal_x_mm: [-95, 82]        # estimate: the journals' outer ends (left, right)
+  journal_x_mm: [-82, 82]        # the journals' outer ends (left, right), from the case's centre: past the side bearings
   bore_d_mm: 32                  # estimate: the side gear hubs pass through
   status: estimate
 
@@ -84,7 +86,7 @@ side_bearings:
   width_mm: 20.0                 # documented: side bearing standard width (DI-3, DI-5)
   bore_mm: 50                    # estimate
   od_mm: 85                      # estimate
-  x_mm: [[-90, -70], [58, 78]]   # estimate: left, right
+  x_mm: [[-79, -59], [59, 79]]   # figure: DI-00330 plan view, symmetric about the case's centre (left, right)
   status: documented (width) / estimate
 
 lsd:                             # documented: DI-9 to DI-14 (construction, operation); sizes estimate
@@ -129,27 +131,32 @@ housing:                         # the carrier housing round the internals (driv
   # Parts and fixings documented by the exploded view (service manual style, refs/rear_diff/fsm_rear_diff_lsd_exploded.png;
   # 2004 DI-7 names the same kinds): differential carrier, rear cover and its gasket, side bearing retainers
   # (five bolts each) with side oil seals, front oil seal, air breather, rear cover with eight bolts, a stud,
-  # two plugs. Shapes and sizes: figure (photos) where the photos show them, else estimate.
-  # Positions: u along the car (+ rearward) and v up, from the axle axis; x the car's right. The neck's
-  # are from the pinion axis.
+  # two plugs. Sizes and places: figure (the section view DI-00330, scaled by the crown gear) where it shows them,
+  # then the photos, else estimate. Positions: u along the car (+ rearward) and v up, from the axle axis; x the
+  # car's right, from the differential case's centre (placement.case_offset_x_mm) for the box, retainers and
+  # cover, from the pinion axis for the neck and its bosses.
   material: cast iron            # figure: photos (black cast carrier, rust in the mounting bosses' bores)
   box:                           # the bowl round the crown gear and the differential case
-    half_width_mm: 88            # figure: photos (about 180 across the side faces, where the retainers bolt on)
-    half_height_mm: 108          # estimate: the crown gear (180) and 10 mm walls
+    half_width_mm: 88            # figure: DI-00330 plan view (the retainers' seats) and the photos (about 180 across)
+    half_height_mm: 100          # figure: DI-00330 side view (top and bottom about 100 mm from the axle)
     corner_r_mm: 22
-    u_mm: [-60, 80]              # front of the box, rear face (the cover's joint); figure: photos
+    u_mm: [-25, 87]              # figure: DI-00330: the full section from u -25 (where the top starts to slope) to the
+                                 # cover's joint at u 87
+    bowl_r_mm: 104               # figure: DI-00330: the rounded front round the crown gear (10-14 mm outside its 90)
+    crown_room_r_mm: 95          # inside: the crown gear's room (5 mm clear of its 90)
     wall_mm: 10
-    rear_lip: {half_width_mm: 92, half_height_mm: 112, depth_mm: 10}   # the cover's bolting flange
+    rear_lip: {half_width_mm: 92, half_height_mm: 104, depth_mm: 10}   # the cover's bolting flange
   neck:                          # the long nose round the pinion (photos: a plain tube with four mounting bosses)
-    od_mm: 92                    # figure: photos (about 92)
-    taper_to_u_mm: -210          # figure: photos (the box narrows to the neck from u -60 to about -210)
-    nose: {od_mm: 84, gap_to_flange_mm: 10}   # the front oil seal's boss, a short step at the end (photos)
+    od_mm: 80                    # figure: DI-00330 (about 80 across in both views; the photos read about 92)
+    taper_to_u_mm: -205          # figure: DI-00330 (the top line leaves the tube at about u -190; the front taper
+                                 # bearing, u -209 to -185, sits where it widens)
+    nose: {od_mm: 88, gap_to_flange_mm: 15}   # figure: DI-00330, the front oil seal's boss at the end
   mounting_bosses:               # vertical bosses for the differential front member's bolts (photos: four, two a side)
-    u_mm: [-261, -404]           # figure: photos
-    x_from_pinion_mm: 50         # figure: photos (about 100 apart across, standing about 20 mm proud of the neck)
-    od_mm: 30
-    bore_mm: 13                  # estimate: for M12 bolts
-    v_from_pinion_mm: [-60, 30]  # figure: photos (they reach below the neck, their tops on its upper side)
+    u_mm: [-217, -341]           # figure: DI-00330 plan view, the four bosses' bores (circles) at x 298 and 199 pt
+    x_from_pinion_mm: 45.8       # figure: DI-00330 (36.5 pt either side of the pinion axis)
+    od_mm: 26                    # figure: DI-00330 / photos
+    bore_mm: 12.5                # figure: DI-00330
+    v_from_pinion_mm: [-55, 25]  # figure: photos (they reach below the neck, their tops on its upper side)
   side_retainer:                 # side bearing retainers (DI-7), the side bearing's cup in a spigot in the box's side wall
     spigot_od_mm: 94             # estimate: round the side bearing (85)
     flange: {od_mm: 112, thickness_mm: 10}    # figure: photos (about 112 across)
@@ -159,23 +166,24 @@ housing:                         # the carrier housing round the internals (driv
     bolt_circle_d_mm: 102        # estimate
   front_seal: {od_mm: 72, width_mm: 12}       # front oil seal round the companion flange's hub (estimate)
   rear_cover:                    # a steel cover (photos: bright, a raised panel, "21" stamped), on a gasket
-    lip_mm: 8                    # bolting flange, the carrier's lip outline
-    bulge: {half_width_mm: 80, half_height_mm: 100, depth_mm: 23, wall_mm: 6, fillet_mm: 8}   # figure: photos (taller than wide)
+    lip_mm: 6                    # bolting flange, the carrier's lip outline
+    bulge: {half_width_mm: 80, half_height_mm: 92, depth_mm: 9, wall_mm: 6, fillet_mm: 6}   # figure: DI-00330 (the cover's
+                                 # back about 103 mm behind the axle), photos (taller than wide)
     panel: {half_width_mm: 57, v_mm: [-20, 56], height_mm: 4}   # figure: photos, the raised panel the studs come through
     gasket_mm: 1
     bolts:                       # documented: eight (the exploded view's T2 x8); places figure: photos
-      - [-45, 106]
-      - [45, 106]
+      - [-45, 98]
+      - [45, 98]
       - [-86, 40]
       - [86, 40]
       - [-86, -55]
       - [86, -55]
-      - [-45, -106]
-      - [45, -106]
+      - [-45, -98]
+      - [45, -98]
     mount_studs: {x_mm: 45, v_mm: 9, d_mm: 12, length_mm: 34}   # figure: photos: two, pointing rearward (rear mount)
-    breather: {x_mm: 20, u_from_lip_mm: 11, d_mm: 16, height_mm: 16}   # air breather on top (photos: brass cap)
-    temperature_switch: {x_mm: 22, v_mm: -70, d_mm: 22, length_mm: 34}   # oil temperature switch: a single terminal (photos)
-    drain_plug: {x_mm: -2, v_mm: -88, d_mm: 22, length_mm: 8}            # square drive (photos)
+    breather: {x_mm: 20, u_from_lip_mm: 5.5, d_mm: 10, height_mm: 14}   # air breather on top (photos: brass cap)
+    temperature_switch: {x_mm: 22, v_mm: -60, d_mm: 22, length_mm: 34}   # oil temperature switch: a single terminal (photos)
+    drain_plug: {x_mm: -2, v_mm: -80, d_mm: 22, length_mm: 8}            # square drive (photos)
   bolt_head: {across_flats_mm: 12, height_mm: 6, washer_d_mm: 17, washer_mm: 2}   # M8 flange bolts, drawn as heads
   status: >
     documented (the parts and their counts: exploded view, DI-7) / figure (photos: shape, proportions, the bosses,

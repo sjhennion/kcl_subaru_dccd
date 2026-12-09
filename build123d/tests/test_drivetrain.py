@@ -350,12 +350,17 @@ def test_rear_diff_component_matches_the_parts_and_the_schema():
     assert 2.5 < doc["provenance"]["torque_bias_ratio"] < 3.5
 
 
-def test_rear_diff_axle_sits_where_the_photos_put_it_and_the_collar_fills_the_nose():
+def test_rear_diff_axle_and_pinion_stations_follow_the_section_view():
     spec = rear_diff.load()
     z = rear_diff.layout(spec)["z"]
     assert abs(z["center"] - z["flange"] - spec["placement"]["axle_from_flange_mm"]) < 1e-9
     assert list(z) == sorted(z, key=z.get), "the stations run front to rear"
-    assert 150 < z["front"] - z["collar"] < 260          # the long collar (the exploded view's long sleeve)
+    # DI-00330 (1.255 mm/pt from the flange face at x 147.5 pt): the front roller bearing at 52 mm, the collar
+    # about 133 mm long, the small taper bearing at 201, the large one ending at 306
+    mm = lambda x_pt: (x_pt - 147.5) * 1.255
+    assert abs(z["pilot"] - z["flange"] - mm(189)) < 3
+    assert 110 < z["front"] - z["collar"] < 150
+    assert abs(z["front"] - z["flange"] - mm(308)) < 8 and abs(z["shim"] - z["flange"] - mm(391)) < 5
 
 
 # --- Rear differential housing (specs/rear_diff_2004_2005.yaml, housing) ---------------------------

@@ -38,13 +38,14 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   flanged drive gear bearing, needle bearings on the front drive pinion shaft, guides, seals, bolts.
 - **Propeller shaft** (`specs/propshaft_2004_2005.yaml`, `drivetrain/propshaft.py`): two pieces, three
   cross joints, centre bearing, flange coupling at the middle joint, joint to joint 574 and 706 mm, tubes
-  63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); the rear flange 115 mm (read off
-  photos of the differential's companion flange); yoke and cross sizes estimated; joints kept at 0 degrees, so one rigid body (8.4 kg) on the driven gear's axis. A viewer stage
+  63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); the rear flange 103 mm (the
+  differential's companion flange in the manual's section view DI-00330); yoke and cross sizes estimated; joints kept at 0 degrees, so one rigid body (8.2 kg) on the driven gear's axis. A viewer stage
   that loads when switched on, kept out of the 2D sections.
 - **Rear differential, internals** (`specs/rear_diff_2004_2005.yaml`, `drivetrain/rear_diff.py`): drive
   pinion with its companion flange, nut, pilot/front/rear bearings, collar, preload spacer and washer and
-  height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7), the axle 480 mm behind
-  the flange (photos), so a long collar (216 mm) in the nose; hypoid 39/10 with a
+  height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7), the axle 405.5 mm behind
+  the flange, a collar of about 130 mm in the nose, the hypoid offset 30.5 mm and the case centred 20 mm to the
+  left of the pinion (all from the STi section view DI-00330, scaled by the 180 mm crown gear); hypoid 39/10 with a
   180 mm crown gear on the pinion's left (documented ratio and size; offset 25 mm and the side estimated);
   differential case with the mechanical LSD: pressure rings grooved for the pinion shaft, two pinions,
   side gears, two friction plates and disks and a spring plate and disk a side, thrust washers; side
@@ -101,7 +102,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    about half the flange's width: the likely source of the 165-175 mm readings (side photos, MT-00973).
    The flange shows 12 tapped holes and 2 dowels in sWKKvqmp4TA 21:32, against 10 bolts from MT-00476
    (open). The same frames and side photos agree with the front axle's place from the wheelbase
-   (z about -394) and put the bellhousing face about 180-210 mm ahead of it.
+   (z about -394 then; -469 with the rear axle from the section view DI-00330) and put the bellhousing face
+   about 180-210 mm ahead of it.
 4. Others are listed in the viewer's "Known so far / open" panel (from `build_viewer.py`) and in
    `docs/video_evidence/summary.md`.
 
@@ -116,9 +118,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    logic documented, and the wheel speeds from the stages out to the tyres.
 3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals and housing~~
    (2026-12-09, above). Next: the rear drive shafts (the photos show them: a DOJ at the differential,
-   its stub splined into the side gear, a Birfield joint at the hub). Open: the photos' scale (one tape
-   reading settles it: the companion flange's OD, model 115 mm, or flange face to the cover's back, model
-   592 mm); the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
+   its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
 4. **Transmission skeleton** (agreed 2026-12-09; the gear sets, main shaft and shifter parts stay out):
@@ -126,7 +126,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearing in the
    adapter plate, as the front output's simulation body; step 3, the rest of the case, the adapter plate
    and the clutch housing in outline, with the front differential (spec table: "AP TRAC"; hypoid 3.900)
-   placed from the wheelbase (front axle about 394 mm ahead of the DCCD). Photos or measurements of a
+   placed from the wheelbase (front axle about 469 mm ahead of the DCCD, with the rear differential from
+   DI-00330; the gearbox videos read 410-450). Photos or measurements of a
    6MT case would set its sizes.
 
 ## Conventions

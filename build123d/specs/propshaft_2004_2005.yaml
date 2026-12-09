@@ -60,8 +60,8 @@ coupling:                        # the intermediate joint: the front shaft's fla
   bolts: 4                       # estimate
 
 rear_flange_yoke:                # bolts to the rear differential's companion flange
-  od_mm: 115                     # figure: the rear differential's companion flange read off photos (about 117;
-                                 # rear_diff_2004_2005.yaml); the STi's is larger than other models' (fsm_2004_di DI-3)
+  od_mm: 103                     # figure: the rear differential's companion flange in the manual's section view
+                                 # DI-00330 (rear_diff_2004_2005.yaml); the STi's is larger than other models' (DI-3)
   thickness_mm: 10
   behind_rear_joint_mm: 55       # estimate: clears the yoke ears' reach (34) plus the flange (10)
   bolts: 4                       # estimate

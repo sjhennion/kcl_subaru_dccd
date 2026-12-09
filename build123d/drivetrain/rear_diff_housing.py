@@ -99,9 +99,13 @@ def _carrier(spec, L):
     seal = hs["front_seal"]
     # Outside: the box, the cover's bolting lip, the taper into the neck, the neck, the nose, the bosses.
     lip = B["rear_lip"]
-    body = _prism(hw, hh, cr, 0, ya, za + u0, za + u1)
-    body += _prism(lip["half_width_mm"], lip["half_height_mm"], cr + 4, 0, ya, za + u1 - lip["depth_mm"], za + u1)
-    body += loft([_rrect(hw, hh, cr, 0, ya, za + u0), Pos(xp, yp, zt) * Circle(rn)])
+    cx = L["case_x"]                                          # the box and cover centre on the differential case
+    body = _prism(hw, hh, cr, cx, ya, za + u0, za + u1)
+    body += _prism(lip["half_width_mm"], lip["half_height_mm"], cr + 4, cx, ya, za + u1 - lip["depth_mm"], za + u1)
+    body += loft([_rrect(hw, hh, cr, cx, ya, za + u0), Pos(xp, yp, zt) * Circle(rn)])
+    R = B["bowl_r_mm"]                                        # the rounded front round the crown gear (DI-00330)
+    axle_c = Pos(cx, ya, za) * Rot(0, 90, 0)
+    body += (axle_c * annulus(-hw, hw, 0, R)) & (Pos(cx, ya, za - R / 2) * Box(2 * hw + 2, 2 * R + 2, R))
     body += Pos(xp, yp, 0) * annulus(z["pilot"], zt + 0.5, 0, rn)
     body += Pos(xp, yp, 0) * annulus(nose, z["pilot"] + 0.5, 0, N["nose"]["od_mm"] / 2)
     v0, v1 = M["v_from_pinion_mm"]
@@ -115,16 +119,16 @@ def _carrier(spec, L):
         body += b
     # Inside: the opening behind (the case goes in from the rear), the crown gear's and the case's
     # rooms, the retainers' bores, the pinion's pocket and its bearings' bores along the nose.
-    axle = Pos(0, ya, za) * Rot(0, 90, 0)                     # local +Z -> +X, as the internals
+    axle = Pos(0, ya, za) * Rot(0, 90, 0)                     # local +Z -> +X; x from the pinion's axis
     sr = hs["side_retainer"]["spigot_od_mm"] / 2 + 0.05
-    cut = _prism(hw - w, hh - w, cr - w, 0, ya, za - 40, za + u1 + 1)
-    cut += axle * annulus(-74, -22, 0, 98)                     # crown gear and the case's flange (x -67 to -29)
-    cut += axle * annulus(-22.01, 60, 0, 62)                   # the case's drum
-    cut += axle * annulus(60, hw + 1, 0, sr) + axle * annulus(-hw - 1, -60, 0, sr)
+    cut = _prism(hw - w, hh - w, cr - w, cx, ya, za - 40, za + u1 + 1)
+    cut += axle * annulus(-74, -22, 0, B["crown_room_r_mm"])   # crown gear and the case's flange (x -67 to -29)
+    cut += axle * annulus(-22.01, cx + 60, 0, 62)              # the case's drum
+    cut += axle_c * annulus(58, hw + 1, 0, sr) + axle_c * annulus(-hw - 1, -58, 0, sr)   # the retainers' spigots
     pin = lambda a, b, r: Pos(xp, yp, 0) * annulus(a, b, 0, r)
     rb, fb, pb = p["rear_bearing"]["od_mm"] / 2, p["front_bearing"]["od_mm"] / 2, p["pilot_bearing"]["od_mm"] / 2
     cut += pin(z["shim"], za - 39, 40)                         # the head and its shim
-    cut += loft([_rrect(hw - w, hh - w, cr - w, 0, ya, za - 40), Pos(xp, yp, z["shim"]) * Circle(40)])   # the taper, hollow
+    cut += loft([_rrect(hw - w, hh - w, cr - w, cx, ya, za - 40), Pos(xp, yp, z["shim"]) * Circle(40)])   # the taper, hollow
     cut += pin(z["rear"], z["shim"] + 0.01, rb + 0.05)
     cut += pin(z["spacer"], z["rear"] + 0.01, 30)
     cut += pin(z["front"], z["spacer"] + 0.01, fb + 0.05)
@@ -141,7 +145,7 @@ def _retainers(spec, L):
     hs = spec["housing"]
     R, B = hs["side_retainer"], hs["box"]
     ya, za = L["axle"]
-    axle = Pos(0, ya, za) * Rot(0, 90, 0)
+    axle = Pos(0, ya, za) * Rot(0, 90, 0)                     # built about the case's centre (moved at the end)
     F, ft = B["half_width_mm"], R["flange"]["thickness_mm"]
     end = F + ft + R["seal_boss"]["length_mm"]
     r_in = R["seal"]["od_mm"] / 2
@@ -162,7 +166,7 @@ def _retainers(spec, L):
             # in the world: on the flange's outer face (x = sgn (F + ft)), round the axle in the y-z plane
             at = (sgn * (F + ft), ya + rc * sin(a), za + rc * cos(a))
             out.append((_head(spec, at, (sgn, 0, 0)), f"rear_diff_retainer_bolt_{side}_{i + 1}"))
-    return out
+    return [(Pos(L["case_x"], 0, 0) * s, lab) for s, lab in out]
 
 
 def _cover(spec, L):
@@ -213,7 +217,7 @@ def _cover(spec, L):
     dp = C["drain_plug"]
     plug = annulus(zb, zb + dp["length_mm"], 0, dp["d_mm"] / 2) - Pos(0, 0, zb + dp["length_mm"]) * Box(10, 10, 8)
     out.append((Pos(dp["x_mm"], ya + dp["v_mm"], 0) * plug, "rear_diff_drain_plug"))
-    return out
+    return [(Pos(L["case_x"], 0, 0) * s, lab) for s, lab in out]
 
 
 def parts(spec: dict | None = None) -> list[Solid]:
