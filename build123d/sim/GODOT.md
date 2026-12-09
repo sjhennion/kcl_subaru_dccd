@@ -82,7 +82,13 @@ public partial class DrivetrainComponent : Node3D
         foreach (var (node, rest, b) in _bound)
         {
             if (b.Fixed) continue;
-            if (b.Orbits is { } o)
+            if (b.Axis is { } ax)                // its own axis through b.Origin (a hypoid's other shaft)
+            {
+                var o3 = new Vector3((float)b.Origin[0], (float)b.Origin[1], (float)b.Origin[2]);
+                var turn = new Transform3D(new Basis(new Vector3((float)ax[0], (float)ax[1], (float)ax[2]).Normalized(), (float)Sim.BodyAngle(b.Id)), Vector3.Zero);
+                node.Transform = Transform3D.Identity.Translated(o3) * turn * Transform3D.Identity.Translated(-o3) * rest;
+            }
+            else if (b.Orbits is { } o)
             {
                 double thc = Sim.BodyAngle(o.Carrier), th = Sim.BodyAngle(b.Id);
                 var p = new Vector3((float)o.Pivot[0], (float)o.Pivot[1], 0);

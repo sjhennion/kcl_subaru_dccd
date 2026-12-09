@@ -1,6 +1,8 @@
 """specs/drivetrain_2004_2005.yaml -> sim/systems/drivetrain_2004_2005.json (drivetrain-system/1).
 
-Each stage is a component. A stage that is not built yet is the stub component
+Each stage is a component. A built stage is joined to its neighbour 1:1 (a spline or a bolted
+flange) and adds its own coordinates less the joined body (the rear differential: its cross and
+one side gear). A stage that is not built yet is the stub component
 (sim/components/stub_shaft.json): a massless shaft joined 1:1 to its neighbours, so the system
 gives exactly the DCCD's results until real parts replace the stubs (sim/SPEC.md section 9).
 """
@@ -23,9 +25,11 @@ def _body(ref: str, root: str) -> str:
     return ref.split(".", 1)[1] if ref.startswith(root + ".") else ref
 
 
-def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
+def system(spec: dict, dccd_component: dict, root: str = "dccd", docs: dict | None = None) -> dict:
+    """docs: built stage id -> its component document (read from its file when not given)."""
     stages = spec["stages"]
     components, connections, ports = [], [], []
+    coordinates = list(dccd_component["coordinates"])
     for sid, st in stages.items():
         if st["status"] == "stub":
             components.append({"id": sid, "file": STUB, "status": "stub", "stands_for": st["stands_for"]})
@@ -38,11 +42,14 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
                 entry["prefix"] = ""
             components.append(entry)
             c = st.get("connects")
-            if c and c["kind"] == "spline":       # a built stage joined to its neighbour by a spline: 1:1
+            if c and c["kind"] in ("spline", "flange"):   # joined to its neighbour by a spline or a bolted flange: 1:1
                 connections.append({"type": "ratio", "a": f"{sid}.{c['body']}", "b": _body(c["to"], root), "ratio": 1,
                                     "note": c["via"]})
             elif c:
                 raise ValueError(f"{sid}: no connection rule for {c['kind']}")
+            if sid != root:                       # its own freedoms: its coordinates less the joined body
+                doc = (docs or {}).get(sid) or json.loads((ROOT / st["component"]).read_text(encoding="utf-8"))
+                coordinates += [f"{sid}.{q}" for q in doc["coordinates"] if not (c and q == c["body"])]
         if "port" in st:
             p = st["port"]
             ports.append({"id": p["id"], "from": f"{sid}.in" if p["id"] == "input" else f"{sid}.out", "role": p["role"]})
@@ -55,7 +62,7 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd") -> dict:
         "id": spec["system"],
         "name": spec["applies_to"],
         "integration": dccd_component["integration"],
-        "coordinates": list(dccd_component["coordinates"]),
+        "coordinates": coordinates,
         "components": components,
         "connections": connections,
         "ports": ports,

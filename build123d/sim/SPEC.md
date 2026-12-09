@@ -58,6 +58,11 @@ A body is a rigid set of parts turning together.
   example a planet pinion) lists only its spin inertia. Its orbit inertia (m·r²) is included in the
   carrier's `inertia`. `mass` is informational.
 - `fixed: true`: the body does not turn (ground, housings). Its speed is 0.
+- `axis` and `origin` (visual only): the body turns about this direction (a unit vector in the visual
+  model's frame) through `origin` (m), not about the frame's axis: the other shaft of a bevel or hypoid
+  gear set (the rear differential's case and side gears, on the axle). Its speed and angle are
+  right-handed about its own axis, as every body's are. The dynamics do not use these fields:
+  relations, inertia and ports are already about each body's own axis.
 - `parts`: the visual nodes that move with the body (section 8).
 
 ### 3.2 Relations
@@ -101,7 +106,7 @@ initial setting is `{mode: "torque", torque: 0}`.
 | `speed` | `speed` (0), `follow` (0.05 s) | a constraint: the port speed moves toward `speed` with time constant `follow`; T is the constraint's reaction |
 | `load` | `road_speed` (0), `grip` (1), `stiffness` (400 N·m·s/rad), `load_inertia` (0) | T = −grip · tanh(stiffness · (v − road_speed) / grip), plus `load_inertia` added to the port body |
 
-A rotational port may carry `via` (`kind`: spline, gear or shaft; `teeth`; `part`; `outside`): how
+A rotational port may carry `via` (`kind`: spline, gear, shaft or flange; `teeth`; `part`; `outside`): how
 the outside joins the body. It is descriptive, for power-flow charts and documentation, and has no
 effect on the dynamics.
 
@@ -132,7 +137,7 @@ wheel on ice. `voltage` ports set the average voltage on a solenoid element (ini
 | source | F_n |
 |---|---|
 | `solenoid` | F(i) of that solenoid |
-| `cam` | the axial force of that `ball_cam` element at the start of the step |
+| `cam` | the axial force of that `ball_cam` element at the start of the step, plus `preload` (N, if given: springs that hold the pack closed, a clutch's initial torque) |
 | `ball_cam` | capacity of `clutch` × `force_per_torque`: a cam taken as wound up at once (no cam element; V ramps act both ways) |
 | `constant` | `force` |
 | `input` | the named input's value, floored at 0 |
@@ -153,6 +158,10 @@ The lift first closes the pack's `clearance`, then compresses it. Past `stop.dep
 - force F(φ) = `stiffness` · max(0, x − clearance) + stop.stiffness · max(0, x − stop.depth);
 - energy U(φ) = ½ stiffness · max(0, x − clearance)² + ½ stop.stiffness · max(0, x − stop.depth)²;
 - torque on a: −dU/dφ = −sign(φ) · lead · F, and the opposite on b.
+
+A cam that spreads two rings apart, each clamping its own pack (the rear differential's pressure
+rings), opens the gap between them by `lead` = 2 r_cam tan(ramp angle) per radian; `stiffness` is then
+the two packs in series (half of one), and F is the force on each pack.
 
 U is convex and has a continuous first derivative, so it is a potential term like the others
 (section 4). In steady slip, the clutch that drives the cam winds it until lead · F equals that
@@ -278,6 +287,7 @@ angles for the visuals.
 - **Pose of a node** with rest transform X (its transform with all angles 0):
   - body on the main axis, angle θ: R(axis, θ) · X;
   - orbiting body (carrier angle θ_c, own absolute angle θ, pivot p): R(axis, θ_c) · T(p) · R(axis, θ − θ_c) · T(−p) · X;
+  - body with its own `axis` through `origin` (angle θ): T(origin) · R(axis, θ) · T(−origin) · X;
   - fixed body: X.
 
   R(axis, a) is a rotation about the axis through the origin. T is a translation in the plane
@@ -325,7 +335,34 @@ components and stubs gives exactly the results of its real components. The 2004-
 (`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
 (root), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
 carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaft.json`: one rigid
-body on the driven gear's axis, splined 1:1 to it), and stubs for every stage beyond, out to the tyres.
+body on the driven gear's axis, splined 1:1 to it), the rear differential (`components/rear_diff.json`:
+the pinion bolted 1:1 to the shaft; section 9.1), and stubs for every stage beyond, out to the tyres:
+one per side past the rear differential (`rear_axle_left`, `rear_wheel_left`, ...), so the system's
+rear ports are `rear_left` and `rear_right`.
+
+The system's `coordinates` are the root's, then each built stage's own less the body its connection
+joins (that body's speed follows from the stage before): the rear differential adds `rear_diff.cross`
+and `rear_diff.left`.
+
+### 9.1 The rear differential
+
+A T-type differential, hypoid 3.900 (39/10), with a mechanical LSD (2004 service manual DI-2 to DI-14).
+Bodies: `pinion` (on the propeller shaft's axis), and on the axle axis (`axis` [1, 0, 0]) the `case`
+with the crown gear, pressure rings and friction plates, the `cross` (the pinion shaft and its
+pinions) and the side gears `left` and `right` with their friction disks.
+
+- `ratio` pinion : case = −3.9: the crown gear is on the pinion's left, so a pinion turning as the
+  engine does drives the wheels forward.
+- `rolling` cross between left and right: a bevel differential, ω_left + ω_right = 2 ω_cross.
+- `ball_cam` `cam` between cross and case: the pressure rings take the case's torque on their lugs and
+  pass it to the pinion shaft's chamfered ends in their V-grooves, which spreads them (P = F cot θ).
+- `friction_clutch` `lsd_left`, `lsd_right` between each side gear and the case, clamped by the cam's
+  force plus a `preload` (the spring plates and disks).
+
+At steady slip the side gears' torques differ by twice a pack's capacity: with T_s through the
+cross, T_low = T_s/2 − C and T_high = T_s/2 + C, C = mu · faces · r_eff · (T_s / lead + preload). The
+cam angle, friction, pack stiffness and preload are estimates (`specs/rear_diff_2004_2005.yaml`), so the
+bias (about 3 on drive) is too. The cam is symmetric (2-way): the format has one ramp angle.
 
 **Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
 driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its

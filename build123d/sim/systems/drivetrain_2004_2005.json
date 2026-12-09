@@ -10,7 +10,9 @@
  "coordinates": [
   "sun",
   "carrier",
-  "pilot_hub"
+  "pilot_hub",
+  "rear_diff.cross",
+  "rear_diff.left"
  ],
  "components": [
   {
@@ -55,21 +57,32 @@
   },
   {
    "id": "rear_diff",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "rear differential, T-type with a mechanical (clutch) LSD"
+   "file": "components/rear_diff.json",
+   "status": "modelled"
   },
   {
-   "id": "rear_axles",
+   "id": "rear_axle_left",
    "file": "components/stub_shaft.json",
    "status": "stub",
-   "stands_for": "rear half shafts with CV joints (left and right)"
+   "stands_for": "left rear drive shaft (DOJ inboard, BJ outboard)"
   },
   {
-   "id": "rear_wheels",
+   "id": "rear_axle_right",
    "file": "components/stub_shaft.json",
    "status": "stub",
-   "stands_for": "rear hubs, wheels and tyres (left and right)"
+   "stands_for": "right rear drive shaft (DOJ inboard, BJ outboard)"
+  },
+  {
+   "id": "rear_wheel_left",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "left rear hub, wheel and tyre"
+  },
+  {
+   "id": "rear_wheel_right",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "right rear hub, wheel and tyre"
   }
  ],
  "connections": [
@@ -117,24 +130,38 @@
   },
   {
    "type": "ratio",
-   "a": "rear_diff.shaft",
+   "a": "rear_diff.pinion",
    "b": "propshaft.shaft",
    "ratio": 1,
-   "note": "stub: flange to propshaft.shaft, 1:1 until rear_diff is built"
+   "note": "companion flange bolted to the propeller shaft's flange yoke"
   },
   {
    "type": "ratio",
-   "a": "rear_axles.shaft",
-   "b": "rear_diff.shaft",
+   "a": "rear_axle_left.shaft",
+   "b": "rear_diff.left",
    "ratio": 1,
-   "note": "stub: spline to rear_diff.shaft, 1:1 until rear_axles is built"
+   "note": "stub: spline to rear_diff.left, 1:1 until rear_axle_left is built"
   },
   {
    "type": "ratio",
-   "a": "rear_wheels.shaft",
-   "b": "rear_axles.shaft",
+   "a": "rear_axle_right.shaft",
+   "b": "rear_diff.right",
    "ratio": 1,
-   "note": "stub: spline to rear_axles.shaft, 1:1 until rear_wheels is built"
+   "note": "stub: spline to rear_diff.right, 1:1 until rear_axle_right is built"
+  },
+  {
+   "type": "ratio",
+   "a": "rear_wheel_left.shaft",
+   "b": "rear_axle_left.shaft",
+   "ratio": 1,
+   "note": "stub: spline to rear_axle_left.shaft, 1:1 until rear_wheel_left is built"
+  },
+  {
+   "type": "ratio",
+   "a": "rear_wheel_right.shaft",
+   "b": "rear_axle_right.shaft",
+   "ratio": 1,
+   "note": "stub: spline to rear_axle_right.shaft, 1:1 until rear_wheel_right is built"
   }
  ],
  "ports": [
@@ -149,9 +176,14 @@
    "role": "front tyres on the road (road load until the tyres are built)"
   },
   {
-   "id": "rear",
-   "from": "rear_wheels.out",
-   "role": "rear tyres on the road (road load until the tyres are built)"
+   "id": "rear_left",
+   "from": "rear_wheel_left.out",
+   "role": "left rear tyre on the road (road load until the tyres are built)"
+  },
+  {
+   "id": "rear_right",
+   "from": "rear_wheel_right.out",
+   "role": "right rear tyre on the road (road load until the tyres are built)"
   },
   {
    "id": "coil",
@@ -174,9 +206,10 @@
    "front_diff",
    "front_axles",
    "front_wheels",
-   "rear_diff",
-   "rear_axles",
-   "rear_wheels"
+   "rear_axle_left",
+   "rear_axle_right",
+   "rear_wheel_left",
+   "rear_wheel_right"
   ]
  }
 }

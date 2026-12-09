@@ -100,3 +100,12 @@ The **extension case** (`specs/extension_case_2004_2005.yaml`, `drivetrain/exten
 parts in it on the power path (the drive gear's flanged ball bearing with its bolts and snap ring, the
 extension guides, oil plate, propeller shaft seal, dust cover, flange bolts) are static: CAD only, no
 simulation body. Their friction and the bearings' drag are not modelled (SPEC.md section 11).
+
+The **propeller shaft** (`specs/propshaft_2004_2005.yaml`, `drivetrain/propshaft.py`,
+`components/propshaft.json`) is one rigid body on the driven gear's axis (its joints kept at 0
+degrees). The **rear differential** (`specs/rear_diff_2004_2005.yaml`, `drivetrain/rear_diff.py`,
+`components/rear_diff.json`, the internals so far) turns it down 3.9:1 onto the axle and splits it
+between the side gears, with its mechanical LSD (SPEC.md section 9.1); the system's rear ends in a
+port per wheel (`rear_left`, `rear_right`). The DCCD layer shares its rear setting between them and sums
+their torques, and its port factors are taken with every clutch and cam held (each differential
+locked), so the rear factor is 1/3.9 and the rear controls still read in the carrier's sense.

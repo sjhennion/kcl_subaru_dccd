@@ -350,11 +350,16 @@ function applyAll(){
 // offsets (dz along the axis, Spread straight out from the centre in the carrier's frame).
 const ang={};                              // body id -> absolute angle (rad)
 let axial=null;                            // part id -> axial shift from the simulation (mm), or null
-const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion();
+const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),oTmp=new THREE.Vector3(),aTmp=new THREE.Vector3();
 function placeParts(){
   const sp=st.spread;
   for(const p of parts){const i=p.userData.info,b=p.userData.base;if(!b)continue;
     const bd=simBodies[i.body],r=i.radial;let th=0,phi=0,x=b.x,y=b.y;
+    if(bd&&bd.axis&&!bd.fixed){            // its own axis through `origin` (the axle of a bevel or hypoid gear)
+      qTmp.setFromAxisAngle(aTmp.fromArray(bd.axis).normalize(),ang[bd.id]||0);oTmp.fromArray(bd.origin);
+      vTmp.set(b.x,b.y,b.z).sub(oTmp).applyQuaternion(qTmp).add(oTmp);
+      p.position.set(vTmp.x,vTmp.y,vTmp.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
+      p.quaternion.copy(qTmp).multiply(p.userData.bq);continue;}
     if(bd&&(!bd.fixed||ang[bd.id])){       // fixed bodies turn only when watched from the carrier
       if(bd.orbits){th=ang[bd.orbits.carrier]||0;phi=(ang[bd.id]||0)-th;
         const cx=bd.orbits.pivot[0],cy=bd.orbits.pivot[1],dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}

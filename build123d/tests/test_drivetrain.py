@@ -48,9 +48,11 @@ def test_every_stage_connects_to_one_that_exists():
 def test_stages_reach_the_tyres_on_both_axles():
     spec, sysdoc = load(), system(load(), DCCD)
     ports = {p["id"]: p["from"] for p in sysdoc["ports"]}
-    assert ports["front"].startswith("front_wheels.") and ports["rear"].startswith("rear_wheels.")
+    assert ports["front"].startswith("front_wheels.")
+    # the rear differential is built: the rear splits into a wheel each side
+    assert ports["rear_left"].startswith("rear_wheel_left.") and ports["rear_right"].startswith("rear_wheel_right.")
     # walk back from each wheel stage to the DCCD
-    for end in ("front_wheels", "rear_wheels"):
+    for end in ("front_wheels", "rear_wheel_left", "rear_wheel_right"):
         s, seen = end, []
         while s != "dccd":
             seen.append(s)
@@ -66,10 +68,11 @@ def test_stubs_carry_no_numbers_from_recall():
     for c in sysdoc["connections"]:
         if c["a"].split(".")[0] in stubs:
             assert c["type"] == "ratio" and c["ratio"] == 1
-        else:                                       # a built stage, splined 1:1 to the stage before it
+        else:                                       # a built stage, splined or bolted 1:1 to the stage before it
             assert c["type"] == "ratio" and c["ratio"] == 1
             assert (c["a"], c["b"]) in {("transfer_gears.drive_gear", "carrier"),
-                                        ("propshaft.shaft", "transfer_gears.driven_gear")}, c
+                                        ("propshaft.shaft", "transfer_gears.driven_gear"),
+                                        ("rear_diff.pinion", "propshaft.shaft")}, c
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -207,7 +210,8 @@ def test_every_viewer_group_is_in_one_stage():
     from build_viewer import STAGES
     from conftest import dccd_build
     _, groups, outputs = dccd_build()
-    built = [*groups, *outputs, "transfer_driven", "extension", "propshaft"]   # drivetrain.model adds the last three
+    from drivetrain.model import STAGE_MODULES
+    built = [*groups, *outputs, *STAGE_MODULES]   # drivetrain.model adds the stages' groups
     staged = [g for s in STAGES for g in s["groups"]]
     assert len(staged) == len(set(staged)), "a group is in two stages"
     assert set(staged) == set(built)
@@ -264,3 +268,92 @@ def test_propshaft_component_matches_the_parts():
     driven = next(b for b in json.loads(transfer.COMPONENT.read_text(encoding="utf-8"))["bodies"] if b["id"] == "driven_gear")
     assert shaft["orbits"]["pivot"] == driven["orbits"]["pivot"], "the shaft turns on the driven gear's axis"
 
+
+
+def test_system_coordinates_add_each_built_stage_s_own_freedoms():
+    # The DCCD's three, then the rear differential's cross (its cam lets it lag the case) and one side
+    # gear (the other follows from the differential); the stages joined 1:1 add none.
+    sysdoc = system(load(), DCCD)
+    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "rear_diff.cross", "rear_diff.left"]
+
+
+# --- Rear differential (specs/rear_diff_2004_2005.yaml) -----------------------------------------
+from drivetrain import rear_diff  # noqa: E402
+
+
+def test_rear_diff_documented_facts_are_the_ones_built():
+    spec = rear_diff.load()
+    h = spec["hypoid"]
+    assert (h["crown_teeth"], h["pinion_teeth"], h["crown_nominal_d_mm"]) == (39, 10, 180)     # DI-2, DI-3
+    assert spec["type"]["lsd"] == "mechanical" and spec["type"]["identification"] == "HK"
+    assert spec["side_bearings"]["width_mm"] == 20.0                                         # DI-3
+    p = spec["pinion"]
+    assert 52.2 <= p["preload_spacer_mm"] <= 53.2 and 2.31 <= p["preload_washer_mm"] <= 2.59   # DI-4, DI-5
+    assert 3.09 <= p["height_shim_mm"] <= 3.66 and p["nut"]["torque_nm"] == 181
+    for x0, x1 in spec["side_bearings"]["x_mm"]:
+        assert abs((x1 - x0) - spec["side_bearings"]["width_mm"]) < 1e-9
+
+
+def test_rear_diff_flange_meets_the_propshaft_and_the_axle_sits_above_and_behind():
+    spec, ps = rear_diff.load(), propshaft.load()
+    L, P = rear_diff.layout(spec), propshaft.layout(ps)
+    zf = P["joints"][2] + ps["rear_flange_yoke"]["behind_rear_joint_mm"]
+    assert abs(L["z"]["flange"] - zf) < 1e-9 and L["pinion_axis"] == P["axis"]
+    ya, za = L["axle"]
+    assert abs(ya - P["axis"][1] - spec["hypoid"]["pinion_offset_mm"]) < 1e-9 and za > zf
+    assert spec["pinion"]["flange"]["od_mm"] == ps["rear_flange_yoke"]["od_mm"]
+
+
+def test_rear_diff_parts_are_valid_single_solids_and_clear_of_each_other():
+    from itertools import combinations
+    from conftest import drivetrain_group
+    rd = drivetrain_group("rear_diff")
+    labels = [p.label for p in rd]
+    assert len(labels) == len(set(labels)) and all(p.is_valid and len(p.solids()) == 1 for p in rd)
+    near = drivetrain_group("propshaft")
+    for a, b in list(combinations(rd, 2)) + [(a, b) for a in rd for b in near]:
+        vol = _overlap(a, b)
+        assert vol < 0.5, f"{a.label} overlaps {b.label} by {vol:.2f} mm^3"
+    by = {p.label: p for p in rd}
+    # the crown gear on the pinion's left, just clear of the pinion head; the axle along X
+    crown, pin = by["rear_diff_crown_gear"].bounding_box(), by["rear_diff_drive_pinion"].bounding_box()
+    assert crown.max.X < pin.min.X < crown.max.X + 2
+    assert abs(crown.size.Y - 180) < 0.5 and abs(crown.size.Z - 180) < 0.5 and crown.size.X < 40
+
+
+def test_rear_diff_every_part_has_a_body_colour_and_evidence():
+    from conftest import drivetrain_group
+    spec = rear_diff.load()
+    labels = {p.label for p in drivetrain_group("rear_diff")}
+    owned = [lab for parts in rear_diff.body_parts(spec).values() for lab in parts] + list(rear_diff.STATIC)
+    assert sorted(owned) == sorted(labels), "each part in exactly one body"
+    for lab in labels:
+        assert any(lab.startswith(k) for k in rear_diff.COLOURS) and any(lab.startswith(k) for k in rear_diff.EVIDENCE), lab
+
+
+def test_rear_diff_component_matches_the_parts_and_the_schema():
+    from conftest import assert_same, drivetrain_group
+    jsonschema = pytest.importorskip("jsonschema")
+    doc = json.loads(rear_diff.COMPONENT.read_text(encoding="utf-8"))
+    want = json.loads(json.dumps(rear_diff.component(rear_diff.load(), DCCD, drivetrain_group("rear_diff"))))
+    assert_same(want, doc)   # if this fails: run build_viewer.py
+    schema = json.loads((ROOT / "sim" / "schema" / "drivetrain-component.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(doc, schema)
+    b = {x["id"]: x for x in doc["bodies"]}
+    assert doc["relations"][0] == {"type": "ratio", "a": "pinion", "b": "case", "ratio": -3.9}
+    assert doc["relations"][1] == {"type": "rolling", "a": "cross", "races": ["left", "right"]}
+    assert b["pinion"]["orbits"]["pivot"] == json.loads(propshaft.COMPONENT.read_text(encoding="utf-8"))["bodies"][0]["orbits"]["pivot"]
+    for k in ("case", "cross", "left", "right"):
+        assert b[k]["axis"] == [1, 0, 0] and b[k]["origin"] == b["case"]["origin"]
+    assert 5 < b["case"]["mass"] < 15 and 1 < b["pinion"]["mass"] < 6
+    # the bias the estimates give: about 3 on drive, as the spec intends
+    assert 2.5 < doc["provenance"]["torque_bias_ratio"] < 3.5
+
+
+def test_every_component_file_meets_the_schema():
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((ROOT / "sim" / "schema" / "drivetrain-component.schema.json").read_text(encoding="utf-8"))
+    files = sorted((ROOT / "sim" / "components").glob("*.json"))
+    assert len(files) >= 5
+    for f in files:
+        jsonschema.validate(json.loads(f.read_text(encoding="utf-8")), schema)

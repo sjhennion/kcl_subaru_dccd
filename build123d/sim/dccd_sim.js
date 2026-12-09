@@ -17,13 +17,15 @@
 
   /** Port settings in the viewer's style (camelCase) to the engine's (SPEC.md names). f is the port's
    *  speed per unit speed of the DCCD member it stands for (1 on the DCCD alone; -1 for the rear port
-   *  of a system, past the transfer gears): settings are given in the member's sense. */
-  function toEngine(p, f) {
-    var s = { mode: p.mode };
-    if (p.mode === "torque") s.torque = p.torque / f;
+   *  of a system, past the transfer gears): settings are given in the member's sense. share: the part
+   *  of the setting this port takes (1/2 each when the member drives a pair of wheels through a
+   *  differential). */
+  function toEngine(p, f, share) {
+    var s = { mode: p.mode }, k = share == null ? 1 : share;
+    if (p.mode === "torque") s.torque = k * p.torque / f;
     else if (p.mode === "speed") { s.speed = p.speed * f; s.follow = p.follow; }
-    else { s.road_speed = p.roadSpeed * f; s.grip = p.grip / Math.abs(f); s.stiffness = p.stiffness / (f * f);
-           s.load_inertia = (p.loadInertia || 0) / (f * f); }
+    else { s.road_speed = p.roadSpeed * f; s.grip = k * p.grip / Math.abs(f); s.stiffness = k * p.stiffness / (f * f);
+           s.load_inertia = k * (p.loadInertia || 0) / (f * f); }
     return s;
   }
   var MEMBER = { input: "ring", front: "sun", rear: "carrier" };
@@ -31,18 +33,51 @@
     return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05 };
   }
 
+  /** Body speeds per unit speed of `member` with every clutch and cam held: the drivetrain turning as
+   *  one (each differential locked). Least squares over the rows N_a - N_b of every element between two
+   *  bodies, and N_member = 1. */
+  function lockedState(e, component, member) {
+    var rows = [], rhs = [], dof = e.N[e.bi[member]].length;
+    component.elements.forEach(function (x) {
+      if (!x.between) return;
+      var a = e.N[e.bi[x.between[0]]], b = e.N[e.bi[x.between[1]]];
+      rows.push(a.map(function (v, i) { return v - b[i]; })); rhs.push(0);
+    });
+    rows.push(e.N[e.bi[member]].slice()); rhs.push(1);
+    var M = [], v = [];
+    for (var i = 0; i < dof; i++) {
+      M.push([]); v.push(0);
+      for (var j = 0; j < dof; j++) { var m = 0; for (var k = 0; k < rows.length; k++) m += rows[k][i] * rows[k][j]; M[i].push(m); }
+      for (var k2 = 0; k2 < rows.length; k2++) v[i] += rows[k2][i] * rhs[k2];
+    }
+    return DS.solve(M, v);
+  }
+
   /** component: the DCCD's component document, or a system merged around it (DS.mergeSystem) in
-   *  which the DCCD is the root (its ids unprefixed) and its ports may sit further out. */
+   *  which the DCCD is the root (its ids unprefixed) and its ports may sit further out. A member's
+   *  output may end in one port (`rear`) or a pair of wheels (`rear_left`, `rear_right`) past a
+   *  differential: the viewer's setting is then shared between them. */
   function DCCD(component) {
     this.engine = new DS.Engine(component);
     this.component = component;
     var e = this.engine, self = this;
-    this.factor = {};
-    Object.keys(MEMBER).forEach(function (id) {     // port speed / member speed (both rows of N are parallel)
-      var g = e.ports[e.portIndex[id]].G, n = e.N[e.bi[MEMBER[id]]], gn = 0, nn = 0;
-      for (var i = 0; i < g.length; i++) { gn += g[i] * n[i]; nn += n[i] * n[i]; }
-      var f = gn / nn;
-      self.factor[id] = Math.abs(f - Math.round(f)) < 1e-9 ? Math.round(f) : f;   // exact 1:1 stays exact
+    this.factor = {};          // viewer port -> port speed per member speed (each port of a pair alike)
+    this.portsOf = {};         // viewer port -> the engine's ports
+    this.portFactor = {};      // engine port -> its factor
+    Object.keys(MEMBER).forEach(function (id) {
+      var list = id in e.portIndex ? [id] : [id + "_left", id + "_right"];
+      list.forEach(function (pid) { if (!(pid in e.portIndex)) throw new Error("no port " + pid + " for the " + id + " output"); });
+      var q = lockedState(e, component, MEMBER[id]);
+      self.portsOf[id] = list;
+      list.forEach(function (pid) {
+        var g = e.ports[e.portIndex[pid]].G, f = 0;
+        for (var i = 0; i < g.length; i++) f += g[i] * q[i];
+        self.portFactor[pid] = Math.abs(f - Math.round(f)) < 1e-9 ? Math.round(f) : f;   // exact 1:1 stays exact
+      });
+      self.factor[id] = self.portFactor[list[0]];
+    });
+    this.locked = lockedState(e, component, MEMBER.rear).map(function (v) {   // coordinates per carrier speed
+      return Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v;
     });
     this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
     this.camDoc = component.elements.filter(function (x) { return x.id === "cam"; })[0];
@@ -57,10 +92,21 @@
     return this;
   };
 
-  DCCD.prototype.setSpeed = function (w) { this.engine.setSpeed(w); return this; };
+  /** Start the drivetrain turning as one, the carrier at w (rad/s): every body at its locked speed
+   *  (on the DCCD alone, every coordinate at w; past the rear differential, the wheels at w / 3.9). */
+  DCCD.prototype.setSpeed = function (w) {
+    var e = this.engine;
+    e.setSpeed(0);
+    e.q = this.locked.map(function (v) { return v * w; });
+    return this;
+  };
 
   DCCD.prototype._push = function () {
-    for (var id in this.ports) this.engine.setPort(id, toEngine(this.ports[id], this.factor[id]));
+    for (var id in this.ports) {
+      var list = this.portsOf[id];
+      for (var i = 0; i < list.length; i++)
+        this.engine.setPort(list[i], toEngine(this.ports[id], this.portFactor[list[i]], 1 / list.length));
+    }
     this.engine.setInput("coil", this.coil.duty);
     this.engine.setOption("pwm_switching", !!this.coil.switched);
     this.engine.setOption("pwm_frequency", this.coil.frequency || null);
@@ -80,8 +126,13 @@
     var w = { input: r("bodies.ring.speed"), front: r("bodies.sun.speed"), rear: r("bodies.carrier.speed") };
     // Port torque is what the outside applies; at the outputs the DCCD delivers the opposite.
     // (in the DCCD members' sense: a port past a gear pair reads its torque times the speed factor)
-    var F = this.factor;
-    var Tin = r("ports.input.torque") * F.input, Tf = -r("ports.front.torque") * F.front, Tr = -r("ports.rear.torque") * F.rear;
+    var PF = this.portFactor, of = this.portsOf;
+    var member = function (id) {              // torque the outside applies, in the member's sense (summed over a pair)
+      var t = 0;
+      for (var i = 0; i < of[id].length; i++) t += r("ports." + of[id][i] + ".torque") * PF[of[id][i]];
+      return t;
+    };
+    var Tin = member("input"), Tf = -member("front"), Tr = -member("rear");
     var sum = Tf + Tr, cap = r("elements.lsd.capacity"), TL = r("elements.lsd.torque");
     var angles = {};
     this.component.bodies.forEach(function (b) { angles[b.id] = b.fixed ? 0 : e.bodyAngle(b.id); });

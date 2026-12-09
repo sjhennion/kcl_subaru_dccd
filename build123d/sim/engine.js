@@ -305,7 +305,7 @@
       var el = self.elements[id], src = el.doc.normal_force, F;
       if (src.source === "solenoid") F = self._solenoidForce(self.elements[src.element]);
       else if (src.source === "ball_cam") F = cap(src.clutch) * src.force_per_torque;
-      else if (src.source === "cam") F = self._cam(src.element).force;
+      else if (src.source === "cam") F = self._cam(src.element).force + (src.preload || 0);
       else if (src.source === "constant") F = src.force;
       else if (src.source === "input") F = Math.max(0, self.inputs[src.input] || 0);
       else throw new Error("unknown normal-force source " + src.source);

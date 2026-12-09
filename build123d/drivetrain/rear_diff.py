@@ -1,0 +1,368 @@
+"""Rear differential (2004-2005 STi): the internals' CAD parts and the simulation component.
+
+specs/rear_diff_2004_2005.yaml holds it. A T-type differential with a hypoid 3.900 (39/10) and a
+mechanical LSD (service manual 2004 DI-2 to DI-14). The drive pinion runs on the propeller shaft's
+axis, its companion flange against the shaft's flange yoke (drivetrain/propshaft.py); the crown gear,
+the differential case with its LSD and the side gears turn on the axle axis (X), above and behind.
+The carrier housing comes later.
+
+The axle-axis parts are built along local +Z (the axle) round the origin, then turned onto X and
+placed (AXLE); the pinion's parts are built along Z at their real positions and moved onto its axis.
+"""
+import json
+from math import cos, degrees, pi, radians, sin, tan
+from pathlib import Path
+
+import yaml
+from build123d import Align, Box, Cone, Cylinder, Pos, Rot, Solid
+
+from dccd.dccd_0405.details import annulus
+from drivetrain import propshaft
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = ROOT / "specs" / "rear_diff_2004_2005.yaml"
+COMPONENT = ROOT / "sim" / "components" / "rear_diff.json"
+
+COLOURS = {                                  # sRGB; the longest key a label starts with
+    "rear_diff_companion_flange": (0.70, 0.72, 0.75),
+    "rear_diff_pinion_nut": (0.55, 0.56, 0.58),
+    "rear_diff_drive_pinion": (0.85, 0.60, 0.25),
+    "rear_diff_collar": (0.62, 0.64, 0.68),
+    "rear_diff_preload_": (0.62, 0.64, 0.68),
+    "rear_diff_pinion_height_shim": (0.80, 0.78, 0.45),
+    "rear_diff_pilot_bearing": (0.16, 0.16, 0.17),
+    "rear_diff_front_bearing": (0.16, 0.16, 0.17),
+    "rear_diff_rear_bearing": (0.16, 0.16, 0.17),
+    "rear_diff_side_bearing_": (0.16, 0.16, 0.17),
+    "rear_diff_crown_gear": (0.85, 0.60, 0.25),
+    "rear_diff_case": (0.45, 0.47, 0.50),
+    "rear_diff_pressure_ring_": (0.70, 0.72, 0.75),
+    "rear_diff_pinion_shaft": (0.62, 0.64, 0.68),
+    "rear_diff_pinion_mate_": (0.90, 0.75, 0.35),
+    "rear_diff_side_gear_": (0.90, 0.75, 0.35),
+    "rear_diff_thrust_washer_": (0.80, 0.78, 0.45),
+    "rear_diff_friction_plate_": (0.75, 0.55, 0.40),
+    "rear_diff_spring_plate_": (0.55, 0.62, 0.75),
+    "rear_diff_friction_disk_": (0.40, 0.42, 0.45),
+    "rear_diff_spring_disk_": (0.35, 0.45, 0.60),
+}
+_SIZES = "sizes estimated (the manual gives the parts and their order, not their dimensions)"
+EVIDENCE = {                                 # the longest key a label starts with
+    "rear_diff_companion_flange": ("documented", "Companion flange (service manual 2004 DI-7); the STi's is larger than other models' for rigidity (DI-3); " + _SIZES),
+    "rear_diff_pinion_nut": ("documented", "Self-locking nut, 181 N.m (service manual 2004 DI-7 T5, DI-30); " + _SIZES),
+    "rear_diff_drive_pinion": ("documented", "Drive pinion: hypoid, 10 teeth (3.900 = 39/10, service manual 2004 DI-2), on three bearings (DI-3); head shape, hypoid offset (25 mm below the crown's centre) and tooth form are estimates"),
+    "rear_diff_collar": ("documented", "Collar between the pilot and front bearings (service manual 2004 DI-7 (8), DI-29); " + _SIZES),
+    "rear_diff_preload_spacer": ("documented", "Bearing preload adjusting spacer: STi 52.2-53.2 mm, the middle one drawn (service manual 2004 DI-4)"),
+    "rear_diff_preload_washer": ("documented", "Bearing preload adjusting washer: 2.31-2.59 mm, the middle one drawn (service manual 2004 DI-5)"),
+    "rear_diff_pinion_height_shim": ("documented", "Pinion height adjusting shim: 3.09-3.66 mm, 3.42 drawn (the manual's worked example, DI-31)"),
+    "rear_diff_pilot_bearing": ("documented", "Pilot bearing, the pinion's front-most (service manual 2004 DI-7, DI-29); " + _SIZES),
+    "rear_diff_front_bearing": ("documented", "Front bearing (taper) (service manual 2004 DI-7, DI-29); " + _SIZES),
+    "rear_diff_rear_bearing": ("documented", "Rear bearing (taper), behind the pinion head (service manual 2004 DI-7, DI-29); " + _SIZES),
+    "rear_diff_side_bearing_": ("documented", "Side bearing, standard width 20.00 mm (service manual 2004 DI-3, DI-5); bore and OD estimated"),
+    "rear_diff_crown_gear": ("documented", "Crown (drive) gear: hypoid, 39 teeth, nominal diameter 180 mm (service manual 2004 DI-2, DI-3), on the pinion's left (estimate: standard rotation); face width, bore and tooth form are estimates"),
+    "rear_diff_case": ("documented", "Differential case, mechanical LSD type, two halves RH and LH (service manual 2004 DI-7, DI-11); not to be taken apart (DI-14); drawn as one piece, " + _SIZES),
+    "rear_diff_pressure_ring_": ("documented", "Pressure ring: four lugs in the case, V-grooves for the pinion shaft's ends (service manual 2004 DI-10); the grooves are drawn round, " + _SIZES),
+    "rear_diff_pinion_shaft": ("documented", "Pinion shaft: its chamfered ends are the cams in the pressure rings' V-grooves, P = F cot(theta) (service manual 2004 DI-10, DI-12); " + _SIZES),
+    "rear_diff_pinion_mate_": ("estimate", "Differential pinion (service manual 2004 DI-11 (9)); two of them and 10 teeth are estimates; turns with the pinion shaft here (its own spin is not drawn)"),
+    "rear_diff_side_gear_": ("documented", "Side gear: carries the friction and spring disks; the rear drive shaft plugs into it (service manual 2004 DI-10, DI-22); 14 teeth and sizes estimated"),
+    "rear_diff_thrust_washer_": ("documented", "Thrust washer between the side gear and the case (service manual 2004 DI-10); " + _SIZES),
+    "rear_diff_friction_plate_": ("documented", "Friction plate, lugged to the case (service manual 2004 DI-10); two a side and the sizes are estimates"),
+    "rear_diff_spring_plate_": ("documented", "Spring plate (Belleville), lugged to the case, for the initial torque (service manual 2004 DI-10); drawn flat, " + _SIZES),
+    "rear_diff_friction_disk_": ("documented", "Friction disk, on the side gear (service manual 2004 DI-10); two a side and the sizes are estimates"),
+    "rear_diff_spring_disk_": ("documented", "Spring disk (Belleville), on the side gear, for the initial torque (service manual 2004 DI-10); drawn flat, " + _SIZES),
+}
+# Simulation bodies (exact part labels; sides "left" and "right" are the car's).
+BODIES = {
+    "pinion": ["rear_diff_companion_flange", "rear_diff_pinion_nut", "rear_diff_drive_pinion", "rear_diff_collar",
+               "rear_diff_preload_spacer", "rear_diff_preload_washer", "rear_diff_pinion_height_shim"],
+    "case": ["rear_diff_crown_gear", "rear_diff_case", "rear_diff_pressure_ring_left", "rear_diff_pressure_ring_right",
+             "rear_diff_thrust_washer_left", "rear_diff_thrust_washer_right"],
+    "cross": ["rear_diff_pinion_shaft", "rear_diff_pinion_mate_1", "rear_diff_pinion_mate_2"],
+    "left": ["rear_diff_side_gear_left"],
+    "right": ["rear_diff_side_gear_right"],
+}
+STATIC = ["rear_diff_pilot_bearing", "rear_diff_front_bearing", "rear_diff_rear_bearing",
+          "rear_diff_side_bearing_left", "rear_diff_side_bearing_right"]
+SIDES = {"left": -1, "right": 1}             # the axle's local +Z is the car's right (+X)
+
+
+def load(path: Path = SPEC) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def pack_labels(spec: dict, side: str) -> list[tuple[str, str]]:
+    """(label, kind) of each plate and disk on one side, from the pressure ring outward."""
+    count, out = {}, []
+    for kind in spec["lsd"]["pack"]:
+        count[kind] = count.get(kind, 0) + 1
+        out.append((f"rear_diff_{kind}_{side}_{count[kind]}", kind))
+    return out
+
+
+def layout(spec: dict, pspec: dict | None = None) -> dict:
+    """Where it sits (mm, DCCD frame): the flange face, the pinion axis, the axle axis."""
+    L = propshaft.layout(pspec or propshaft.load())
+    ps = pspec or propshaft.load()
+    zf = L["joints"][2] + ps["rear_flange_yoke"]["behind_rear_joint_mm"]       # the yoke's rear face
+    p, h = spec["pinion"], spec["hypoid"]
+    z = {"flange": zf}
+    z["pilot"] = zf + p["flange"]["thickness_mm"] + p["flange"]["hub_length_mm"]
+    z["collar"] = z["pilot"] + p["pilot_bearing"]["width_mm"]
+    z["front"] = z["collar"] + p["collar"]["length_mm"]
+    z["spacer"] = z["front"] + p["front_bearing"]["width_mm"]
+    z["washer"] = z["spacer"] + p["preload_spacer_mm"]
+    z["rear"] = z["washer"] + p["preload_washer_mm"]
+    z["shim"] = z["rear"] + p["rear_bearing"]["width_mm"]
+    z["head"] = z["shim"] + p["height_shim_mm"]
+    z["center"] = z["head"] + h["head_from_center_mm"][0]                    # the axle axis
+    x, y = L["axis"]
+    return {"z": z, "pinion_axis": (x, y), "axle": (y + h["pinion_offset_mm"], z["center"])}
+
+
+def _cone_z(z0, z1, r0, r1):
+    return Pos(0, 0, z0) * Cone(r0, r1, z1 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def _slots(n, r_mid, radial, width, z, depth, phase=0.0):
+    """n radial slots (a toothed face or rim): boxes centred at radius r_mid, depth along Z round z."""
+    cut = None
+    for i in range(n):
+        b = Rot(0, 0, phase + 360 * i / n) * Pos(r_mid, 0, z) * Box(radial, width, depth)
+        cut = b if cut is None else cut + b
+    return cut
+
+
+def _pinion_parts(spec, L):
+    p, h, z = spec["pinion"], spec["hypoid"], L["z"]
+    f, nut = p["flange"], p["nut"]
+    zf = z["flange"]
+    r_spl, r_front, r_rear = p["spline_d_mm"] / 2, p["front_bearing"]["bore_mm"] / 2, p["rear_bearing"]["bore_mm"] / 2
+    flange = annulus(zf, zf + f["thickness_mm"], r_spl + 0.05, f["od_mm"] / 2)
+    flange += annulus(zf + f["thickness_mm"] - 0.01, z["pilot"], r_spl + 0.05, f["hub_od_mm"] / 2)
+    flange -= annulus(zf - 1, zf + f["recess_depth_mm"], 0, f["recess_d_mm"] / 2)
+    nut_ = annulus(zf + 1, zf + 1 + nut["length_mm"], nut["thread_d_mm"] / 2 + 0.05, nut["od_mm"] / 2)
+    # The pinion: thread, spline (flange and pilot bearing), front bearing seat, rear seat, head.
+    zh0, zh1 = z["head"], z["center"] - h["head_from_center_mm"][1]
+    pin = annulus(zf + 1.5, zf + f["recess_depth_mm"] + 0.01, 0, nut["thread_d_mm"] / 2)
+    pin += annulus(zf + f["recess_depth_mm"], z["front"] + 0.01, 0, r_spl)
+    pin += annulus(z["front"], z["rear"] + 0.01, 0, r_front)
+    pin += annulus(z["rear"], zh0 + 0.01, 0, r_rear)
+    head = _cone_z(zh0, zh1, h["pinion_big_d_mm"] / 2, h["pinion_small_d_mm"] / 2)
+    rb = h["pinion_big_d_mm"] / 2
+    head -= _slots(h["pinion_teeth"], rb - 1, 8, pi * (rb + h["pinion_small_d_mm"] / 2) / h["pinion_teeth"] / 2,
+                   (zh0 + zh1) / 2, zh1 - zh0 + 2)
+    pin += head
+    collar = annulus(z["collar"], z["front"], r_spl + 0.05, p["collar"]["od_mm"] / 2)
+    spacer = annulus(z["spacer"], z["washer"], r_front + 0.05, p["spacer_od_mm"] / 2)
+    washer = annulus(z["washer"], z["rear"], r_front + 0.05, p["spacer_od_mm"] / 2)
+    shim = annulus(z["shim"], z["head"], r_rear + 0.05, p["height_shim_od_mm"] / 2)
+    bearing = lambda z0, b: annulus(z0, z0 + b["width_mm"], b["bore_mm"] / 2 + 0.05, b["od_mm"] / 2)
+    return [(flange, "rear_diff_companion_flange"), (nut_, "rear_diff_pinion_nut"), (pin, "rear_diff_drive_pinion"),
+            (collar, "rear_diff_collar"), (spacer, "rear_diff_preload_spacer"), (washer, "rear_diff_preload_washer"),
+            (shim, "rear_diff_pinion_height_shim"),
+            (bearing(z["pilot"], p["pilot_bearing"]), "rear_diff_pilot_bearing"),
+            (bearing(z["front"], p["front_bearing"]), "rear_diff_front_bearing"),
+            (bearing(z["rear"], p["rear_bearing"]), "rear_diff_rear_bearing")]
+
+
+def _axle_parts(spec):
+    """The axle's parts in its own frame: local +Z along the axle (+Z = the car's right), the
+    origin on the axle axis at the car's centre line, the pinion shaft along local Y (up)."""
+    h, c, s, sb, lsd = spec["hypoid"], spec["case"], spec["side_bearings"], spec["side_bearings"], spec["lsd"]
+    out = []
+    # Crown gear on the left: its toothed face toward the pinion, just clear of the pinion head.
+    x_face = -(h["pinion_big_d_mm"] / 2 + 1)
+    x_back = x_face - h["crown_width_mm"]
+    r_out, r_root = h["crown_nominal_d_mm"] / 2, h["crown_root_d_mm"] / 2
+    crown = annulus(x_back, x_face, h["crown_bore_d_mm"] / 2, r_out)
+    crown -= _slots(h["crown_teeth"], (r_out + r_root) / 2 + 1, r_out - r_root + 2,
+                    pi * (r_out + r_root) / h["crown_teeth"] / 2, x_face, 2 * h["tooth_depth_mm"])
+    out.append((crown, "rear_diff_crown_gear"))
+
+    # Case: drum, end walls (stepped: the packs reach further out than the thrust washers), the
+    # crown gear's flange, the journals under the side bearings.
+    ri, ro, w = c["drum_id_mm"] / 2, c["drum_od_mm"] / 2, c["inner_half_width_mm"]
+    tw = lsd["thrust_washer"]
+    sg = lsd["side_gear"]
+    x_wash = sg["back_mm"] + 0.1 + tw["thickness_mm"] + 0.1                    # inner wall face at the washer
+    r_step, r_bore = sg["od_mm"] / 2 + 0.1, c["bore_d_mm"] / 2
+    x_left, x_right = x_back - 0.05 - c["flange"]["thickness_mm"], c["wall_to_mm"]
+    case = annulus(x_left, x_right, ri - 0.01, ro)
+    for a, b in ((x_left - 0.01, -w), (w, x_right + 0.01)):
+        case += annulus(a, b, r_step - 0.01, ri)
+    case += annulus(x_left - 0.01, -x_wash, r_bore, r_step) + annulus(x_wash, x_right + 0.01, r_bore, r_step)
+    case += annulus(x_left, x_back - 0.05, ro - 0.01, c["flange"]["od_mm"] / 2)
+    jr = c["journal_od_mm"] / 2
+    case += annulus(c["journal_x_mm"][0], x_left + 0.01, r_bore, jr) + annulus(x_right - 0.01, c["journal_x_mm"][1], r_bore, jr)
+    out.append((case, "rear_diff_case"))
+    for (x0, x1), side in zip(sb["x_mm"], ("left", "right")):
+        out.append((annulus(x0, x1, sb["bore_mm"] / 2 + 0.05, sb["od_mm"] / 2), f"rear_diff_side_bearing_{side}"))
+
+    # Pinion shaft (along Y), its two pinions, the pressure rings with the shaft's grooves.
+    shaft_r = lsd["pinion_shaft_d_mm"] / 2
+    along_y = Rot(90, 0, 0)
+    shaft = along_y * Cylinder(shaft_r, lsd["pinion_shaft_length_mm"])
+    out.append((shaft, "rear_diff_pinion_shaft"))
+    m = lsd["pinion_mate"]
+    for i, up in enumerate((1, -1), start=1):
+        mate = _cone_z(m["from_center_mm"][0], m["from_center_mm"][1], m["small_d_mm"] / 2, m["big_d_mm"] / 2)
+        mate -= Cylinder(shaft_r + 0.1, 200)
+        out.append((Rot(-90 * up, 0, 0) * mate, f"rear_diff_pinion_mate_{i}"))
+    groove = along_y * Cylinder(shaft_r + 0.3, 2 * lsd["pressure_ring"]["od_mm"])
+    pr = lsd["pressure_ring"]
+    for side, sgn in SIDES.items():
+        a, b = pr["from_center_mm"], pr["from_center_mm"] + pr["thickness_mm"]
+        ring = annulus(sgn * a if sgn > 0 else -b, b if sgn > 0 else -a, pr["id_mm"] / 2, pr["od_mm"] / 2) - groove
+        out.append((ring, f"rear_diff_pressure_ring_{side}"))
+
+    # Side gears: toothed inner face, the disks' spline rim, the hub through the case to the bearing.
+    for side, sgn in SIDES.items():
+        f0, f1 = sg["face_from_center_mm"], sg["back_mm"]
+        hub_end = (abs(c["journal_x_mm"][0]) if sgn < 0 else c["journal_x_mm"][1]) - 3
+        g = annulus(f0, f1, sg["bore_mm"] / 2, sg["od_mm"] / 2) + annulus(f1 - 0.01, hub_end, sg["bore_mm"] / 2, sg["hub_od_mm"] / 2)
+        r_t = sg["od_mm"] / 2 - 2
+        g -= _slots(sg["teeth"], (r_t + sg["bore_mm"] / 2 + 1) / 2 + 0.5, r_t - sg["bore_mm"] / 2 - 1,
+                    pi * (r_t + sg["bore_mm"] / 2) / sg["teeth"] / 2, f0, 8)
+        out.append((g if sgn > 0 else Rot(180, 0, 0) * g, f"rear_diff_side_gear_{side}"))
+        washer = annulus(f1 + 0.1, f1 + 0.1 + tw["thickness_mm"], tw["id_mm"] / 2, tw["od_mm"] / 2)
+        out.append((washer if sgn > 0 else Rot(180, 0, 0) * washer, f"rear_diff_thrust_washer_{side}"))
+        x = pr["from_center_mm"] + pr["thickness_mm"] + lsd["gap_mm"]
+        for label, kind in pack_labels(spec, side):
+            d = lsd["plate"] if kind.endswith("plate") else lsd["disk"]
+            ring = annulus(x, x + d["thickness_mm"], d["id_mm"] / 2, d["od_mm"] / 2)
+            out.append((ring if sgn > 0 else Rot(180, 0, 0) * ring, label))
+            x += d["thickness_mm"] + lsd["gap_mm"]
+    return out
+
+
+def body_parts(spec: dict) -> dict:
+    """Simulation body -> its part labels (the packs: plates with the case, disks with the side gears)."""
+    b = {k: list(v) for k, v in BODIES.items()}
+    for side in SIDES:
+        for label, kind in pack_labels(spec, side):
+            b["case" if kind.endswith("plate") else side].append(label)
+    return b
+
+
+def parts(spec: dict | None = None, pspec: dict | None = None) -> list[Solid]:
+    spec = spec or load()
+    L = layout(spec, pspec)
+    x, y = L["pinion_axis"]
+    ya, za = L["axle"]
+    lsd, c = spec["lsd"], spec["case"]
+    used = lsd["pressure_ring"]["from_center_mm"] + lsd["pressure_ring"]["thickness_mm"] + lsd["gap_mm"] + sum(
+        (lsd["plate"] if k.endswith("plate") else lsd["disk"])["thickness_mm"] + lsd["gap_mm"] for k in lsd["pack"])
+    if used - lsd["gap_mm"] > c["inner_half_width_mm"] - 0.1:          # the last piece clear of the wall
+        raise ValueError(f"rear diff spec: the pressure ring and pack reach {used:.1f} mm, past the case wall ({c['inner_half_width_mm']})")
+    axle = Pos(0, ya, za) * Rot(0, 90, 0)          # local +Z -> +X (the car's right), local Y stays up
+    placed = [(Pos(x, y, 0) * s, label) for s, label in _pinion_parts(spec, L)]
+    placed += [(axle * s, label) for s, label in _axle_parts(spec)]
+    out = []
+    for shape, label in placed:
+        shape = shape.solids()[0] if len(shape.solids()) == 1 else shape
+        shape.label = label
+        out.append(shape)
+    return out
+
+
+def component(spec: dict, dccd_component: dict, built: list[Solid]) -> dict:
+    """The rear differential as a drivetrain-component/1 document (SI units). The pinion turns about
+    the propeller shaft's axis; the case, the pinion shaft (cross) and the side gears about the axle
+    axis (X). The hypoid is a ratio; the bevel differential a rolling relation (the cross moves at the
+    side gears' mean); the pressure rings' cam (case to cross) spreads the packs."""
+    L, sim, lsd = layout(spec), spec["simulation"], spec["lsd"]
+    rho = sim["density_kg_m3"] * 1e-9
+    by = {p.label: p for p in built}
+    groups = body_parts(spec)
+    axis_of = {"pinion": 2}                                       # index into the inertia matrix
+    bodies = []
+    ya, za = L["axle"]
+    for bid, labels in groups.items():
+        ps = [by[lab] for lab in labels]
+        k = axis_of.get(bid, 0)
+        body = {"id": bid, "inertia": sum(p.matrix_of_inertia[k][k] for p in ps) * rho * 1e-6,
+                "mass": sum(p.volume for p in ps) * rho}
+        if bid == "pinion":
+            body["orbits"] = {"carrier": "ground", "pivot": [L["pinion_axis"][0] / 1000, L["pinion_axis"][1] / 1000]}
+        else:
+            body["axis"] = [1, 0, 0]
+            body["origin"] = [0, ya / 1000, za / 1000]
+        body["parts"] = labels
+        bodies.append(body)
+    bodies.append({"id": "ground", "fixed": True, "parts": list(STATIC)})
+
+    h = spec["hypoid"]
+    sign = -1 if h["ring_side"] == "left" else 1                  # see the spec: crown on the left
+    ratio = sign * h["crown_teeth"] / h["pinion_teeth"]
+    mu = sim["mu"]
+    r_in, r_out = lsd["plate"]["id_mm"] / 2000, lsd["disk"]["od_mm"] / 2000      # where plates and disks overlap
+    r_eff = 2 / 3 * (r_out ** 3 - r_in ** 3) / (r_out ** 2 - r_in ** 2)
+    faces = len(lsd["pack"])                                      # each piece rubs on the next; the last on the case
+    preload = sim["initial_torque_nm"] / (mu * faces * r_eff)     # one pack's capacity (see the spec)
+    r_cam, angle = sim["cam_radius_mm"] / 1000, radians(sim["cam_angle_deg"])
+    lead = 2 * r_cam * tan(angle)                                 # the gap between the two rings opens by this per rad
+    stiffness = sim["pack_stiffness_n_per_mm"] * 1000 / 2         # the two packs in series across that gap
+    th = sim["thermal"]
+    pack_mass = {side: sum(by[lab].volume for lab, _ in pack_labels(spec, side)) * rho for side in SIDES}
+    clutch = lambda side: {
+        "id": f"lsd_{side}", "type": "friction_clutch", "between": [side, "case"], "mu": mu, "faces": faces,
+        "r_in": r_in, "r_out": r_out, "r_eff": r_eff,
+        "normal_force": {"source": "cam", "element": "cam", "preload": preload},
+        "thermal": {"mass": pack_mass[side], "specific_heat": th["specific_heat"], "h": th["h"], "ambient": th["ambient"]}}
+    bias = mu * faces * r_eff / (r_cam * tan(angle))              # locking torque / case torque (both packs)
+    return {
+        "format": "drivetrain-component/1",
+        "id": sim["component"],
+        "name": "Rear differential: hypoid 3.900, mechanical LSD (2004-2005 STi)",
+        "frame": {"axis": [0, 0, 1], "model": "viewer/models/dccd_2004_2005.gltf.json",
+                  "note": "the DCCD's CAD frame; the pinion turns about the propeller shaft's axis (its `orbits.pivot`); "
+                          "the case, cross and side gears about the axle axis (their `axis` through `origin`)"},
+        "integration": dccd_component["integration"],
+        "coordinates": ["pinion", "cross", "left"],
+        "bodies": bodies,
+        "relations": [
+            {"type": "ratio", "a": "pinion", "b": "case", "ratio": ratio},
+            {"type": "rolling", "a": "cross", "races": ["left", "right"]},
+        ],
+        "ports": [
+            {"id": "in", "type": "rotational", "body": "pinion", "role": "companion flange, from the propeller shaft's flange yoke",
+             "via": {"kind": "flange", "part": "rear_diff_companion_flange", "outside": "propeller shaft flange yoke"}},
+            {"id": "left", "type": "rotational", "body": "left", "role": "left side gear, to the left rear drive shaft",
+             "via": {"kind": "spline", "part": "rear_diff_side_gear_left", "outside": "left rear drive shaft (DOJ)"}},
+            {"id": "right", "type": "rotational", "body": "right", "role": "right side gear, to the right rear drive shaft",
+             "via": {"kind": "spline", "part": "rear_diff_side_gear_right", "outside": "right rear drive shaft (DOJ)"}},
+        ],
+        "elements": [
+            {"id": "cam", "type": "ball_cam", "between": ["cross", "case"], "radius": r_cam, "ramp_angle": angle,
+             "lead": lead, "clearance": 0, "stiffness": stiffness},
+            clutch("left"), clutch("right"),
+        ],
+        "provenance": {"spec": "specs/rear_diff_2004_2005.yaml",
+                       "documented": "hypoid 3.900 (39/10), crown gear 180 mm, mechanical LSD: pressure rings driven by the case, "
+                                     "the pinion shaft's ends as cams (P = F cot theta), friction plates on the case and disks on the "
+                                     "side gears, spring plates and disks for an initial torque (service manual 2004 DI-2 to DI-14)",
+                       "estimate": f"cam angle {sim['cam_angle_deg']} deg (2-way: the model's cam is symmetric), mu {mu}, "
+                                   f"{faces} faces a side, pack stiffness, initial torque {sim['initial_torque_nm']} N.m; "
+                                   f"inertia from the CAD parts (steel)",
+                       "relations": f"hypoid {h['crown_teeth']}/{h['pinion_teeth']}, negative: the crown gear on the pinion's left; "
+                                    "bevel differential as rolling: the pinions on the cross roll between the side gears, which turn "
+                                    "at the cross's speed on average",
+                       "cam": "lead = 2 r tan(angle): the cam spreads two rings, each clamping its own pack with the cam's force",
+                       "torque_bias_ratio": round((1 + bias) / (1 - bias), 2) if bias < 1 else None,
+                       "axle_mm": [0, round(ya, 2), round(za, 2)]},
+    }
+
+
+def write_component(built: list[Solid] | None = None) -> Path:
+    spec = load()
+    dccd_component = json.loads((ROOT / "sim" / "components" / "dccd_2004_2005.json").read_text(encoding="utf-8"))
+    doc = component(spec, dccd_component, built or parts(spec))
+    COMPONENT.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return COMPONENT
+
+
+if __name__ == "__main__":
+    print(layout(load()))
+    for p in parts():
+        bb = p.bounding_box()
+        print(p.label, len(p.solids()), round(p.volume), [round(v, 1) for v in (bb.min.X, bb.max.X, bb.min.Z, bb.max.Z)])

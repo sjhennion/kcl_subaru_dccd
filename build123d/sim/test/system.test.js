@@ -16,16 +16,18 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a}
 test("the drivetrain system lists every stage out to the tyres; the DCCD is the root", () => {
   const ids = sys.components.map((c) => c.id);
   for (const s of ["transmission", "dccd", "front_diff", "front_axles", "front_wheels",
-                   "transfer_gears", "propshaft", "rear_diff", "rear_axles", "rear_wheels"])
+                   "transfer_gears", "propshaft", "rear_diff", "rear_axle_left", "rear_axle_right",
+                   "rear_wheel_left", "rear_wheel_right"])
     assert.ok(ids.includes(s), s);
   assert.equal(sys.components.find((c) => c.id === "dccd").prefix, "");
   assert.equal(sys.components.find((c) => c.id === "transfer_gears").status, "modelled");
-  assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front", "input", "rear"]);
-  assert.equal(merged.ports.find((p) => p.id === "rear").body, "rear_wheels.shaft");
+  assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front", "input", "rear_left", "rear_right"]);
+  assert.equal(merged.ports.find((p) => p.id === "rear_left").body, "rear_wheel_left.shaft");
+  assert.equal(merged.ports.find((p) => p.id === "rear_right").body, "rear_wheel_right.shaft");
   assert.ok(merged.bodies.some((b) => b.id === "carrier") && merged.bodies.some((b) => b.id === "transfer_gears.driven_gear"));
 });
 
-test("the transfer gears reverse the rear path at 1:1", () => {
+test("the transfer gears reverse the rear path at 1:1; the rear differential turns it down 3.9:1", () => {
   const e = new Engine(merged).setSpeed(0);
   e.setPort("front", { mode: "speed", speed: 120, follow: 0.001 });
   e.setPort("input", { mode: "speed", speed: 100, follow: 0.001 });
@@ -34,7 +36,10 @@ test("the transfer gears reverse the rear path at 1:1", () => {
   near(e.read("bodies.transfer_gears.drive_gear.speed"), c, 1e-9, "drive gear = carrier (spline)");
   near(e.read("bodies.transfer_gears.driven_gear.speed"), -c, 1e-9, "driven = -carrier");
   near(e.read("bodies.propshaft.shaft.speed"), -c, 1e-9, "propshaft follows the driven gear");
-  near(e.read("ports.rear.speed"), -c, 1e-9, "the rear port");
+  near(e.read("bodies.rear_diff.pinion.speed"), -c, 1e-9, "the pinion is bolted to the shaft");
+  near(e.read("bodies.rear_diff.case.speed"), c / 3.9, 1e-9, "hypoid 39:10, crown gear on the left");
+  near(e.read("ports.rear_left.speed"), c / 3.9, 1e-6, "left wheel (free, held level by the LSD)");
+  near(e.read("ports.rear_right.speed"), c / 3.9, 1e-6, "right wheel");
 });
 
 test("run through the system, the DCCD gives its own steady results (settings in the carrier's sense)", () => {
@@ -46,7 +51,9 @@ test("run through the system, the DCCD gives its own steady results (settings in
     return s.setSpeed(100);
   };
   const a = set(new DCCD(DCCD_DOC)).step(3), b = set(new DCCD(merged)).step(3);
-  assert.equal(new DCCD(merged).factor.rear, -1);
+  const f = new DCCD(merged).factor;
+  near(f.rear, 1 / 3.9, 1e-12, "a rear wheel turns 1/3.9 of the carrier (transfer -1, hypoid -1/3.9)");
+  assert.equal(f.front, 1); assert.equal(f.input, 1);
   for (const [k, tol] of [["input", 0.05], ["front", 0.05], ["rear", 0.05]]) {
     near(b.speed[k], a.speed[k], tol, `speed ${k}`);
     near(b.torque[k], a.torque[k], 2e-3 * Math.abs(a.torque[k]) + 0.5, `torque ${k}`);

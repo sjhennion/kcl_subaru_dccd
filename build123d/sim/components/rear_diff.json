@@ -1,0 +1,276 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "rear_diff",
+ "name": "Rear differential: hypoid 3.900, mechanical LSD (2004-2005 STi)",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the pinion turns about the propeller shaft's axis (its `orbits.pivot`); the case, cross and side gears about the axle axis (their `axis` through `origin`)"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "pinion",
+  "cross",
+  "left"
+ ],
+ "bodies": [
+  {
+   "id": "pinion",
+   "inertia": 0.0016780651934852266,
+   "mass": 3.3475931442989864,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     5.198927590731272e-18,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "rear_diff_companion_flange",
+    "rear_diff_pinion_nut",
+    "rear_diff_drive_pinion",
+    "rear_diff_collar",
+    "rear_diff_preload_spacer",
+    "rear_diff_preload_washer",
+    "rear_diff_pinion_height_shim"
+   ]
+  },
+  {
+   "id": "case",
+   "inertia": 0.029071232060169067,
+   "mass": 9.384452942371077,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    0.10990493086416374,
+    1.9270033427226272
+   ],
+   "parts": [
+    "rear_diff_crown_gear",
+    "rear_diff_case",
+    "rear_diff_pressure_ring_left",
+    "rear_diff_pressure_ring_right",
+    "rear_diff_thrust_washer_left",
+    "rear_diff_thrust_washer_right",
+    "rear_diff_friction_plate_left_1",
+    "rear_diff_friction_plate_left_2",
+    "rear_diff_spring_plate_left_1",
+    "rear_diff_friction_plate_right_1",
+    "rear_diff_friction_plate_right_2",
+    "rear_diff_spring_plate_right_1"
+   ]
+  },
+  {
+   "id": "cross",
+   "inertia": 0.00010968143363169843,
+   "mass": 0.21061547748459686,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    0.10990493086416374,
+    1.9270033427226272
+   ],
+   "parts": [
+    "rear_diff_pinion_shaft",
+    "rear_diff_pinion_mate_1",
+    "rear_diff_pinion_mate_2"
+   ]
+  },
+  {
+   "id": "left",
+   "inertia": 0.0004336650443740166,
+   "mass": 0.638894689819898,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    0.10990493086416374,
+    1.9270033427226272
+   ],
+   "parts": [
+    "rear_diff_side_gear_left",
+    "rear_diff_friction_disk_left_1",
+    "rear_diff_friction_disk_left_2",
+    "rear_diff_spring_disk_left_1"
+   ]
+  },
+  {
+   "id": "right",
+   "inertia": 0.0004257667710007198,
+   "mass": 0.5966364657312083,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    0.10990493086416374,
+    1.9270033427226272
+   ],
+   "parts": [
+    "rear_diff_side_gear_right",
+    "rear_diff_friction_disk_right_1",
+    "rear_diff_friction_disk_right_2",
+    "rear_diff_spring_disk_right_1"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "rear_diff_pilot_bearing",
+    "rear_diff_front_bearing",
+    "rear_diff_rear_bearing",
+    "rear_diff_side_bearing_left",
+    "rear_diff_side_bearing_right"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "pinion",
+   "b": "case",
+   "ratio": -3.9
+  },
+  {
+   "type": "rolling",
+   "a": "cross",
+   "races": [
+    "left",
+    "right"
+   ]
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "pinion",
+   "role": "companion flange, from the propeller shaft's flange yoke",
+   "via": {
+    "kind": "flange",
+    "part": "rear_diff_companion_flange",
+    "outside": "propeller shaft flange yoke"
+   }
+  },
+  {
+   "id": "left",
+   "type": "rotational",
+   "body": "left",
+   "role": "left side gear, to the left rear drive shaft",
+   "via": {
+    "kind": "spline",
+    "part": "rear_diff_side_gear_left",
+    "outside": "left rear drive shaft (DOJ)"
+   }
+  },
+  {
+   "id": "right",
+   "type": "rotational",
+   "body": "right",
+   "role": "right side gear, to the right rear drive shaft",
+   "via": {
+    "kind": "spline",
+    "part": "rear_diff_side_gear_right",
+    "outside": "right rear drive shaft (DOJ)"
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "cam",
+   "type": "ball_cam",
+   "between": [
+    "cross",
+    "case"
+   ],
+   "radius": 0.0395,
+   "ramp_angle": 0.9599310885968813,
+   "lead": 0.11282369253262704,
+   "clearance": 0,
+   "stiffness": 20000000.0
+  },
+  {
+   "id": "lsd_left",
+   "type": "friction_clutch",
+   "between": [
+    "left",
+    "case"
+   ],
+   "mu": 0.12,
+   "faces": 6,
+   "r_in": 0.034,
+   "r_out": 0.045,
+   "r_eff": 0.03975527426160337,
+   "normal_force": {
+    "source": "cam",
+    "element": "cam",
+    "preload": 1397.43861883535
+   },
+   "thermal": {
+    "mass": 0.2882673142832239,
+    "specific_heat": 460,
+    "h": 10,
+    "ambient": 80
+   }
+  },
+  {
+   "id": "lsd_right",
+   "type": "friction_clutch",
+   "between": [
+    "right",
+    "case"
+   ],
+   "mu": 0.12,
+   "faces": 6,
+   "r_in": 0.034,
+   "r_out": 0.045,
+   "r_eff": 0.03975527426160337,
+   "normal_force": {
+    "source": "cam",
+    "element": "cam",
+    "preload": 1397.43861883535
+   },
+   "thermal": {
+    "mass": 0.28826731428322383,
+    "specific_heat": 460,
+    "h": 10,
+    "ambient": 80
+   }
+  }
+ ],
+ "provenance": {
+  "spec": "specs/rear_diff_2004_2005.yaml",
+  "documented": "hypoid 3.900 (39/10), crown gear 180 mm, mechanical LSD: pressure rings driven by the case, the pinion shaft's ends as cams (P = F cot theta), friction plates on the case and disks on the side gears, spring plates and disks for an initial torque (service manual 2004 DI-2 to DI-14)",
+  "estimate": "cam angle 55 deg (2-way: the model's cam is symmetric), mu 0.12, 6 faces a side, pack stiffness, initial torque 40 N.m; inertia from the CAD parts (steel)",
+  "relations": "hypoid 39/10, negative: the crown gear on the pinion's left; bevel differential as rolling: the pinions on the cross roll between the side gears, which turn at the cross's speed on average",
+  "cam": "lead = 2 r tan(angle): the cam spreads two rings, each clamping its own pack with the cam's force",
+  "torque_bias_ratio": 3.06,
+  "axle_mm": [
+   0,
+   109.9,
+   1927.0
+  ]
+ }
+}

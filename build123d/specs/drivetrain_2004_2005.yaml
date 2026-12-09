@@ -80,9 +80,12 @@ stages:
       driven gear's speed.
     evidence_still_needed: [tube walls, yoke and cross sizes, driveline angles, mass]
   rear_diff:
-    status: stub
-    stands_for: rear differential, T-type with a mechanical (clutch) LSD
-    connects: {to: propshaft.shaft, kind: flange}
+    status: modelled
+    spec: specs/rear_diff_2004_2005.yaml
+    component: sim/components/rear_diff.json
+    stands_for: rear differential, T-type with a mechanical (cam and clutch) LSD
+    connects: {to: propshaft.shaft, kind: flange, body: pinion,
+               via: "companion flange bolted to the propeller shaft's flange yoke"}
     documented: >
       Service manual 2004 (fsm_2004_di): STi rear differential "T-type model with LSD", LSD type
       mechanical, identification HK, hypoid gear 3.900 (39/10), oil 0.9-1.1 L GL-5 (DI-2); drive (ring)
@@ -93,22 +96,41 @@ stages:
       grooves as cams, so driving torque gives an axial load P = F cot(theta) that clamps a clutch pack on
       each side (friction plates on the case, friction disks on the side gears, 4 or 6 inner lugs);
       spring plates and disks (Belleville) give an initial torque. The rear drive shafts' inner joints (DOJ)
-      plug into the side gears (DI-22, DI-24). The oil temperature switch opens above 150 C: a warning light, and
-      the centre differential is driven toward lock (DI-3; the DCCD module's input).
-    not_documented: [cam angle, plate counts, initial (preload) torque, dimensions beyond the ring gear size]
+      plug into the side gears (DI-22, DI-24). The oil temperature switch (the STi's oil filler plug, DI-7)
+      opens above 150 C: a warning light, and the centre differential is driven toward lock (DI-3; the DCCD
+      module's input).
+    note: >
+      Built: the internals (drivetrain/rear_diff.py). The pinion turns on the propeller shaft's axis; the
+      case, the pinion shaft (cross) and the side gears on the axle axis. Simulation: the hypoid as a ratio
+      (-3.9: the crown gear on the pinion's left), the bevel differential as a rolling relation, the
+      pressure rings as a cam between the case and the cross that clamps a pack on each side, plus the
+      spring plates' initial torque. The carrier housing is next, from the parts drawings and photos.
+    not_documented: [cam angle, plate counts, initial (preload) torque, dimensions beyond the ring gear size and
+                     the bearing and shim sizes, hypoid offset]
     open: >
       2005: the 2004 manual's mechanical LSD is documented; whether 2005 USDM cars kept it is not yet
       checked against a 2005 source.
-  rear_axles:
+  rear_axle_left:
     status: stub
-    stands_for: rear half shafts with CV joints (left and right)
-    connects: {to: rear_diff.shaft, kind: spline}
+    stands_for: left rear drive shaft (DOJ inboard, BJ outboard)
+    connects: {to: rear_diff.left, kind: spline}
     evidence_needed: [shaft lengths and diameters, spline counts]
-  rear_wheels:
+  rear_axle_right:
     status: stub
-    stands_for: rear hubs, wheels and tyres (left and right)
-    connects: {to: rear_axles.shaft, kind: spline}
-    port: {id: rear, role: "rear tyres on the road (road load until the tyres are built)"}
+    stands_for: right rear drive shaft (DOJ inboard, BJ outboard)
+    connects: {to: rear_diff.right, kind: spline}
+    evidence_needed: [shaft lengths and diameters, spline counts]
+  rear_wheel_left:
+    status: stub
+    stands_for: left rear hub, wheel and tyre
+    connects: {to: rear_axle_left.shaft, kind: spline}
+    port: {id: rear_left, role: "left rear tyre on the road (road load until the tyres are built)"}
+    evidence_needed: [as the front wheels]
+  rear_wheel_right:
+    status: stub
+    stands_for: right rear hub, wheel and tyre
+    connects: {to: rear_axle_right.shaft, kind: spline}
+    port: {id: rear_right, role: "right rear tyre on the road (road load until the tyres are built)"}
     evidence_needed: [as the front wheels]
 
 coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (sim/controllers/dccd_ecu_2004_2005.json)"}
@@ -138,7 +160,7 @@ dccd_ecu:                       # the controller that drives coil_port (drivetra
     The parking brake frees the differential (output under 0.5 V with it applied). The wheel speeds
     are what the stages out to the tyres will provide once built.
 note: >
-  Left and right sides share one stub per axle until each differential is built; the wheels then
-  split into four. Stub connections are 1:1 and keep the direction of rotation. The transfer gears
+  Left and right sides share one stub per axle until its differential is built; the rear has split
+  into left and right (rear_axle_*, rear_wheel_*), the front waits for the front differential. Stub connections are 1:1 and keep the direction of rotation. The transfer gears
   reverse it: from the propeller shaft on, the rear path turns opposite to the DCCD carrier.
   The DCCD is the system's root component: its ids keep no prefix (sim/SPEC.md section 9).

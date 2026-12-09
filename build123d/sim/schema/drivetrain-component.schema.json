@@ -54,6 +54,8 @@
           "description": "The body's axis is carried round by another body (a planet gear). Its angle is absolute; its pose is: turn about the main axis by the carrier's angle, then about its own pivot by (own angle - carrier angle).",
           "properties": {"carrier": {"$ref": "#/$defs/id"}, "pivot": {"$ref": "#/$defs/vec2", "description": "The body's axis, m, in the frame of the carrier at angle 0."}}
         },
+        "axis": {"$ref": "#/$defs/vec3", "description": "Visual only: the body turns about this direction (unit vector, the visual model's frame) through `origin`, not about the frame's axis (a bevel or hypoid gear's other shaft). Its speed and angle are right-handed about this axis."},
+        "origin": {"$ref": "#/$defs/vec3", "description": "Visual only: a point on `axis`, m."},
         "parts": {"type": "array", "items": {"type": "string"}, "description": "Visual model nodes (part labels, or label prefixes ending in '_') that move with this body."}
       }
     },
@@ -94,7 +96,7 @@
           "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"const": "rotational"}, "body": {"$ref": "#/$defs/id"}, "role": {"type": "string"},
                          "via": {"type": "object", "additionalProperties": false, "required": ["kind"],
                                  "description": "How the outside joins the body (descriptive: power-flow charts and documentation; no effect on the dynamics).",
-                                 "properties": {"kind": {"enum": ["spline", "gear", "shaft"]}, "teeth": {"type": "integer"}, "part": {"type": "string"},
+                                 "properties": {"kind": {"enum": ["spline", "gear", "shaft", "flange"]}, "teeth": {"type": "integer"}, "part": {"type": "string"},
                                                 "outside": {"type": "string", "description": "the part on the other side"}}}}
         },
         {
@@ -120,8 +122,9 @@
          "properties": {"source": {"const": "ball_cam"}, "clutch": {"$ref": "#/$defs/id"}, "force_per_torque": {"type": "number", "minimum": 0},
                         "balls": {"type": "integer"}, "radius": {"type": "number"}, "ramp_angle": {"type": "number"}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "element"],
-         "description": "The axial force of a ball_cam element (its pack compression times stiffness), at the start of the step.",
-         "properties": {"source": {"const": "cam"}, "element": {"$ref": "#/$defs/id"}}},
+         "description": "The axial force of a ball_cam element (its pack compression times stiffness), at the start of the step, plus preload.",
+         "properties": {"source": {"const": "cam"}, "element": {"$ref": "#/$defs/id"},
+                        "preload": {"type": "number", "minimum": 0, "description": "N always on the pack (springs holding it closed: a clutch's initial torque)"}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "force"],
          "properties": {"source": {"const": "constant"}, "force": {"type": "number", "minimum": 0}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "input"],
@@ -153,7 +156,7 @@
           "properties": {
             "id": {"$ref": "#/$defs/id"}, "type": {"const": "ball_cam"},
             "between": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 2, "maxItems": 2},
-            "lead": {"type": "number", "exclusiveMinimum": 0, "description": "m of lift per rad: r_cam tan(ramp angle)"},
+            "lead": {"type": "number", "exclusiveMinimum": 0, "description": "m of lift per rad: r_cam tan(ramp angle); 2 r_cam tan(ramp angle) for a cam that spreads two rings, each clamping its own pack"},
             "clearance": {"type": "number", "minimum": 0, "description": "m of lift before the pack is touched"},
             "stiffness": {"type": "number", "exclusiveMinimum": 0, "description": "N/m, the pack in compression"},
             "stop": {"type": "object", "additionalProperties": false, "required": ["depth", "stiffness"],

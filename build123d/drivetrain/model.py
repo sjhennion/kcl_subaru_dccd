@@ -28,7 +28,8 @@ def _without_waffle(spec):
 
 # The drivetrain's groups after the DCCD's: group name -> its module in drivetrain/ (each has parts()
 # and COLOURS). Group names differ from part labels: the glTF export keys on both.
-STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "propshaft": "propshaft"}
+STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "propshaft": "propshaft",
+                 "rear_diff": "rear_diff"}
 DCCD_MODULE = "dccd.dccd_0405.assembly"
 
 
