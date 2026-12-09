@@ -122,7 +122,10 @@ def _carrier(spec, L):
     axle = Pos(0, ya, za) * Rot(0, 90, 0)                     # local +Z -> +X; x from the pinion's axis
     sr = hs["side_retainer"]["spigot_od_mm"] / 2 + 0.05
     cut = _prism(hw - w, hh - w, cr - w, cx, ya, za - 40, za + u1 + 1)
-    cut += axle * annulus(-74, -22, 0, B["crown_room_r_mm"])   # crown gear and the case's flange (x -67 to -29)
+    c, cb = spec["case"], spec["case"]["bolts"]                # the crown gear, the case's flanges and the bolt heads
+    x_heads = (spec["hypoid"]["gear"]["back_z_mm"] - 0.1 - c["flange"]["thickness_mm"] - c["cover"]["thickness_mm"]
+               - cb["washer_mm"] - cb["head_h_mm"])
+    cut += axle * annulus(x_heads - 3, -22, 0, B["crown_room_r_mm"])
     cut += axle * annulus(-22.01, cx + 60, 0, 62)              # the case's drum
     cut += axle_c * annulus(58, hw + 1, 0, sr) + axle_c * annulus(-hw - 1, -58, 0, sr)   # the retainers' spigots
     pin = lambda a, b, r: Pos(xp, yp, 0) * annulus(a, b, 0, r)

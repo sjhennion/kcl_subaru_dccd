@@ -362,7 +362,9 @@ pinions) and the side gears `left` and `right` with their friction disks.
 At steady slip the side gears' torques differ by twice a pack's capacity: with T_s through the
 cross, T_low = T_s/2 − C and T_high = T_s/2 + C, C = mu · faces · r_eff · (T_s / lead + preload). The
 cam angle, friction, pack stiffness and preload are estimates (`specs/rear_diff_2004_2005.yaml`), so the
-bias (about 3 on drive) is too. The cam is symmetric (2-way): the format has one ramp angle.
+bias (about 2.75 on drive) is too. Only faces between a plate (on the case) and a disk (on the side gear)
+slip, so `faces` counts those: four a side in the pack's drawn order. The cam is symmetric (2-way): the
+format has one ramp angle.
 
 **Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
 driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its

@@ -45,8 +45,8 @@
   },
   {
    "id": "case",
-   "inertia": 0.02898773454218928,
-   "mass": 8.284250463131356,
+   "inertia": 0.03400231418711778,
+   "mass": 10.100718599149669,
    "axis": [
     1,
     0,
@@ -59,11 +59,22 @@
    ],
    "parts": [
     "rear_diff_crown_gear",
-    "rear_diff_case",
+    "rear_diff_case_rh",
+    "rear_diff_case_lh",
     "rear_diff_pressure_ring_left",
     "rear_diff_pressure_ring_right",
     "rear_diff_thrust_washer_left",
     "rear_diff_thrust_washer_right",
+    "rear_diff_crown_gear_bolt_1",
+    "rear_diff_crown_gear_bolt_2",
+    "rear_diff_crown_gear_bolt_3",
+    "rear_diff_crown_gear_bolt_4",
+    "rear_diff_crown_gear_bolt_5",
+    "rear_diff_crown_gear_bolt_6",
+    "rear_diff_crown_gear_bolt_7",
+    "rear_diff_crown_gear_bolt_8",
+    "rear_diff_case_screw_1",
+    "rear_diff_case_screw_2",
     "rear_diff_friction_plate_left_1",
     "rear_diff_friction_plate_left_2",
     "rear_diff_spring_plate_left_1",
@@ -74,8 +85,8 @@
   },
   {
    "id": "cross",
-   "inertia": 0.00022577472091766805,
-   "mass": 0.45193967423000464,
+   "inertia": 0.00019195513572114778,
+   "mass": 0.43031819068553456,
    "axis": [
     1,
     0,
@@ -96,8 +107,8 @@
   },
   {
    "id": "left",
-   "inertia": 0.0004110634636695159,
-   "mass": 0.5957018110142072,
+   "inertia": 0.00037059171263507875,
+   "mass": 0.5561696546555676,
    "axis": [
     1,
     0,
@@ -117,8 +128,8 @@
   },
   {
    "id": "right",
-   "inertia": 0.0004110634636695159,
-   "mass": 0.5957018110142074,
+   "inertia": 0.0003705917126350788,
+   "mass": 0.5561696546555673,
    "axis": [
     1,
     0,
@@ -208,8 +219,8 @@
     "case"
    ],
    "radius": 0.0395,
-   "ramp_angle": 0.9599310885968813,
-   "lead": 0.11282369253262704,
+   "ramp_angle": 0.7853981633974483,
+   "lead": 0.07899999999999999,
    "clearance": 0,
    "stiffness": 20000000.0
   },
@@ -221,17 +232,17 @@
     "case"
    ],
    "mu": 0.12,
-   "faces": 6,
-   "r_in": 0.034,
+   "faces": 4,
+   "r_in": 0.031,
    "r_out": 0.045,
-   "r_eff": 0.03975527426160337,
+   "r_eff": 0.03842982456140351,
    "normal_force": {
     "source": "cam",
     "element": "cam",
-    "preload": 1397.43861883535
+    "preload": 2168.454690709884
    },
    "thermal": {
-    "mass": 0.28826731428322355,
+    "mass": 0.3636455053839153,
     "specific_heat": 460,
     "h": 10,
     "ambient": 80
@@ -245,17 +256,17 @@
     "case"
    ],
    "mu": 0.12,
-   "faces": 6,
-   "r_in": 0.034,
+   "faces": 4,
+   "r_in": 0.031,
    "r_out": 0.045,
-   "r_eff": 0.03975527426160337,
+   "r_eff": 0.03842982456140351,
    "normal_force": {
     "source": "cam",
     "element": "cam",
-    "preload": 1397.43861883535
+    "preload": 2168.454690709884
    },
    "thermal": {
-    "mass": 0.2882673142832235,
+    "mass": 0.3636455053839152,
     "specific_heat": 460,
     "h": 10,
     "ambient": 80
@@ -265,10 +276,10 @@
  "provenance": {
   "spec": "specs/rear_diff_2004_2005.yaml",
   "documented": "hypoid 3.900 (39/10), crown gear 180 mm, mechanical LSD: pressure rings driven by the case, the pinion shaft's ends as cams (P = F cot theta), friction plates on the case and disks on the side gears, spring plates and disks for an initial torque (service manual 2004 DI-2 to DI-14)",
-  "estimate": "cam angle 55 deg (2-way: the model's cam is symmetric), mu 0.12, 6 faces a side, pack stiffness, initial torque 40 N.m; inertia from the CAD parts (steel)",
+  "estimate": "cam angle 45 deg (2-way: the model's cam is symmetric), mu 0.12, 4 faces a side, pack stiffness, initial torque 40 N.m; inertia from the CAD parts (steel)",
   "relations": "hypoid 39/10, negative: the crown gear on the pinion's left; bevel differential as rolling: the pinions on the cross roll between the side gears, which turn at the cross's speed on average",
   "cam": "lead = 2 r tan(angle): the cam spreads two rings, each clamping its own pack with the cam's force",
-  "torque_bias_ratio": 3.06,
+  "torque_bias_ratio": 2.75,
   "axle_mm": [
    0,
    115.4,

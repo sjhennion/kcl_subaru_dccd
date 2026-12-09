@@ -51,13 +51,18 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   cutter, cone angles, spiral and pressure angle estimated) and a pinion generated from it, its sections computed
   from the gear's flanks as the pair turns (backlash 0.25 mm, clearance 1 mm; about 10 s to build), checked
   turning together at several angles;
-  differential case with the mechanical LSD: pressure rings grooved for the pinion shaft (a one-piece cross,
-  DI-11), four pinions and two side gears as straight bevel gears of exact form (`drivetrain/bevel.py`,
-  spherical involute; 10 and 14 teeth estimated), checked turning, the side gears' rims grooved for the
-  disks, two friction plates and disks and a spring plate and disk a side, thrust washers; side
-  bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio, the bevel
-  differential as a rolling relation, the pressure rings as a cam clamping both packs, plus the spring
-  preload; drive torque bias about 3 from an estimated 55 degree cam. The system's rear now ends in a
+  differential case, mechanical LSD type, in its two halves (DI-11: RH barrel with the bolting flange, windows,
+  lug grooves ribbed outside; LH flange cover), the crown gear's 8 bolts through both from the left and two
+  screws holding the halves; the pinion shaft a one-piece cross (DI-11), each arm's end a diamond in the
+  pressure rings' V-notches (the cam, DI-12); four pinions and two side gears as straight bevel gears of
+  exact form (`drivetrain/bevel.py`, spherical involute; 10 and 14 teeth estimated), checked turning;
+  pressure rings, friction plates and spring plates with four lugs in the case (DI-10), friction and
+  spring disks with six tabs into the side gears' rims (DI-10: 4 or 6), the spring pieces dished
+  (Belleville), the pack in DI-11's order (plate, disk, plate, disk, spring disk, spring plate), thrust
+  washers; side bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio,
+  the bevel differential as a rolling relation, the pressure rings as a cam clamping both packs, plus the
+  spring preload; four faces slip a side (plate against disk), the cam at DI-12's 45 degrees (schematic; a
+  video reads about 37), a drive torque bias of about 2.75. The system's rear now ends in a
   port per wheel. A viewer stage that loads when switched on.
 - **Rear differential, housing** (`housing` in the same spec, `drivetrain/rear_diff_housing.py`; its own
   group in the rear differential's stage): cast carrier (a box round the crown gear, tapering to a long
@@ -124,9 +129,9 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    logic documented, and the wheel speeds from the stages out to the tyres.
 3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals and housing~~
    (2026-12-09, above). Under way: the differential's parts to the drawings, in steps: ~~layout from
-   DI-00330~~, ~~hypoid teeth that mesh~~, ~~bevel gears (four pinions on a cross, side gears with grooved rims)~~, the LSD
+   DI-00330~~, ~~hypoid teeth that mesh~~, ~~bevel gears (four pinions on a cross, side gears with grooved rims)~~, ~~the LSD
    and case (case halves, pressure rings with lugs and V cams, plates and disks with their tabs, Belleville
-   springs; the simulation's cam angle and counts with them), bearings as cups, cones and rollers. Then:
+   springs; the simulation's cam angle and counts with them)~~, bearings as cups, cones and rollers. Then:
    the rear drive shafts (the photos show them: a DOJ at the differential,
    its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical

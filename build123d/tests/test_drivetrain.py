@@ -1,5 +1,6 @@
 """The drivetrain around the DCCD (specs/drivetrain_2004_2005.yaml): stages out to the tyres."""
 import json
+import math
 
 from drivetrain.system import ROOT, load, system
 
@@ -368,6 +369,39 @@ def test_rear_diff_bevel_gears_mesh_as_the_sides_turn_apart():
                 assert g.distance_to(q) < 0.2, f"a pinion is out of mesh at {a} deg"
 
 
+def test_rear_diff_lsd_is_built_as_the_manual_draws_it():
+    """DI-10 to DI-12: the case in two halves; pressure rings, friction plates and spring plates with
+    four lugs in the case; the cross's arm ends in the rings' V-notches (the cam, close but clear);
+    the pack in DI-11's order, so four faces slip a side (plate against disk) and the simulation
+    counts those; the cam faces at the simulation's angle."""
+    from build123d import Pos, Rot
+    from conftest import drivetrain_group
+    from dccd.dccd_0405.details import annulus
+    spec = rear_diff.load()
+    lsd = spec["lsd"]
+    L = rear_diff.layout(spec)
+    ya, za = L["axle"]
+    by = {p.label: p for p in drivetrain_group("rear_diff")}
+    assert {"rear_diff_case_rh", "rear_diff_case_lh"} <= set(by) and "rear_diff_case" not in by
+    assert lsd["pack"] == ["friction_plate", "friction_disk", "friction_plate", "friction_disk", "spring_disk", "spring_plate"]
+    assert rear_diff.slipping_faces(lsd) == 4 and lsd["lugs"]["count"] == 4
+    doc = json.loads(rear_diff.COMPONENT.read_text(encoding="utf-8"))
+    clutch = next(e for e in doc["elements"] if e["id"] == "lsd_left")
+    assert clutch["faces"] == 4
+    cam = next(e for e in doc["elements"] if e["id"] == "cam")
+    assert cam["ramp_angle"] == pytest.approx(math.radians(spec["simulation"]["cam_angle_deg"]))
+    cross = by["rear_diff_pinion_shaft"]
+    for side in ("left", "right"):
+        ring = by[f"rear_diff_pressure_ring_{side}"]
+        assert (cross & ring).volume < 0.01
+        assert cross.distance_to(ring) < 0.3                       # the arm ends sit in the notches
+        # the four lugs reach past the drum's bore into the case's grooves, clear of the case
+        ri = spec["case"]["drum_id_mm"] / 2
+        shell = Pos(L["case_x"], ya, za) * Rot(0, 90, 0) * annulus(-20, 20, ri + 0.5, ri + 1.5)
+        assert (ring & shell).volume > 4 * 0.9 * lsd["lugs"]["width_mm"] * lsd["pressure_ring"]["thickness_mm"]
+        assert (ring & by["rear_diff_case_rh"]).volume < 0.01
+
+
 def test_rear_diff_every_part_has_a_body_colour_and_evidence():
     from conftest import drivetrain_group
     spec = rear_diff.load()
@@ -443,7 +477,7 @@ def test_rear_diff_housing_holds_the_internals():
     closed = carrier
     for lab in ("rear_diff_rear_cover", "rear_diff_side_retainer_left", "rear_diff_side_retainer_right"):
         closed = closed.add(box(lab))
-    for lab in ("rear_diff_crown_gear", "rear_diff_case"):   # the crown's rear edge in the cover, the case's journals in the retainers
+    for lab in ("rear_diff_crown_gear", "rear_diff_case_rh", "rear_diff_case_lh"):   # the crown's rear edge in the cover, the case's journals in the retainers
         assert inside(box(lab), closed), lab
     for side in ("left", "right"):
         assert inside(box(f"rear_diff_side_bearing_{side}"), box(f"rear_diff_side_retainer_{side}")), side

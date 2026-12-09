@@ -94,16 +94,30 @@ pinion:                          # front to rear, from the companion flange's fa
   height_shim_od_mm: 56
   status: documented (order, spacer, washer and shim sizes, nut torque) / estimate (diameters, widths)
 
-case:                            # the differential case (mechanical LSD; two halves, RH and LH, DI-11)
-  drum_od_mm: 108                # estimate: clears the pinion head's small end
+case:                            # the differential case, mechanical LSD type: two halves (DI-11, DI-00340)
+  # RH (2): a barrel with the bolting flange at its left end (the crown gear slides over the barrel onto it), a
+  # window each side, four lug grooves inside for the pressure rings and plates (DI-10; their outsides stand as
+  # ribs, as DI-11 draws near the hub), the right end wall and hub. LH (19): a flat cover with a spigot (the left
+  # end wall) and its hub. The crown gear's bolts pass through both flanges from the left (DI-00330: their heads
+  # about 69-77 mm left of the pinion); small screws hold the halves together (DI-11 draws one, from the barrel's
+  # side, so under the crown gear). Not to be taken apart in service (DI-14).
+  drum_od_mm: 108                # estimate: inside the crown gear's 118 mm bore
   drum_id_mm: 98
   inner_half_width_mm: 30.2      # estimate: inside, from the centre to the end walls (at the packs)
   wall_to_mm: 44                 # right end wall's outer face (estimate)
   flange: {od_mm: 160, thickness_mm: 10}   # estimate: carries the crown gear's 8 bolts on 138 mm (DI-00330; DI-7 T4: 105 N.m)
+  cover: {thickness_mm: 10}      # estimate: the LH half's flange
+  lug_grooves: {width_mm: 14.6, depth_mm: 3.3, rib_width_mm: 22, rib_height_mm: 3}   # estimate (count: lsd.lugs)
+  windows: {count: 2, axial_mm: 22, across_mm: 18, corner_r_mm: 6}   # figure: DI-11 draws a rounded window in the
+                                 # barrel (2 opposite, estimate), facing the cross's level arms
+  bolts: {head_af_mm: 14, head_h_mm: 6.5, washer_d_mm: 20, washer_mm: 2, into_gear_mm: 12}   # estimate: M10;
+                                 # count, circle and size: the crown gear's (hypoid.gear.bolts)
+  screws: {count: 2, d_mm: 6, head_d_mm: 11, r_mm: 62, into_cover_mm: 8}   # estimate: count and size (DI-11: flat
+                                 # Phillips heads)
   journal_od_mm: 49.9            # estimate: under the side bearings
   journal_x_mm: [-82, 82]        # the journals' outer ends (left, right), from the case's centre: past the side bearings
   bore_d_mm: 32                  # estimate: the side gear hubs pass through
-  status: estimate
+  status: figure (halves, flanges, window, grooves, screws) / estimate (sizes)
 
 side_bearings:
   width_mm: 20.0                 # documented: side bearing standard width (DI-3, DI-5)
@@ -117,7 +131,16 @@ lsd:                             # documented: DI-9 to DI-14 (construction, oper
   # their V-grooves (cams), so the torque spreads the rings apart (P = F cot theta) and each clamps a
   # pack of friction plates (lugged to the case) and friction disks (on the side gear). Spring plates
   # and disks (Belleville) hold the packs closed for an initial torque.
-  pressure_ring: {id_mm: 66, od_mm: 92, from_center_mm: 1, thickness_mm: 15.8}
+  pressure_ring: {id_mm: 66, od_mm: 92, from_center_mm: 1, thickness_mm: 15.8}   # estimate (sizes). The video
+                                 # t4BR9rpuVKA (11:42) suggests rings about 40 mm long, low confidence; the case's
+                                 # width does not leave room for that
+  lugs: {count: 4, width_mm: 14, tip_r_mm: 51.5}   # documented: four on the pressure rings, friction plates and spring
+                                 # plates (DI-10; the video, 11:41); between the cross's arms; sizes estimate
+  # The cam (DI-12, DI-00341): each arm's end is chamfered to a diamond (faces at simulation.cam_angle_deg to the
+  # direction of rotation) and sits in a V-notch of each pressure ring's inner face, the two notches a diamond
+  # pocket: torque either way spreads the rings (2-way).
+  cam: {arm_end_from_center_mm: 32, half_diagonal_mm: 8.8, clearance_mm: 0.15}   # estimate: the diamond's larger
+                                 # half-diagonal, its corners rounded by the 16 mm arm as DI-12 draws
   # The pinion shaft is a one-piece cross with a pinion on each of its four arms (figure: DI-11, DI-00340 draws
   # the cross, a pinion above and below and two seen from their backs on the side arms); each arm's end sits in
   # the pressure rings' V-grooves. The pinions and side gears are straight bevel gears (drivetrain/bevel.py),
@@ -132,17 +155,24 @@ lsd:                             # documented: DI-9 to DI-14 (construction, oper
                                  # estimate: a differential's usual 22.5 degrees, a long addendum on the 10-tooth
                                  # pinion; the cone distance (30.1) puts the side gears' teeth inside their 64 mm rim
   pinion_mate: {teeth: 10, bore_mm: 16.2, back_sphere_r_mm: 31.5}   # estimate: 10 teeth (DI-11 is schematic)
-  side_gear: {teeth: 14, od_mm: 64, rim_from_center_mm: 17, back_mm: 32, bore_mm: 22, hub_od_mm: 31.8,
-              rim_slots: {count: 6, width_mm: 9, depth_mm: 2.5}}
-                                 # estimate: 14 teeth; the rim carries the friction and spring disks' lugs
-                                 # (DI-10: 4 or 6 lugs; 6 here); bore: the rear drive shaft's spline (DI-22, DI-24)
-  # Per side, from the pressure ring outward: friction plate, friction disk, friction plate, friction
-  # disk, spring plate, spring disk, then the case wall (DI-11 names each kind; counts not published).
-  pack: [friction_plate, friction_disk, friction_plate, friction_disk, spring_plate, spring_disk]
-  plate: {id_mm: 68, od_mm: 92, thickness_mm: 2.0}   # lugged to the case (estimate: sizes)
-  disk: {id_mm: 64.4, od_mm: 90, thickness_mm: 2.0}  # on the side gear (estimate: sizes)
+  side_gear: {teeth: 14, od_mm: 58, rim_from_center_mm: 17, back_mm: 32, bore_mm: 22, hub_od_mm: 31.8,
+              rim_slots: {count: 6, width_mm: 9, depth_mm: 5.2, from_center_mm: 19}}
+                                 # estimate: 14 teeth; the rim carries the friction and spring disks' tabs (DI-10:
+                                 # 4 or 6 lugs; 6 here) where the disks sit, past the teeth's heel; its size from the
+                                 # disks' bore (below); bore: the rear drive shaft's spline (DI-22, DI-24)
+  # Per side, from the pressure ring outward (figure: DI-11's order on both sides): friction plate, friction disk,
+  # friction plate, friction disk, spring disk, spring plate, then the case wall. Plates turn with the case,
+  # disks with the side gear, so only the faces between a plate and a disk slip: four a side.
+  pack: [friction_plate, friction_disk, friction_plate, friction_disk, spring_disk, spring_plate]
+  plate: {id_mm: 62, od_mm: 95, thickness_mm: 2.0}   # lugged to the case (lugs above); OD about 1.06 x the disks'
+                                 # (the video, 12:01, medium-low confidence), ID clear of the side gear's rim
+  disk: {id_mm: 58, od_mm: 90, thickness_mm: 2.0, tabs: {count: 6, width_mm: 8.5, tip_d_mm: 48}}
+                                 # on the side gear; bore 0.64 and tab tips 0.53 x the OD (the video, 12:01,
+                                 # medium-low confidence: no absolute scale, the OD estimated)
+  spring: {thickness_mm: 1.6, dish_mm: 0.4}   # spring plates and disks are Belleville springs (DI-10): dished
+                                 # (estimate: thickness and dish)
   gap_mm: 0.2
-  thrust_washer: {id_mm: 32.4, od_mm: 62, thickness_mm: 1.4}   # between side gear and case (DI-10)
+  thrust_washer: {id_mm: 32.4, od_mm: 56, thickness_mm: 1.4}   # between side gear and case (DI-10); inside the side gear's rim
   status: documented (construction, operation, part kinds) / estimate (sizes, counts)
 
 simulation:
@@ -150,8 +180,9 @@ simulation:
   density_kg_m3: 7850            # steel, as every part until materials are known
   mu: 0.12                       # estimate, as the DCCD's packs (wet plates in GL-5)
   cam_radius_mm: 39.5            # where the pinion shaft's ends sit in the rings (the rings' mid radius)
-  cam_angle_deg: 55              # estimate: not published. With 6 faces a side it gives a drive torque bias
-                                 # ratio of about 3 (both ways: the model's cam is symmetric, 2-way)
+  cam_angle_deg: 45              # figure: DI-12's cam diagram (DI-00341) draws the faces at 45 degrees (schematic);
+                                 # the video t4BR9rpuVKA (11:42.9) reads about 37 (low confidence). With four slipping
+                                 # faces a side it gives a drive torque bias ratio of about 2.8 (2-way: symmetric)
   pack_stiffness_n_per_mm: 40000 # estimate: one pack (plates and Belleville springs) in compression
   initial_torque_nm: 40          # estimate: the spring plates' and disks' torque as usually checked: wheels up,
                                  # in neutral (the case free), one held, the torque to turn the other. Both packs
