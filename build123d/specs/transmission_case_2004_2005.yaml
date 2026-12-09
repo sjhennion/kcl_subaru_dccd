@@ -1,0 +1,51 @@
+# Transmission case of the 2004-2005 USDM WRX STi 6MT (TY856): step 1, its rear end, where the DCCD
+# mounts. The 6MT has no separate transfer case: the centre differential sits on the transmission
+# case's rear face, behind the oil pump, and the extension case closes over it (service manual 6MT-5,
+# 6MT-6, 6MT-60 to 6MT-62; figures MT-00436, MT-00438, MT-00952, MT-00953, MT-00521 to MT-00523).
+# Housings front to rear: clutch housing (with the front differential), adapter plate (the drive
+# pinion shaft's bearing), transmission case ("main case"), oil pump cover on its rear face, extension
+# case. The rest of the case, the adapter plate and the clutch housing come in step 3.
+#
+# Units mm; the DCCD's CAD frame (case axis +Z rearward, front of the DCCD case at z = 0, +Y up toward
+# the transfer driven gear, +X the car's right). Status: documented (a source states it), figure
+# (read off the manual's drawings, which carry no dimensions), estimate (chosen to fit, with the reason).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [user_manuals_2026_12, fsm_2004]
+
+layout:
+  # Read off the rear face with the extension case off (MT-00521 to MT-00523, MT-00953, MT-00952): the
+  # driven shaft's rear end (lock nut) on the DCCD's axis; the main shaft's rear end above it, inside the
+  # oil pump cover's tall cup that holds the transfer driven gear's front bearing (so the two are in line:
+  # the transfer driven gear axis, 85 mm up, transfer_gears_2004_2005.yaml); the oil pump's rotors to one
+  # side between them, driven by a gear on a plate that meshes with the DCCD's oil pump drive gear.
+  status: figure
+case:
+  joint_z_mm: 62               # = extension_case_2004_2005.yaml joint_z_mm: its outline and bolt holes are the extension case's
+  flange_mm: 10                # estimate
+  wall_mm: 5                   # estimate, as the extension case
+  bulkhead: {z_mm: [-40, -22]} # estimate: the case's rear wall, ahead of the oil pump cover and the pump's driven gear
+  front_z_mm: -60              # where this step's section of the case ends (the rest: step 3)
+  bolt_hole_d_mm: 10.5         # the extension case's M10 bolts (their shanks reach 20 mm in); as its own holes
+  status: "figure (shape: MT-00436, MT-00438, MT-00952) / estimate (sizes; outline from the extension case joint)"
+shaft_bores:                   # rear bearings of the gearbox shafts in the bulkhead (bearings themselves: step 2)
+  driven: {od_mm: 68}          # estimate: ball bearing (MT-00443 item 24) on the driven shaft's rear end; 40 x 68
+  main: {od_mm: 62}            # estimate: on the transfer driven gear's axis (above)
+oil_pump:
+  # documented: oil pump cover, rotor ASSY, driven gear ASSY, plate (MT-00438 items 2, 4, 5, 9); outer rotor
+  # in the transmission case (6MT-62 B 1); the cover and the shaft assembly's plate bolted at 25 N.m (6MT-62);
+  # the centre differential carries the oil pump drive gear (6MT-60 C)
+  driven_gear: {teeth: 44, width_mm: 9.7, shaft_d_mm: 12}   # estimate; meshes with the DCCD's 52-tooth drive gear
+  angle_deg: 150               # figure: the rotors sit to the side, between the two shafts (MT-00523); left of the
+                               # DCCD seen from the rear (the striking rod's side, as MT-00953)
+  rotor: {od_mm: 36, width_mm: 9.8, lobes: 5}   # estimate
+  pocket_depth_mm: 10
+  cover: {thickness_mm: 5, hull_r_mm: {centre: 54, pump: 28, cup: 38}, hole_d_mm: 60, bolts: 12, bolt_torque_nm: 25}
+                               # figure: a lobed plate round the pump and both shafts, 12 bolts (MT-00522); shape a hull
+  plate: {thickness_mm: 4, r_mm: 15, bolts: 2}   # figure: the shaft assembly's plate, two bolts (MT-00521)
+  cup:                         # the transfer driven gear's front bearing sits in it (the cover assembly's; 6MT-62 B 5)
+    od_mm: 62
+    clear_of_dccd_mm: 1.3      # trimmed where it faces the DCCD (the bearing clears the DCCD's case by 1.5 mm)
+    bore_below_mm: 40          # round the main shaft's rear end and nut
+  status: documented (parts, torques) / figure (layout, counts) / estimate (sizes, teeth)
+bolt_head: {across_flats_mm: 10, height_mm: 4.5}   # M6 heads (estimate), drawn as heads

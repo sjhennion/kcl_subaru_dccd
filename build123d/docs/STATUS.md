@@ -60,6 +60,16 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   proportions from 13 photos of a unit (`refs/rear_diff/photos/`, not committed), scaled by its bolts
   and studs (about 15%); walls and bores estimated round the internals. Not drawn: the retainers'
   shims and O-rings, the switch's wire, the bolts' shanks (heads only). Fixed parts, no simulation body.
+- **Transmission case, step 1: the rear end** (`specs/transmission_case_2004_2005.yaml`,
+  `drivetrain/transmission_case.py`; its own viewer stage, loaded when switched on). The 6MT has no
+  separate transfer case: the DCCD sits on the transmission case's rear face behind the oil pump, and
+  the extension case closes over it (service manual 6MT-5, 6MT-6, 6MT-60 to 6MT-62). Drawn: the case's
+  rear section (the extension case's joint outline and bolt holes, the shell round the DCCD's front
+  half, a bulkhead with the driven and main shafts' rear bearing bores and the pump's rotor pocket),
+  the oil pump cover (12 bolts) with its tall cup holding the transfer driven gear's front bearing
+  round the main shaft's end, the pump's rotors, its driven gear (meshing with the DCCD's oil pump
+  drive gear, 44 teeth estimated) and plate. Shapes and layout from the manual's figures, which carry
+  no dimensions; sizes estimated. Static parts (the pump gear does not turn yet).
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -83,7 +93,15 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    the gearbox rear face from the output shaft's centre to the transfer driven gear's front bearing
    cup (in the oil pump plate). Tooth count ~27 is from video, low confidence.
 3. **Extension case shape and size**: modelled as a prism sized to its contents (221 x 230 mm joint
-   face); photos show it tapering to a long output neck; MT-00973 reads ~175 mm across. Wait for 1-2.
+   face); photos show it tapering to a long output neck; MT-00973 reads ~175 mm across. Video frames of
+   the gearbox (2026-12-09, `refs/transmission/video_frames/`, not committed) support the model: in ratio
+   the DCCD's OD is 0.50-0.52 of the joint's width (model 0.53) and the transfer centre distance 0.33-0.36
+   (model 0.385); bolt heads, the bearing cup and thread openings each give a joint about 210-245 mm across
+   (weak scales, but they agree). Just behind the flange the case narrows to a finned lobe round the DCCD,
+   about half the flange's width: the likely source of the 165-175 mm readings (side photos, MT-00973).
+   The flange shows 12 tapped holes and 2 dowels in sWKKvqmp4TA 21:32, against 10 bolts from MT-00476
+   (open). The same frames and side photos agree with the front axle's place from the wheelbase
+   (z about -394) and put the bellhousing face about 180-210 mm ahead of it.
 4. Others are listed in the viewer's "Known so far / open" panel (from `build_viewer.py`) and in
    `docs/video_evidence/summary.md`.
 
@@ -103,6 +121,13 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    592 mm); the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
+4. **Transmission skeleton** (agreed 2026-12-09; the gear sets, main shaft and shifter parts stay out):
+   ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); step 2, the drive
+   pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearing in the
+   adapter plate, as the front output's simulation body; step 3, the rest of the case, the adapter plate
+   and the clutch housing in outline, with the front differential (spec table: "AP TRAC"; hypoid 3.900)
+   placed from the wheelbase (front axle about 394 mm ahead of the DCCD). Photos or measurements of a
+   6MT case would set its sizes.
 
 ## Conventions
 

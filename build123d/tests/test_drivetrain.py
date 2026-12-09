@@ -416,6 +416,61 @@ def test_rear_diff_housing_fixings_and_labels():
         assert not any(lab.startswith(k) for k in rear_diff.EVIDENCE), lab
 
 
+# --- Transmission case, step 1: the rear end (specs/transmission_case_2004_2005.yaml) --------------
+from math import hypot  # noqa: E402
+
+from drivetrain import transmission_case  # noqa: E402
+
+
+def test_transmission_case_parts_are_valid_and_clear_of_the_dccd_and_its_neighbours():
+    from itertools import combinations
+    from conftest import drivetrain_group
+    from drivetrain import model
+    tc = drivetrain_group("transmission")
+    labels = [p.label for p in tc]
+    assert len(labels) == len(set(labels)) and all(p.is_valid and len(p.solids()) == 1 for p in tc)
+    g = model.load(log=lambda *_: None)
+    others = [p for n, ps in g.items() if n in ("case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet",
+                                                "front_output", "rear_output", "transfer_driven", "extension") for p in ps]
+
+    def near(a, b):
+        A, B = a.bounding_box(), b.bounding_box()
+        return all(tuple(A.min)[i] <= tuple(B.max)[i] + 0.1 and tuple(B.min)[i] <= tuple(A.max)[i] + 0.1 for i in range(3))
+    for a, b in list(combinations(tc, 2)) + [(a, b) for a in tc for b in others]:
+        if near(a, b):
+            vol = _overlap(a, b)
+            assert vol < 0.5, f"{a.label} overlaps {b.label} by {vol:.2f} mm^3"
+
+
+def test_transmission_case_meets_the_extension_case_and_holds_the_pump_and_bearing():
+    from conftest import drivetrain_group
+    spec = transmission_case.load()
+    by = {p.label: p for p in drivetrain_group("transmission") + drivetrain_group("extension") + drivetrain_group("transfer_driven")}
+    tc, ext = by["transmission_case"].bounding_box(), by["extension_case"].bounding_box()
+    assert spec["case"]["joint_z_mm"] == extension_case.load()["joint_z_mm"] == tc.max.Z == ext.min.Z
+    pts = extension_case.outline_points(extension_case.load())   # the same joint outline (the extension case has bosses outside it)
+    for i in (0, 1):
+        lo, hi = min(p[i] for p in pts), max(p[i] for p in pts)
+        assert abs(tuple(tc.min)[i] - lo) < 0.5 and abs(tuple(tc.max)[i] - hi) < 0.5
+    # the pump's gear meshes with the DCCD's oil pump drive gear: centre distance = the pitch radii
+    G = transmission_case.geometry(spec)
+    assert abs(hypot(*G["pump"]) - (G["r_drive"] + G["r_driven"])) < 1e-9
+    gear = by["oil_pump_driven_gear"].bounding_box()
+    assert abs((gear.min.X + gear.max.X) / 2 - G["pump"][0]) < 0.5 and abs((gear.min.Y + gear.max.Y) / 2 - G["pump"][1]) < 0.5
+    # the cover's cup holds the transfer driven gear's front bearing
+    cup, brg = by["oil_pump_cover"].bounding_box(), by["transfer_driven_front_bearing"].bounding_box()
+    assert cup.max.Z >= brg.max.Z - 0.01 and cup.max.Y > brg.max.Y
+    counts = {k: sum(lab.startswith(k) for lab in by) for k in ("oil_pump_cover_bolt_", "oil_pump_plate_bolt_")}
+    assert counts == {"oil_pump_cover_bolt_": spec["oil_pump"]["cover"]["bolts"], "oil_pump_plate_bolt_": spec["oil_pump"]["plate"]["bolts"]}
+
+
+def test_transmission_case_labels_have_colours_and_evidence():
+    from conftest import drivetrain_group
+    for p in drivetrain_group("transmission"):
+        assert any(p.label.startswith(k) for k in transmission_case.COLOURS), p.label
+        assert any(p.label.startswith(k) for k in transmission_case.EVIDENCE), p.label
+
+
 def test_every_component_file_meets_the_schema():
     jsonschema = pytest.importorskip("jsonschema")
     schema = json.loads((ROOT / "sim" / "schema" / "drivetrain-component.schema.json").read_text(encoding="utf-8"))

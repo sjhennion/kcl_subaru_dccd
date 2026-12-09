@@ -55,7 +55,7 @@ rebuilds the model.
 
 The heavy steps keep their results in `out/cache/` (not committed; delete it at any time):
 
-- the parts, one entry per group (case, planetary, ..., transfer_driven, extension, propshaft, rear_diff, rear_diff_housing) and model
+- the parts, one entry per group (case, planetary, ..., transfer_driven, extension, propshaft, rear_diff, rear_diff_housing, transmission) and model
   variant (the light phone model rebuilds only the pilot plates and shares every other group);
 - the model files, one per drivetrain stage and variant;
 - the 2D sections.

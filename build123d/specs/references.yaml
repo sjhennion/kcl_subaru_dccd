@@ -65,7 +65,11 @@ sources:
       speed sensors, lateral G sensor (2.3-2.7 V level), accelerator position (0.3-1.8 V released,
       2.8-4.7 V full), stop light switch, parking brake switch, ABS operating signal, manual mode
       switch, centre differential control dial, rear differential oil temperature switch. Component
-      locations MT-00956. Not stored in this repo.
+      locations MT-00956. 6MT section, housings (read 2026-12-09): clutch housing, adapter plate,
+      transmission case ("main case"), oil pan and oil pump, extension case and centre differential
+      (6MT-3 to 6MT-7); no separate transfer case; spec table front differential "AP TRAC" (6MT-2); oil
+      pump cover and the pump's plate 25 N.m, outer rotor in the transmission case (6MT-62); the drive
+      pinion shaft's bearing in the adapter plate (6MT-98). Not stored in this repo.
   rallispec:
     title: "RalliSpec product pages (parts vendor): transfer gear sets, transfer output shaft rear bearing, 6MT extension housing"
     kind: vendor descriptions, read 2026-12-08
