@@ -51,8 +51,10 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   cutter, cone angles, spiral and pressure angle estimated) and a pinion generated from it, its sections computed
   from the gear's flanks as the pair turns (backlash 0.25 mm, clearance 1 mm; about 10 s to build), checked
   turning together at several angles;
-  differential case with the mechanical LSD: pressure rings grooved for the pinion shaft, two pinions,
-  side gears, two friction plates and disks and a spring plate and disk a side, thrust washers; side
+  differential case with the mechanical LSD: pressure rings grooved for the pinion shaft (a one-piece cross,
+  DI-11), four pinions and two side gears as straight bevel gears of exact form (`drivetrain/bevel.py`,
+  spherical involute; 10 and 14 teeth estimated), checked turning, the side gears' rims grooved for the
+  disks, two friction plates and disks and a spring plate and disk a side, thrust washers; side
   bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio, the bevel
   differential as a rolling relation, the pressure rings as a cam clamping both packs, plus the spring
   preload; drive torque bias about 3 from an estimated 55 degree cam. The system's rear now ends in a
@@ -122,7 +124,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    logic documented, and the wheel speeds from the stages out to the tyres.
 3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals and housing~~
    (2026-12-09, above). Under way: the differential's parts to the drawings, in steps: ~~layout from
-   DI-00330~~, ~~hypoid teeth that mesh~~, bevel gears (pinions, side gears with their slotted hubs), the LSD
+   DI-00330~~, ~~hypoid teeth that mesh~~, ~~bevel gears (four pinions on a cross, side gears with grooved rims)~~, the LSD
    and case (case halves, pressure rings with lugs and V cams, plates and disks with their tabs, Belleville
    springs; the simulation's cam angle and counts with them), bearings as cups, cones and rollers. Then:
    the rear drive shafts (the photos show them: a DOJ at the differential,

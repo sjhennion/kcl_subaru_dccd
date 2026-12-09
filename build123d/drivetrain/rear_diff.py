@@ -10,14 +10,14 @@ The axle-axis parts are built along local +Z (the axle) round the origin, then t
 placed (AXLE); the pinion's parts are built along Z at their real positions and moved onto its axis.
 """
 import json
-from math import cos, degrees, pi, radians, sin, tan
+from math import asin, cos, radians, sin, tan
 from pathlib import Path
 
 import yaml
-from build123d import Align, Box, Cone, Cylinder, Pos, Rot, Solid
+from build123d import Box, Cylinder, Pos, Rot, Solid
 
 from dccd.dccd_0405.details import annulus
-from drivetrain import hypoid, propshaft
+from drivetrain import bevel, hypoid, propshaft
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "rear_diff_2004_2005.yaml"
@@ -62,9 +62,9 @@ EVIDENCE = {                                 # the longest key a label starts wi
     "rear_diff_crown_gear": ("documented", "Crown (drive) gear: hypoid, 39 teeth, nominal diameter 180 mm (service manual 2004 DI-2, DI-3), on the pinion's left (estimate: standard rotation); face width, bore and tooth form are estimates"),
     "rear_diff_case": ("documented", "Differential case, mechanical LSD type, two halves RH and LH (service manual 2004 DI-7, DI-11); not to be taken apart (DI-14); drawn as one piece, " + _SIZES),
     "rear_diff_pressure_ring_": ("documented", "Pressure ring: four lugs in the case, V-grooves for the pinion shaft's ends (service manual 2004 DI-10); the grooves are drawn round, " + _SIZES),
-    "rear_diff_pinion_shaft": ("documented", "Pinion shaft: its chamfered ends are the cams in the pressure rings' V-grooves, P = F cot(theta) (service manual 2004 DI-10, DI-12); " + _SIZES),
-    "rear_diff_pinion_mate_": ("estimate", "Differential pinion (service manual 2004 DI-11 (9)); two of them and 10 teeth are estimates; turns with the pinion shaft here (its own spin is not drawn)"),
-    "rear_diff_side_gear_": ("documented", "Side gear: carries the friction and spring disks; the rear drive shaft plugs into it (service manual 2004 DI-10, DI-22); 14 teeth and sizes estimated"),
+    "rear_diff_pinion_shaft": ("documented", "Pinion shaft: a one-piece cross with four arms (DI-11); its chamfered ends are the cams in the pressure rings' V-grooves, P = F cot(theta) (service manual 2004 DI-10, DI-12); " + _SIZES),
+    "rear_diff_pinion_mate_": ("figure", "Differential pinion (service manual 2004 DI-11 (9)): four, on the arms of the cross (DI-11 draws it); straight bevel teeth of exact form meshing with both side gears; 10 teeth and sizes are estimates; turns with the cross in the simulation (its own spin is not modelled)"),
+    "rear_diff_side_gear_": ("documented", "Side gear: straight bevel teeth meshing with the four pinions, a rim with six grooves carrying the friction and spring disks (DI-10: 4 or 6 lugs), the rear drive shaft plugs into it (service manual 2004 DI-10, DI-22); 14 teeth and sizes estimated"),
     "rear_diff_thrust_washer_": ("documented", "Thrust washer between the side gear and the case (service manual 2004 DI-10); " + _SIZES),
     "rear_diff_friction_plate_": ("documented", "Friction plate, lugged to the case (service manual 2004 DI-10); two a side and the sizes are estimates"),
     "rear_diff_spring_plate_": ("documented", "Spring plate (Belleville), lugged to the case, for the initial torque (service manual 2004 DI-10); drawn flat, " + _SIZES),
@@ -77,7 +77,7 @@ BODIES = {
                "rear_diff_preload_spacer", "rear_diff_preload_washer", "rear_diff_pinion_height_shim"],
     "case": ["rear_diff_crown_gear", "rear_diff_case", "rear_diff_pressure_ring_left", "rear_diff_pressure_ring_right",
              "rear_diff_thrust_washer_left", "rear_diff_thrust_washer_right"],
-    "cross": ["rear_diff_pinion_shaft", "rear_diff_pinion_mate_1", "rear_diff_pinion_mate_2"],
+    "cross": ["rear_diff_pinion_shaft"] + [f"rear_diff_pinion_mate_{i}" for i in range(1, 5)],
     "left": ["rear_diff_side_gear_left"],
     "right": ["rear_diff_side_gear_right"],
 }
@@ -124,10 +124,6 @@ def layout(spec: dict, pspec: dict | None = None) -> dict:
             "case_x": x + spec["placement"].get("case_offset_x_mm", 0.0)}      # the case's centre along the axle
 
 
-def _cone_z(z0, z1, r0, r1):
-    return Pos(0, 0, z0) * Cone(r0, r1, z1 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-
-
 def _slots(n, r_mid, radial, width, z, depth, phase=0.0):
     """n radial slots (a toothed face or rim): boxes centred at radius r_mid, depth along Z round z."""
     cut = None
@@ -166,11 +162,62 @@ def _pinion_parts(spec, L):
             (bearing(z["rear"], p["rear_bearing"]), "rear_diff_rear_bearing")]
 
 
+# The cross's arms, outward, as rotations of a bevel pinion's local +Z, in the axle's frame (+Z along the
+# axle to the car's right, +Y up, +X the car's front): up, down, front, rear.
+ARMS = [Rot(-90, 0, 0), Rot(90, 0, 0), Rot(0, 90, 0), Rot(0, -90, 0)]
+
+
+def _cross(lsd):
+    """The pinion shaft: a one-piece cross (DI-11), four arms in the plane across the axle and a hub."""
+    r, length, hub = lsd["pinion_shaft_d_mm"] / 2, lsd["pinion_shaft_length_mm"], lsd["cross_hub"]
+    cross = Rot(90, 0, 0) * Cylinder(r, length) + Rot(0, 90, 0) * Cylinder(r, length)
+    return cross + Cylinder(hub["d_mm"] / 2, hub["width_mm"])
+
+
+def bevel_geometry(lsd):
+    """The differential's bevel pair (drivetrain/bevel.py): pinion and side gear cone geometry."""
+    bv, n_p, n_s = lsd["bevel"], lsd["pinion_mate"]["teeth"], lsd["side_gear"]["teeth"]
+    m, a, b, c = bv["module_mm"], bv["pressure_deg"], bv["face_width_mm"], bv["clearance_mm"]
+    P = bevel.geometry(n_p, n_s, m, a, bv["pinion_addendum_mm"], bv["side_addendum_mm"] + c, b)
+    S = bevel.geometry(n_s, n_p, m, a, bv["side_addendum_mm"], bv["pinion_addendum_mm"] + c, b)
+    return P, S
+
+
+def _bevel_gears(lsd, c):
+    """A differential pinion (local +Z outward along its arm) and the right side gear (local +Z the
+    axle toward the right), apex at the case's centre, phased to mesh: the side gear shows a tooth
+    space to the up and down arms and a tooth to the level ones; every pinion has a tooth toward
+    each side gear on the up and down arms and a space on the level ones, which the same pinion
+    gives on all four (teeth at 18 degrees + k 36 from its local +X)."""
+    P, S = bevel_geometry(lsd)
+    bv, pm, sg = lsd["bevel"], lsd["pinion_mate"], lsd["side_gear"]
+    bl, land = bv["backlash_mm"], bv["top_land_mm"]
+    # Pinion: the bore, the toe face, the teeth, out along the root cone to its spherical back.
+    rb, rs = pm["bore_mm"] / 2, pm["back_sphere_r_mm"]
+    toe_z = lambda g, r: ((g["R"] - g["b"]) - r * sin(g["dp"])) / cos(g["dp"])
+    a0, a1 = P["df"] - bevel.BEHIND, asin(rb / rs)                     # the back: an arc about the apex
+    back_arc = [bevel.cone_point(P, rs, a0 + (a1 - a0) * i / 16) for i in range(17)]
+    pin = bevel.gear(P, 180 / pm["teeth"], bl, land, [(rb, toe_z(P, rb))] + bevel.band(P) + back_arc)
+    # Side gear: the bore, the toe face, the teeth, out along the root cone clear of the pinions'
+    # backs, the hub's shoulder and the hub; the rim (past the tips' cone) fused on behind the heel.
+    r_rim, z_rim, back = sg["od_mm"] / 2, sg["rim_from_center_mm"], sg["back_mm"]
+    rbs, rh, hub_end = sg["bore_mm"] / 2, sg["hub_od_mm"] / 2, abs(c["journal_x_mm"][1]) - 3
+    d = bevel.behind_heel(S, rs + 1)
+    outline = [(rbs, toe_z(S, rbs))] + bevel.band(S) + [d, (d[0], back), (rh, back), (rh, hub_end), (rbs, hub_end)]
+    rim = [d, (r_rim, z_rim), (r_rim, back), (d[0] - 3, back), (d[0] - 3, d[1] + 2)]
+    gear = bevel.gear(S, 90 + 180 / sg["teeth"], bl, land, outline, [rim])
+    rs_ = sg["rim_slots"]
+    for k in range(rs_["count"]):
+        gear -= Rot(0, 0, 360 * k / rs_["count"]) * Pos(r_rim, 0, (z_rim + back) / 2) * Box(2 * rs_["depth_mm"], rs_["width_mm"], back - z_rim + 2)
+    gear = gear.solids()[0] if len(gear.solids()) == 1 else gear
+    return pin, gear
+
+
 def _axle_parts(spec, case_x=0.0):
     """The axle's parts in its own frame: local +Z along the axle (+Z = the car's right), the
     origin on the axle axis at the differential case's centre (`case_x` from the pinion's axis), the
     pinion shaft along local Y (up). The crown gear keeps its place against the pinion's head."""
-    h, c, s, sb, lsd = spec["hypoid"], spec["case"], spec["side_bearings"], spec["side_bearings"], spec["lsd"]
+    h, c, sb, lsd = spec["hypoid"], spec["case"], spec["side_bearings"], spec["lsd"]
     out = []
     # Crown gear on the left, its teeth toward the pinion (hypoid.py; its frame is along the axle
     # from the pinion's axis, so it moves by -case_x into the case's).
@@ -198,30 +245,22 @@ def _axle_parts(spec, case_x=0.0):
 
     # Pinion shaft (along Y), its two pinions, the pressure rings with the shaft's grooves.
     shaft_r = lsd["pinion_shaft_d_mm"] / 2
-    along_y = Rot(90, 0, 0)
-    shaft = along_y * Cylinder(shaft_r, lsd["pinion_shaft_length_mm"])
-    out.append((shaft, "rear_diff_pinion_shaft"))
-    m = lsd["pinion_mate"]
-    for i, up in enumerate((1, -1), start=1):
-        mate = _cone_z(m["from_center_mm"][0], m["from_center_mm"][1], m["small_d_mm"] / 2, m["big_d_mm"] / 2)
-        mate -= Cylinder(shaft_r + 0.1, 200)
-        out.append((Rot(-90 * up, 0, 0) * mate, f"rear_diff_pinion_mate_{i}"))
-    groove = along_y * Cylinder(shaft_r + 0.3, 2 * lsd["pressure_ring"]["od_mm"])
+    cross, (pin, side_gear) = _cross(lsd), _bevel_gears(lsd, c)
+    out.append((cross, "rear_diff_pinion_shaft"))
+    for i, arm in enumerate(ARMS, start=1):
+        out.append((arm * pin, f"rear_diff_pinion_mate_{i}"))
+    groove = Rot(90, 0, 0) * Cylinder(shaft_r + 0.3, 2 * lsd["pressure_ring"]["od_mm"])
+    groove += Rot(0, 90, 0) * Cylinder(shaft_r + 0.3, 2 * lsd["pressure_ring"]["od_mm"])
     pr = lsd["pressure_ring"]
     for side, sgn in SIDES.items():
         a, b = pr["from_center_mm"], pr["from_center_mm"] + pr["thickness_mm"]
         ring = annulus(sgn * a if sgn > 0 else -b, b if sgn > 0 else -a, pr["id_mm"] / 2, pr["od_mm"] / 2) - groove
         out.append((ring, f"rear_diff_pressure_ring_{side}"))
 
-    # Side gears: toothed inner face, the disks' spline rim, the hub through the case to the bearing.
+    # Side gears: bevel teeth facing the centre, the rim the disks ride on, the hub through the case.
+    f1 = sg["back_mm"]
     for side, sgn in SIDES.items():
-        f0, f1 = sg["face_from_center_mm"], sg["back_mm"]
-        hub_end = (abs(c["journal_x_mm"][0]) if sgn < 0 else c["journal_x_mm"][1]) - 3
-        g = annulus(f0, f1, sg["bore_mm"] / 2, sg["od_mm"] / 2) + annulus(f1 - 0.01, hub_end, sg["bore_mm"] / 2, sg["hub_od_mm"] / 2)
-        r_t = sg["od_mm"] / 2 - 2
-        g -= _slots(sg["teeth"], (r_t + sg["bore_mm"] / 2 + 1) / 2 + 0.5, r_t - sg["bore_mm"] / 2 - 1,
-                    pi * (r_t + sg["bore_mm"] / 2) / sg["teeth"] / 2, f0, 8)
-        out.append((g if sgn > 0 else Rot(180, 0, 0) * g, f"rear_diff_side_gear_{side}"))
+        out.append((side_gear if sgn > 0 else Rot(180, 0, 0) * side_gear, f"rear_diff_side_gear_{side}"))
         washer = annulus(f1 + 0.1, f1 + 0.1 + tw["thickness_mm"], tw["id_mm"] / 2, tw["od_mm"] / 2)
         out.append((washer if sgn > 0 else Rot(180, 0, 0) * washer, f"rear_diff_thrust_washer_{side}"))
         x = pr["from_center_mm"] + pr["thickness_mm"] + lsd["gap_mm"]

@@ -342,6 +342,32 @@ def test_rear_diff_hypoid_gears_mesh_as_they_turn():
         assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
 
 
+def test_rear_diff_bevel_gears_mesh_as_the_sides_turn_apart():
+    """The four differential pinions on the cross (DI-11) and the two side gears are straight bevel
+    gears of exact form (drivetrain/bevel.py): with the case held, one side gear turned forward and the
+    other back, each pinion turns on its arm at 14:10 and its teeth stay clear of both side gears by
+    the backlash, in contact (a fraction of a millimetre) at every angle."""
+    from build123d import Axis, Vector
+    from conftest import drivetrain_group
+    spec = rear_diff.load()
+    L = rear_diff.layout(spec)
+    by = {p.label: p for p in drivetrain_group("rear_diff")}
+    mates = [by[f"rear_diff_pinion_mate_{i}"] for i in range(1, spec["lsd"]["pinion_mates"] + 1)]
+    assert len(mates) == 4
+    ya, za = L["axle"]
+    c = Vector(L["case_x"], ya, za)
+    axle = Axis(c, (1, 0, 0))
+    ratio = spec["lsd"]["side_gear"]["teeth"] / spec["lsd"]["pinion_mate"]["teeth"]
+    for a in (0.0, 7.7):
+        right = by["rear_diff_side_gear_right"].rotate(axle, a)
+        left = by["rear_diff_side_gear_left"].rotate(axle, -a)
+        for p in (mates[0], mates[2]):                           # one on an upright arm, one on a level arm
+            q = p.rotate(Axis(c, (p.center() - c).normalized()), -ratio * a)
+            for g in (right, left):
+                assert (g & q).volume < 0.01, f"a pinion and a side gear interfere at {a} deg"
+                assert g.distance_to(q) < 0.2, f"a pinion is out of mesh at {a} deg"
+
+
 def test_rear_diff_every_part_has_a_body_colour_and_evidence():
     from conftest import drivetrain_group
     spec = rear_diff.load()

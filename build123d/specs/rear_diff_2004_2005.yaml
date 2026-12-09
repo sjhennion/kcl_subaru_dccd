@@ -118,12 +118,24 @@ lsd:                             # documented: DI-9 to DI-14 (construction, oper
   # pack of friction plates (lugged to the case) and friction disks (on the side gear). Spring plates
   # and disks (Belleville) hold the packs closed for an initial torque.
   pressure_ring: {id_mm: 66, od_mm: 92, from_center_mm: 1, thickness_mm: 15.8}
-  pinion_shaft_d_mm: 16          # estimate; its ends reach into the rings' grooves
-  pinion_shaft_length_mm: 92
-  pinion_mates: 2                # estimate: one pinion shaft, two pinions (DI-11 draws one of each)
-  pinion_mate: {teeth: 10, big_d_mm: 32, small_d_mm: 18, from_center_mm: [10, 24]}   # estimate
-  side_gear: {teeth: 14, od_mm: 64, face_from_center_mm: 17, back_mm: 32, bore_mm: 22, hub_od_mm: 31.8}
-                                 # estimate; bore: the rear drive shaft's spline plugs in (DI-22, DI-24)
+  # The pinion shaft is a one-piece cross with a pinion on each of its four arms (figure: DI-11, DI-00340 draws
+  # the cross, a pinion above and below and two seen from their backs on the side arms); each arm's end sits in
+  # the pressure rings' V-grooves. The pinions and side gears are straight bevel gears (drivetrain/bevel.py),
+  # their apex at the case's centre, the pinions' backs on a sphere about it. 2 x 14 / 4 pinions is whole, so
+  # each pinion meshes with both side gears.
+  pinion_shaft_d_mm: 16          # estimate: the cross's arms
+  pinion_shaft_length_mm: 92     # estimate: arm end to arm end, into the rings' grooves
+  cross_hub: {d_mm: 26, width_mm: 16}   # estimate: the cross's centre
+  pinion_mates: 4                # figure: DI-11 (a cross, four arms)
+  bevel: {module_mm: 3.5, pressure_deg: 22.5, face_width_mm: 9.0, pinion_addendum_mm: 4.0, side_addendum_mm: 3.0,
+          clearance_mm: 0.9, backlash_mm: 0.1, top_land_mm: 0.4}
+                                 # estimate: a differential's usual 22.5 degrees, a long addendum on the 10-tooth
+                                 # pinion; the cone distance (30.1) puts the side gears' teeth inside their 64 mm rim
+  pinion_mate: {teeth: 10, bore_mm: 16.2, back_sphere_r_mm: 31.5}   # estimate: 10 teeth (DI-11 is schematic)
+  side_gear: {teeth: 14, od_mm: 64, rim_from_center_mm: 17, back_mm: 32, bore_mm: 22, hub_od_mm: 31.8,
+              rim_slots: {count: 6, width_mm: 9, depth_mm: 2.5}}
+                                 # estimate: 14 teeth; the rim carries the friction and spring disks' lugs
+                                 # (DI-10: 4 or 6 lugs; 6 here); bore: the rear drive shaft's spline (DI-22, DI-24)
   # Per side, from the pressure ring outward: friction plate, friction disk, friction plate, friction
   # disk, spring plate, spring disk, then the case wall (DI-11 names each kind; counts not published).
   pack: [friction_plate, friction_disk, friction_plate, friction_disk, spring_plate, spring_disk]
