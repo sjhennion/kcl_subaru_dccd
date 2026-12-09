@@ -22,8 +22,8 @@
  "bodies": [
   {
    "id": "shaft",
-   "inertia": 0.006490459016572937,
-   "mass": 8.204322840063911,
+   "inertia": 0.007068274360305717,
+   "mass": 8.403355035967559,
    "orbits": {
     "carrier": "ground",
     "pivot": [

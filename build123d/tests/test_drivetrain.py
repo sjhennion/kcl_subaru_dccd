@@ -345,9 +345,75 @@ def test_rear_diff_component_matches_the_parts_and_the_schema():
     assert b["pinion"]["orbits"]["pivot"] == json.loads(propshaft.COMPONENT.read_text(encoding="utf-8"))["bodies"][0]["orbits"]["pivot"]
     for k in ("case", "cross", "left", "right"):
         assert b[k]["axis"] == [1, 0, 0] and b[k]["origin"] == b["case"]["origin"]
-    assert 5 < b["case"]["mass"] < 15 and 1 < b["pinion"]["mass"] < 6
+    assert 5 < b["case"]["mass"] < 15 and 1 < b["pinion"]["mass"] < 8      # the pinion: a long shaft and collar in the nose
     # the bias the estimates give: about 3 on drive, as the spec intends
     assert 2.5 < doc["provenance"]["torque_bias_ratio"] < 3.5
+
+
+def test_rear_diff_axle_sits_where_the_photos_put_it_and_the_collar_fills_the_nose():
+    spec = rear_diff.load()
+    z = rear_diff.layout(spec)["z"]
+    assert abs(z["center"] - z["flange"] - spec["placement"]["axle_from_flange_mm"]) < 1e-9
+    assert list(z) == sorted(z, key=z.get), "the stations run front to rear"
+    assert 150 < z["front"] - z["collar"] < 260          # the long collar (the exploded view's long sleeve)
+
+
+# --- Rear differential housing (specs/rear_diff_2004_2005.yaml, housing) ---------------------------
+from drivetrain import rear_diff_housing  # noqa: E402
+
+
+def test_rear_diff_housing_parts_are_valid_and_clear_of_the_internals_and_each_other():
+    from itertools import combinations
+    from conftest import drivetrain_group
+    hs = drivetrain_group("rear_diff_housing")
+    labels = [p.label for p in hs]
+    assert len(labels) == len(set(labels)) and all(p.is_valid and len(p.solids()) == 1 for p in hs)
+    others = drivetrain_group("rear_diff") + drivetrain_group("propshaft")
+
+    def near(a, b):
+        A, B = a.bounding_box(), b.bounding_box()
+        return all(tuple(A.min)[i] <= tuple(B.max)[i] + 0.1 and tuple(B.min)[i] <= tuple(A.max)[i] + 0.1 for i in range(3))
+    for a, b in list(combinations(hs, 2)) + [(a, b) for a in hs for b in others]:
+        if near(a, b):
+            vol = _overlap(a, b)
+            assert vol < 0.5, f"{a.label} overlaps {b.label} by {vol:.2f} mm^3"
+
+
+def test_rear_diff_housing_holds_the_internals():
+    from conftest import drivetrain_group
+    by = {p.label: p for p in drivetrain_group("rear_diff_housing") + drivetrain_group("rear_diff")}
+    box = lambda lab: by[lab].bounding_box()
+    inside = lambda inner, outer: all(tuple(outer.min)[i] - 0.1 <= tuple(inner.min)[i] and tuple(inner.max)[i] <= tuple(outer.max)[i] + 0.1
+                                      for i in range(3))
+    carrier = box("rear_diff_carrier")
+    for lab in ("rear_diff_pilot_bearing", "rear_diff_front_bearing", "rear_diff_rear_bearing", "rear_diff_collar"):
+        assert inside(box(lab), carrier), lab
+    closed = carrier
+    for lab in ("rear_diff_rear_cover", "rear_diff_side_retainer_left", "rear_diff_side_retainer_right"):
+        closed = closed.add(box(lab))
+    for lab in ("rear_diff_crown_gear", "rear_diff_case"):   # the crown's rear edge in the cover, the case's journals in the retainers
+        assert inside(box(lab), closed), lab
+    for side in ("left", "right"):
+        assert inside(box(f"rear_diff_side_bearing_{side}"), box(f"rear_diff_side_retainer_{side}")), side
+    # the cover closes the box behind the crown gear; the flange sits just ahead of the nose
+    assert box("rear_diff_rear_cover").max.Z > box("rear_diff_crown_gear").max.Z + 10
+    back = box("rear_diff_companion_flange").min.Z + rear_diff.load()["pinion"]["flange"]["thickness_mm"]   # its hub runs on, inside
+    gap = carrier.min.Z - back
+    assert 0 < gap < 20
+
+
+def test_rear_diff_housing_fixings_and_labels():
+    from conftest import drivetrain_group
+    spec = rear_diff.load()
+    labels = [p.label for p in drivetrain_group("rear_diff_housing")]
+    assert sum(lab.startswith("rear_diff_cover_bolt_") for lab in labels) == len(spec["housing"]["rear_cover"]["bolts"]) == 8
+    for side in ("left", "right"):
+        assert sum(lab.startswith(f"rear_diff_retainer_bolt_{side}_") for lab in labels) == spec["housing"]["side_retainer"]["bolts"] == 5
+    for lab in labels:
+        assert any(lab.startswith(k) for k in rear_diff_housing.COLOURS), lab
+        assert any(lab.startswith(k) for k in rear_diff_housing.EVIDENCE), lab
+        # the viewer looks evidence up module by module: no internals' key may claim a housing part
+        assert not any(lab.startswith(k) for k in rear_diff.EVIDENCE), lab
 
 
 def test_every_component_file_meets_the_schema():

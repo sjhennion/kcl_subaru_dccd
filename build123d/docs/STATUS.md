@@ -38,19 +38,28 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   flanged drive gear bearing, needle bearings on the front drive pinion shaft, guides, seals, bolts.
 - **Propeller shaft** (`specs/propshaft_2004_2005.yaml`, `drivetrain/propshaft.py`): two pieces, three
   cross joints, centre bearing, flange coupling at the middle joint, joint to joint 574 and 706 mm, tubes
-  63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); yoke, cross and flange sizes
-  estimated; joints kept at 0 degrees, so one rigid body (8.2 kg) on the driven gear's axis. A viewer stage
+  63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); the rear flange 115 mm (read off
+  photos of the differential's companion flange); yoke and cross sizes estimated; joints kept at 0 degrees, so one rigid body (8.4 kg) on the driven gear's axis. A viewer stage
   that loads when switched on, kept out of the 2D sections.
 - **Rear differential, internals** (`specs/rear_diff_2004_2005.yaml`, `drivetrain/rear_diff.py`): drive
   pinion with its companion flange, nut, pilot/front/rear bearings, collar, preload spacer and washer and
-  height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7); hypoid 39/10 with a
+  height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7), the axle 480 mm behind
+  the flange (photos), so a long collar (216 mm) in the nose; hypoid 39/10 with a
   180 mm crown gear on the pinion's left (documented ratio and size; offset 25 mm and the side estimated);
   differential case with the mechanical LSD: pressure rings grooved for the pinion shaft, two pinions,
   side gears, two friction plates and disks and a spring plate and disk a side, thrust washers; side
   bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio, the bevel
   differential as a rolling relation, the pressure rings as a cam clamping both packs, plus the spring
   preload; drive torque bias about 3 from an estimated 55 degree cam. The system's rear now ends in a
-  port per wheel. A viewer stage that loads when switched on. The carrier housing is next.
+  port per wheel. A viewer stage that loads when switched on.
+- **Rear differential, housing** (`housing` in the same spec, `drivetrain/rear_diff_housing.py`; its own
+  group in the rear differential's stage): cast carrier (a box round the crown gear, tapering to a long
+  nose with four mounting bosses), rear cover on a gasket (raised panel, two rear mount studs, eight
+  bolts in pockets, air breather, oil temperature switch, drain plug), side bearing retainers with five
+  bolts and an oil seal each, front oil seal. Parts and counts from the exploded view (DI-7); shape and
+  proportions from 13 photos of a unit (`refs/rear_diff/photos/`, not committed), scaled by its bolts
+  and studs (about 15%); walls and bores estimated round the internals. Not drawn: the retainers'
+  shims and O-rings, the switch's wire, the bolts' shanks (heads only). Fixed parts, no simulation body.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -87,12 +96,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    `dccd_ecu` -> `sim/controllers/dccd_ecu_2004_2005.json` (`drivetrain/ecu.py`), `sim/dccd_ecu.js`,
    SPEC.md section 12; the viewer's Simulate tab drives the coil through it. Auto mode needs its
    logic documented, and the wheel speeds from the stages out to the tyres.
-3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals~~ (2026-12-09, above).
-   Next: the **carrier housing** round them (differential carrier, rear cover, side bearing retainers
-   with their shims, O-rings and side oil seals, front oil seal, air breather, the oil filler plug that
-   is the STi's oil temperature switch, the stay ground), shaped from the parts-catalog drawing, the
-   service manual's exploded view and photos (kept in `refs/`, not committed); then the rear drive
-   shafts. Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
+3. **Rear driveline**: ~~propshaft~~ (2026-12-08); ~~rear differential internals and housing~~
+   (2026-12-09, above). Next: the rear drive shafts (the photos show them: a DOJ at the differential,
+   its stub splined into the side gear, a Birfield joint at the hub). Open: the photos' scale (one tape
+   reading settles it: the companion flange's OD, model 115 mm, or flange face to the cover's back, model
+   592 mm); the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
 

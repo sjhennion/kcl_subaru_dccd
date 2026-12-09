@@ -77,8 +77,10 @@ GROUP_NAMES = {
     "extension": "Extension case",
     "propshaft": "Propeller shaft",
     "rear_diff": "Rear differential (internals)",
+    "rear_diff_housing": "Rear differential carrier and cover",
 }
-DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0}
+DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
+                     "rear_diff_housing": 24.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -89,7 +91,8 @@ STAGES = [
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
     {"id": "propshaft", "name": "Propeller shaft", "load": False, "sections": False, "groups": ["propshaft"]},
-    {"id": "rear_diff", "name": "Rear differential", "load": False, "sections": False, "groups": ["rear_diff"]},
+    {"id": "rear_diff", "name": "Rear differential", "load": False, "sections": False,
+     "groups": ["rear_diff", "rear_diff_housing"]},
 ]
 # The DCCD's own groups: their parts take their simulation bodies from the DCCD component; the
 # drivetrain's from their stage's component (transfer gears, propeller shaft).
@@ -106,7 +109,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, extension_case):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, extension_case):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -223,6 +226,7 @@ from drivetrain import transfer  # noqa: E402
 from drivetrain import extension_case  # noqa: E402
 from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
+from drivetrain import rear_diff_housing  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
@@ -438,7 +442,7 @@ def main(jobs: int = 4):
                       "Pressure angle (20 degrees assumed)",
                       "Transfer gears: tooth count (~27 from video), module, helix angle and centre distance (85 mm used; photos read ~57 or ~97)",
                       "Extension case size: fitted round its parts (221 x 230 mm face); the manual's MT-00973 reads ~175 mm across",
-                      "Rear differential: hypoid offset, LSD cam angle, plate counts and initial torque; the carrier housing (next)"]},
+                      "Rear differential: hypoid offset, LSD cam angle, plate counts and initial torque; the housing's scale (from photos, about 15%)"]},
         ],
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")

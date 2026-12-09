@@ -3,8 +3,8 @@
 specs/rear_diff_2004_2005.yaml holds it. A T-type differential with a hypoid 3.900 (39/10) and a
 mechanical LSD (service manual 2004 DI-2 to DI-14). The drive pinion runs on the propeller shaft's
 axis, its companion flange against the shaft's flange yoke (drivetrain/propshaft.py); the crown gear,
-the differential case with its LSD and the side gears turn on the axle axis (X), above and behind.
-The carrier housing comes later.
+the differential case with its LSD and the side gears turn on the axle axis (X), above and 480 mm
+behind (read off photos). The carrier housing round them: drivetrain/rear_diff_housing.py.
 
 The axle-axis parts are built along local +Z (the axle) round the origin, then turned onto X and
 placed (AXLE); the pinion's parts are built along Z at their real positions and moved onto its axis.
@@ -51,7 +51,7 @@ EVIDENCE = {                                 # the longest key a label starts wi
     "rear_diff_companion_flange": ("documented", "Companion flange (service manual 2004 DI-7); the STi's is larger than other models' for rigidity (DI-3); " + _SIZES),
     "rear_diff_pinion_nut": ("documented", "Self-locking nut, 181 N.m (service manual 2004 DI-7 T5, DI-30); " + _SIZES),
     "rear_diff_drive_pinion": ("documented", "Drive pinion: hypoid, 10 teeth (3.900 = 39/10, service manual 2004 DI-2), on three bearings (DI-3); head shape, hypoid offset (25 mm below the crown's centre) and tooth form are estimates"),
-    "rear_diff_collar": ("documented", "Collar between the pilot and front bearings (service manual 2004 DI-7 (8), DI-29); " + _SIZES),
+    "rear_diff_collar": ("documented", "Collar between the pilot and front bearings (service manual 2004 DI-7 (8), DI-29); its length (about 216 mm) fills the long nose the photos show, the axle 480 mm behind the flange; " + _SIZES),
     "rear_diff_preload_spacer": ("documented", "Bearing preload adjusting spacer: STi 52.2-53.2 mm, the middle one drawn (service manual 2004 DI-4)"),
     "rear_diff_preload_washer": ("documented", "Bearing preload adjusting washer: 2.31-2.59 mm, the middle one drawn (service manual 2004 DI-5)"),
     "rear_diff_pinion_height_shim": ("documented", "Pinion height adjusting shim: 3.09-3.66 mm, 3.42 drawn (the manual's worked example, DI-31)"),
@@ -108,13 +108,17 @@ def layout(spec: dict, pspec: dict | None = None) -> dict:
     z = {"flange": zf}
     z["pilot"] = zf + p["flange"]["thickness_mm"] + p["flange"]["hub_length_mm"]
     z["collar"] = z["pilot"] + p["pilot_bearing"]["width_mm"]
-    z["front"] = z["collar"] + p["collar"]["length_mm"]
-    z["spacer"] = z["front"] + p["front_bearing"]["width_mm"]
-    z["washer"] = z["spacer"] + p["preload_spacer_mm"]
-    z["rear"] = z["washer"] + p["preload_washer_mm"]
-    z["shim"] = z["rear"] + p["rear_bearing"]["width_mm"]
-    z["head"] = z["shim"] + p["height_shim_mm"]
-    z["center"] = z["head"] + h["head_from_center_mm"][0]                    # the axle axis
+    # Behind the collar, back from the axle (its place read off the photos): the collar fills the rest.
+    z["center"] = zf + spec["placement"]["axle_from_flange_mm"]               # the axle axis
+    z["head"] = z["center"] - h["head_from_center_mm"][0]
+    z["shim"] = z["head"] - p["height_shim_mm"]
+    z["rear"] = z["shim"] - p["rear_bearing"]["width_mm"]
+    z["washer"] = z["rear"] - p["preload_washer_mm"]
+    z["spacer"] = z["washer"] - p["preload_spacer_mm"]
+    z["front"] = z["spacer"] - p["front_bearing"]["width_mm"]
+    if z["front"] - z["collar"] < 5:
+        raise ValueError(f"rear diff spec: no room for the collar ({z['front'] - z['collar']:.1f} mm)")
+    z = dict(sorted(z.items(), key=lambda kv: kv[1]))                         # front to rear
     x, y = L["axis"]
     return {"z": z, "pinion_axis": (x, y), "axle": (y + h["pinion_offset_mm"], z["center"])}
 
