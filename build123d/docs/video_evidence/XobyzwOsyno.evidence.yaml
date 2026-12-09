@@ -58,19 +58,22 @@
   confidence: high
   notes: consistent with the drive gear's stub sitting in the carrier hub (it holds the DCCD to the extension case).
 
-- id: gearbox_rear_face_layout
+- id: extension_case_joint_face_gears      # was gearbox_rear_face_layout: corrected 2026-12-09
   category: geometry
   value: >
-    With the DCCD and extension case off, the gearbox's rear face shows a spur gear round the output shaft's end,
-    meshing with a gear on the other shaft (which carries a tapered roller bearing), behind a plate held by 4 bolts.
-  applies_to: STI 6MT (year unknown, probably not 2005)
+    The extension case, off the gearbox and seen from its joint face, with the DCCD pulled out of it (07:41): the
+    transfer drive gear on the DCCD's axis, meshing with the transfer driven gear (with its tapered roller bearing)
+    on the other axis, the drive gear held by its flanged ball bearing's 4 bolts. Earlier read as the gearbox's rear
+    face; frames 07:29-07:53 show the case on the bench (re-checked 2026-12-09).
+  applies_to: STI 6MT (year unknown)
   source: {video: XobyzwOsyno, timestamp: "07:50.0"}
-  method: native 4K frame, rear face roughly toward the camera
+  method: native 4K frame, joint face toward the camera, about 19 degrees tilt
   proof: [proof/XobyzwOsyno_07-50.0_gearbox_rear_face.png]
-  confidence: low (parts not named in the video; the narrator says an 05 differs here because of the oil pump)
+  confidence: medium
   notes: >
-    Compare sWKKvqmp4TA 21:39 (an oil pump plate over the same area). Probably a model-year difference in the oil
-    pump; not interpreted further.
+    Agrees with the manual (MT-00945: flanged ball bearing, 4 bolts). Ratio read 2026-12-09: transfer centre
+    distance about 0.33-0.36 of the joint outline's width (model 85/221 = 0.385). Not comparable with
+    sWKKvqmp4TA 21:39, which is the gearbox's own rear face.
 
 - id: fasteners_and_shims
   category: procedure

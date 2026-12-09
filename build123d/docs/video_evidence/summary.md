@@ -153,8 +153,9 @@ Year of both gearboxes unknown (see above); the arrangement below is the same in
   consistent with the stub in the hub.
 - **Oil pump plate** over the gearbox's rear face, T40 screws (four cone-head), 25 N.m spoken; the output
   shaft's splined collar (which drives the DCCD case through the 43/44-tooth input spline) shows at 21:39, but
-  its count could not be resolved. Jonny says an 05's oil pump area differs (12:22); his rear face (07:50)
-  looks different from Sleeper's (21:39), so the two boxes are probably different years.
+  its count could not be resolved. Jonny says an 05's oil pump area differs (12:22). (His 07:50 frame, once read
+  as the gearbox's rear face, is the extension case's joint face with the transfer gears: corrected 2026-12-09,
+  so it says nothing about a year difference.)
 - `yUJaT_3eyJM` (gear shafts): no DCCD content; the driven shaft is hollow with an internally splined, threaded
   rear end; gear tooth counts not attempted (ratios are documented).
 
