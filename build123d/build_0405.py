@@ -7,7 +7,7 @@ from pathlib import Path
 
 from build123d import Box, Compound, Pos, export_gltf, export_step, Align
 
-from build import add_extras
+from dccd.gltf import add_extras
 from dccd.dccd_0405.assembly import dccd_0405
 from dccd.dccd_0405.layout import load, mm_per_px, planetary
 

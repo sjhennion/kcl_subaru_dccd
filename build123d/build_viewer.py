@@ -16,11 +16,9 @@ from pathlib import Path
 
 from build123d import export_gltf
 
-from build import add_extras
-from dccd.assembly import dccd_assembly
+from dccd.gltf import add_extras
 from dccd.dccd_0405.assembly import EXPLODE, dccd_0405
 from dccd.dccd_0405.layout import load as load_0405, mm_per_px, planetary
-from dccd.spec import load as load_port
 
 HERE = Path(__file__).parent
 OUT = HERE / "viewer"
@@ -309,17 +307,6 @@ def main():
     for f in SIM_FILES:
         (OUT / "sim" / f).write_text((HERE / "sim" / f).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
 
-    port = dccd_assembly(spec=load_port())
-    port_parts = []
-    for c in port.children:
-        members = c.children if c.children else [c]
-        for p in members:
-            port_parts.append({"id": p.label, "group": c.label, "volume_mm3": round(p.volume, 1),
-                               "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": "estimate",
-                               "note": "Ported from the original KCL; dimensions are the KCL estimates",
-                               **dims(p)})
-    export(port, "kcl_port")
-
     chain_info = {"order": EXPLODE_CHAIN, "anchor": EXPLODE_ANCHOR}
     data = {
         "built": date.today().isoformat(),
@@ -342,20 +329,13 @@ def main():
                       "Pressure angle (20 degrees assumed)",
                       "Transfer gears: tooth count (~27 from video), module, helix angle and centre distance (85 mm used; photos read ~57 or ~97)",
                       "Extension case size: fitted round its parts (221 x 230 mm face); the manual's MT-00973 reads ~175 mm across"]},
-            {"id": "kcl_port", "name": "Original KCL parts (port)", "file": "models/kcl_port.gltf.json",
-             "groups": [{"id": "housing", "name": "Housing", "explode": -2},
-                        {"id": "clutch_pack", "name": "Clutch pack", "explode": 1}],
-             "parts": port_parts,
-             "facts": [["Source", "Original KCL, ported to build123d"],
-                       ["Spline", "30 lugs, shared by plate and housing"]],
-             "open": ["Superseded by the 2004-05 layout model"]},
         ],
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     print(bundle_standalone())
     for f in sorted((OUT / "models").glob("*")):
         print(f.name, f.stat().st_size)
-    print(len(parts), "parts;", len(port_parts), "port parts")
+    print(len(parts), "parts")
 
 
 def bundle_standalone():

@@ -1,20 +1,24 @@
-# build123d port
+# 2004-2005 WRX STi drivetrain in build123d
 
-A port of the KCL DCCD parts to [build123d](https://github.com/gumyr/build123d),
-to compare the two on the same parts. The KCL files in the repo root are unchanged.
-
-![Housing](images/housing.png)
+A spec-driven, evidence-tracked model of the 2004-2005 USDM Subaru WRX STi drivetrain in
+[build123d](https://github.com/gumyr/build123d), starting with the DCCD (driver's control centre
+differential) and working outward one stage at a time, CAD and simulation together. It began as a
+port of the original KCL model; that port has been removed, and the model is now built from the
+2004-2005 service documents, teardown photos and videos.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `specs/dccd.yaml` | Every dimension, with a `source` for each. Shared interfaces (splines) are defined once. |
-| `dccd/features.py` | Reusable features: lug/spline profile, oil slots, grooves (the KCL helper files). |
-| `dccd/parts/` | One function per part. They read the spec; no dimensions in code. |
-| `dccd/assembly.py` | Places the clutch pack in the housing with a `LinearJoint`, optional exploded view. |
-| `tests/` | Checks: valid solids, spline maths, plates fit through the bore, no interference. |
-| `build.py` | Writes `out/`: STEP + GLB per part, assembled/exploded GLB + STEP, `catalog.json`. |
+| `specs/*.yaml` | The source of truth: every value carries a status and a source. |
+| `dccd/dccd_0405/` | The DCCD: layout, parts, carrier, details, sections, simulation data. |
+| `dccd/gears.py`, `dccd/gltf.py` | Involute gears and splines; glTF node metadata. |
+| `drivetrain/` | The stages around the DCCD: the drivetrain system, transfer gears, extension case. |
+| `sim/` | The simulation engine, components, systems and conformance vectors. |
+| `viewer/` | The web viewer (2D sections page, 3D page, simulation panel). |
+| `tests/` | Checks: valid solids, meshing gears, no overlaps, specs against the CAD, the simulation. |
+| `build_viewer.py` | Builds the viewer's models and data and the simulation files. |
+| `build_0405.py` | STEP and GLB files of the DCCD (assembled, exploded, cutaway) in `out/`. |
 
 ## Run
 
@@ -23,45 +27,13 @@ Setup, commands and timings: `docs/LOCAL_SETUP.md`. Where the work stands and wh
 
 ```sh
 pip install -r requirements.txt && pip install --no-deps bd_warehouse==0.4.0 bd_materials
-python -m pytest -n auto tests   # whole suite in parallel (the 2004-2005 model's checks dominate)
-python build.py                  # the original KCL port's parts (~12 s)
-python build_viewer.py           # the 2004-2005 model, viewer, simulation files (~6 min)
+python -m pytest -n 4 tests      # whole suite in parallel (the 2004-2005 model's checks dominate)
+python build_viewer.py           # the model, viewer and simulation files
+npm run deploy                   # publish the viewer (Cloudflare)
 ```
 
-The GLB files are in metres with Y up, so they drop into Godot without the x10 scale
-the KCL exports needed. Each node carries glTF `extras` (part id, material, mass,
-interfaces, source), which Godot 4 imports as node metadata.
-
-## Port status
-
-| KCL file | Ported | Notes |
-|---|---|---|
-| `constants.kcl` | yes | Now `specs/dccd.yaml`; housing radii are derived from the spline interface. |
-| `drive_lug_ring.kcl` | yes | `features.lug_profile`, same straight-chord construction. |
-| `clutch_plate_front_base.kcl` | yes | Oil grooves as `SlotCurve` kidney slots. |
-| `clutch_plate_front_outer_spline.kcl` | yes | Lug height changed, see below. |
-| `clutch_plate_front_inner_spline.kcl` | yes | |
-| `ring.kcl`, `housing*.kcl` | yes | All five subtractions, including `outer_groove_cutout`, build in ~0.5 s. |
-| `main.kcl` | yes | Replaced by `assembly.py` (joint-based, not hand-placed). |
-| `planetary_gear_assembly.kcl` | no | Work in progress in the KCL; next candidate. |
-| `straight_gear.kcl` | no | Zoo sample (pressure angle 1 deg); gears want a proper involute module. |
-
-## Differences from the KCL, on purpose
-
-- **Outer plate lug height.** The KCL plate used `lug_height = 5mm` while the housing
-  groove was `clutch_plate_outer_drive_lug_height = 2mm`, so the plate lugs would cut
-  3 mm into the housing wall (about 587 mm^3 of overlap per plate when re-created here).
-  Both parts now read `interfaces.housing_drive_spline`; the plate lug is the groove
-  depth minus a 0.1 mm radial clearance. `test_no_plate_intersects_the_housing` fails
-  if they drift apart again.
-- **Oil port angles** are kept as `[22.5, 112.5, 205.5, 295.5]`, but flagged in the spec:
-  the last two break the 90-degree spacing and may have been meant as 202.5/292.5.
-- **Oil slot start direction** assumes KCL's first `tangentialArc` runs counter-clockwise
-  from `[0, -outer_r]`. Worth checking against Design Studio.
-- **Clutch pack pitch** (2 mm) is an estimate; `main.kcl` only had a 60 mm display spacing.
-
-All dimensions are still the estimates from the KCL. Replacing them with measured or
-FSM values is a matter of editing `specs/dccd.yaml` and updating each `source`.
+The GLB files are in metres with Y up, so they drop into Godot unscaled. Each node carries glTF
+`extras` (part and group ids), which Godot 4 imports as node metadata.
 
 ## 2004-2005 DCCD layout model
 

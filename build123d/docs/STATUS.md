@@ -38,6 +38,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   flanged drive gear bearing, needle bearings on the front drive pinion shaft, guides, seals, bolts.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
+- The original KCL port (its parts, spec, tests and the viewer's "Original KCL parts" model) was
+  removed on 2026-12-08; the 2004-2005 model replaced it.
 
 ## Open questions (what would settle each)
 
