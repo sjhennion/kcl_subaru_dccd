@@ -324,7 +324,8 @@ joined 1:1 to its neighbours. It adds no inertia and no degree of freedom, so a 
 components and stubs gives exactly the results of its real components. The 2004-2005 drivetrain
 (`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
 (root), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
-carrier, meshing the driven gear 22:22), and stubs for every stage beyond, out to the tyres.
+carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaft.json`: one rigid
+body on the driven gear's axis, splined 1:1 to it), and stubs for every stage beyond, out to the tyres.
 
 **Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
 driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its

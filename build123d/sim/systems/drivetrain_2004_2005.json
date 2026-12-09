@@ -50,15 +50,14 @@
   },
   {
    "id": "propshaft",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "two-piece propeller shaft with a centre bearing and universal joints"
+   "file": "components/propshaft.json",
+   "status": "modelled"
   },
   {
    "id": "rear_diff",
    "file": "components/stub_shaft.json",
    "status": "stub",
-   "stands_for": "rear differential"
+   "stands_for": "rear differential, T-type with a mechanical (clutch) LSD"
   },
   {
    "id": "rear_axles",
@@ -114,7 +113,7 @@
    "a": "propshaft.shaft",
    "b": "transfer_gears.driven_gear",
    "ratio": 1,
-   "note": "stub: spline to transfer_gears.driven_gear, 1:1 until propshaft is built"
+   "note": "sleeve yoke on the transfer driven gear's 25-tooth output spline"
   },
   {
    "type": "ratio",
@@ -175,7 +174,6 @@
    "front_diff",
    "front_axles",
    "front_wheels",
-   "propshaft",
    "rear_diff",
    "rear_axles",
    "rear_wheels"

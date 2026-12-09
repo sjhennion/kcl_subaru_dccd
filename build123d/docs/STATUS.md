@@ -36,6 +36,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   stub into the carrier) and driven gear with the rear drive shaft, 1:1, ~27 teeth, helical.
 - **Extension case** (`specs/extension_case_2004_2005.yaml`): casting (sized to its contents),
   flanged drive gear bearing, needle bearings on the front drive pinion shaft, guides, seals, bolts.
+- **Propeller shaft** (`specs/propshaft_2004_2005.yaml`, `drivetrain/propshaft.py`): two pieces, three
+  cross joints, centre bearing, flange coupling at the middle joint, joint to joint 574 and 706 mm, tubes
+  63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); yoke, cross and flange sizes
+  estimated; joints kept at 0 degrees, so one rigid body (8.2 kg) on the driven gear's axis. A viewer stage
+  that loads when switched on, kept out of the 2D sections.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -71,7 +76,14 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    `dccd_ecu` -> `sim/controllers/dccd_ecu_2004_2005.json` (`drivetrain/ecu.py`), `sim/dccd_ecu.js`,
    SPEC.md section 12; the viewer's Simulate tab drives the coil through it. Auto mode needs its
    logic documented, and the wheel speeds from the stages out to the tyres.
-3. **Rear driveline**: propshaft and R180 rear diff (3.90, documented); LSD type to be found.
+3. **Rear driveline**: ~~propshaft~~ (2026-12-08); the rear differential next. Documented (2004 service
+   manual, `specs/references.yaml` fsm_2004_di): T-type, mechanical (clutch) LSD, hypoid 3.900 (39/10),
+   180 mm ring gear, pinion on three bearings, larger companion flange; the LSD's cam (pressure rings
+   on the pinion shaft's V-cams) and clutch packs are described, but not its cam angle, plate counts or
+   preload. Building it needs: left and right outputs (the rear axle and wheel stubs split in two, a
+   left/right port pair), a body turning about a perpendicular axis (the pinion; the viewer turns bodies
+   about the case axis or a parallel one today), and the hypoid mesh as a 39:10 relation. Open: whether
+   2005 USDM cars kept the mechanical LSD (no 2005 source read yet).
 
 ## Conventions
 

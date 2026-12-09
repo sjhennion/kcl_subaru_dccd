@@ -1,0 +1,90 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "propshaft",
+ "name": "Propeller shaft: two pieces, three cross joints, centre bearing (2004-2005 STi)",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the shaft turns about a parallel axis through its `orbits.pivot` (the transfer driven gear's axis)"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "shaft"
+ ],
+ "bodies": [
+  {
+   "id": "shaft",
+   "inertia": 0.006490459016572937,
+   "mass": 8.204322840063911,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     5.198927590731272e-18,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "propshaft_sleeve_yoke",
+    "propshaft_front_cross",
+    "propshaft_front_shaft",
+    "propshaft_coupling_yoke",
+    "propshaft_center_cross",
+    "propshaft_rear_shaft",
+    "propshaft_rear_cross",
+    "propshaft_flange_yoke"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "propshaft_center_bearing"
+   ]
+  }
+ ],
+ "relations": [],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "shaft",
+   "role": "sleeve yoke on the transfer driven gear's output spline",
+   "via": {
+    "kind": "spline",
+    "teeth": 25,
+    "part": "propshaft_sleeve_yoke",
+    "outside": "transfer driven gear output spline"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "shaft",
+   "role": "flange yoke to the rear differential's companion flange",
+   "via": {
+    "kind": "flange",
+    "part": "propshaft_flange_yoke",
+    "outside": "rear differential companion flange"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/propshaft_2004_2005.yaml",
+  "documented": "two pieces, three cross joints, centre bearing, flange-coupling intermediate joint; joint to joint 574 and 706 mm; tubes 63.5 and 57.0 mm (service manual 2004 DS-2, DS-4)",
+  "estimate": "tube walls, yokes, crosses, flanges; joints kept at 0 degrees (driveline angles not published); inertia from the CAD parts (steel)",
+  "joints_mm": [
+   316.43,
+   890.43,
+   1596.43
+  ]
+ }
+}

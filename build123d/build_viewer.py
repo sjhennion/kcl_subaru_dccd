@@ -75,17 +75,23 @@ GROUP_NAMES = {
     "rear_output": "Rear output (transfer drive gear)",
     "transfer_driven": "Transfer driven gear (to the propshaft)",
     "extension": "Extension case",
+    "propshaft": "Propeller shaft",
 }
-DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0}
+DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
-# otherwise only when the stage is switched on (for stages most visitors do not need).
+# otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
+# False keeps a stage out of the 2D page's sections (the propeller shaft would shrink the DCCD to a line).
 STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
+    {"id": "propshaft", "name": "Propeller shaft", "load": False, "sections": False, "groups": ["propshaft"]},
 ]
+# The DCCD's own groups: their parts take their simulation bodies from the DCCD component; the
+# drivetrain's from their stage's component (transfer gears, propeller shaft).
+DCCD_GROUPS = ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output", "rear_output"]
 
 
 def part_numbers(label: str) -> list:
@@ -100,6 +106,8 @@ def part_numbers(label: str) -> list:
 def evidence(label):
     if label in transfer.EVIDENCE:
         return transfer.EVIDENCE[label]
+    if label in propshaft.EVIDENCE:
+        return propshaft.EVIDENCE[label]
     for prefix in sorted(extension_case.EVIDENCE, key=len, reverse=True):
         if label.startswith(prefix):
             return extension_case.EVIDENCE[prefix]
@@ -214,6 +222,7 @@ from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 from drivetrain.system import write as write_system  # noqa: E402
 from drivetrain import transfer  # noqa: E402
 from drivetrain import extension_case  # noqa: E402
+from drivetrain import propshaft  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
@@ -305,15 +314,21 @@ def export_job(stage_id: str, variant: str, fp: str) -> Path:
     return target
 
 
+def section_groups() -> list[str]:
+    """The groups the 2D sections cut: every stage's, less those marked sections: False."""
+    off = {g for st in STAGES if st.get("sections") is False for g in st["groups"]}
+    return [g for g in model.names() if g not in off]
+
+
 def sections_key(fp: str) -> str:
-    return cache.digest("sections", [model.key(g, "full", fp) for g in model.names()],
+    return cache.digest("sections", [model.key(g, "full", fp) for g in section_groups()],
                         cache.files_digest([HERE / "dccd" / "dccd_0405" / "sections.py"]))
 
 
 def sections_job(fp: str):
     """In a worker: the 2D sections of every part (the 2D page's data), cached."""
     def make():
-        groups = model.load(variant="full", log=lambda *_: None)
+        groups = model.load(section_groups(), variant="full", log=lambda *_: None)
         return sections(load_0405(), [p for ps in groups.values() for p in ps])
     return cache.json_result("sections", sections_key(fp), make)
 
@@ -362,7 +377,6 @@ def main(jobs: int = 4):
     groups_parts = model.load(variant="full", log=log)
     parts, groups = [], []
     driven = {p.label: p for p in groups_parts["transfer_driven"]}
-    static = {p.label for p in groups_parts["extension"]}
     for name, members in groups_parts.items():
         grp = {"id": name, "name": GROUP_NAMES.get(name, name),
                "explode": EXPLODE.get(name, DRIVETRAIN_EXPLODE.get(name, 5.5)),
@@ -379,12 +393,14 @@ def main(jobs: int = 4):
             ch = chain_of(p.label, name)
             if ch:
                 rec["chain"] = ch
-            rec["body"] = None if p.label in driven or p.label in static else body_of(p.label, spec)   # the simulation body it turns with
+            # the simulation body it turns with: the DCCD's from its spec, the others' from their components (below)
+            rec["body"] = body_of(p.label, spec) if name in DCCD_GROUPS else None
             parts.append(rec)
     solids = [p for ps in groups_parts.values() for p in ps]
-    sim = component(spec, [p for p in solids if p.label not in driven and p.label not in static])
+    sim = component(spec, [p for n in DCCD_GROUPS for p in groups_parts[n]])
     write_component(sim)
     transfer.write_component(list(driven.values()), next(p for p in solids if p.label == "transfer_drive_gear"))
+    propshaft.write_component(groups_parts["propshaft"])
     log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))

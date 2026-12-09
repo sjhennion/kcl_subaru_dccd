@@ -66,8 +66,10 @@ def test_stubs_carry_no_numbers_from_recall():
     for c in sysdoc["connections"]:
         if c["a"].split(".")[0] in stubs:
             assert c["type"] == "ratio" and c["ratio"] == 1
-        else:                                       # a built stage: the transfer gears, splined to the carrier
-            assert c["type"] == "ratio" and c["ratio"] == 1 and c["a"] == "transfer_gears.drive_gear" and c["b"] == "carrier"
+        else:                                       # a built stage, splined 1:1 to the stage before it
+            assert c["type"] == "ratio" and c["ratio"] == 1
+            assert (c["a"], c["b"]) in {("transfer_gears.drive_gear", "carrier"),
+                                        ("propshaft.shaft", "transfer_gears.driven_gear")}, c
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -205,8 +207,60 @@ def test_every_viewer_group_is_in_one_stage():
     from build_viewer import STAGES
     from conftest import dccd_build
     _, groups, outputs = dccd_build()
-    built = [*groups, *outputs, "transfer_driven", "extension"]   # drivetrain.model adds the last two
+    built = [*groups, *outputs, "transfer_driven", "extension", "propshaft"]   # drivetrain.model adds the last three
     staged = [g for s in STAGES for g in s["groups"]]
     assert len(staged) == len(set(staged)), "a group is in two stages"
     assert set(staged) == set(built)
     assert len({s["id"] for s in STAGES}) == len(STAGES)
+
+
+# --- Propeller shaft (specs/propshaft_2004_2005.yaml) ------------------------------------------
+from drivetrain import propshaft  # noqa: E402
+
+
+def test_propshaft_joint_to_joint_lengths_are_the_documented_ones():
+    spec = propshaft.load()
+    j1, j2, j3 = propshaft.layout(spec)["joints"]
+    assert (spec["front_joint_to_joint_mm"], spec["rear_joint_to_joint_mm"]) == (574, 706)   # DS-2, STi MT
+    assert abs((j2 - j1) - 574) < 1e-9 and abs((j3 - j2) - 706) < 1e-9
+    assert spec["construction"] == {"pieces": 2, "joints": 3, "joint_type": "cross", "intermediate_joint": "flange coupling",
+                                     "center_bearing": True, "status": "documented"}
+
+
+def test_propshaft_sleeve_yoke_covers_the_output_spline_and_sits_in_the_seal():
+    from conftest import drivetrain_group
+    spec, ps = propshaft.load(), {p.label: p for p in drivetrain_group("propshaft")}
+    s0, s1 = propshaft.layout(spec)["spline"]
+    bb = ps["propshaft_sleeve_yoke"].bounding_box()
+    assert bb.min.Z <= s0 + spec["sleeve_yoke"]["start_gap_mm"] + 1e-6 and bb.max.Z > s1, "engages the whole spline"
+    neck = extension_case.load()["case"]["neck"]
+    seal = extension_case.load()["propshaft_oil_seal"]
+    assert spec["sleeve_yoke"]["journal_od_mm"] < seal["id_mm"] <= neck["bore_mm"]
+
+
+def test_propshaft_parts_are_valid_and_clear_of_each_other_and_the_case():
+    from itertools import combinations
+    from conftest import drivetrain_group
+    ps = drivetrain_group("propshaft")
+    assert [p.label for p in ps] == list(propshaft.COLOURS) and all(p.is_valid and len(p.solids()) == 1 for p in ps)
+    near = drivetrain_group("extension") + drivetrain_group("transfer_driven")
+    for a, b in list(combinations(ps, 2)) + [(a, b) for a in ps for b in near]:
+        ba, bb = a.bounding_box(), b.bounding_box()
+        if (ba.max.X < bb.min.X or bb.max.X < ba.min.X or ba.max.Y < bb.min.Y or bb.max.Y < ba.min.Y
+                or ba.max.Z < bb.min.Z or bb.max.Z < ba.min.Z):
+            continue
+        common = a & b
+        vol = sum(s.volume for s in common.solids()) if common else 0.0
+        assert vol < 0.5, f"{a.label} overlaps {b.label} by {vol:.2f} mm^3"
+
+
+def test_propshaft_component_matches_the_parts():
+    from conftest import assert_same, drivetrain_group
+    doc = json.loads(propshaft.COMPONENT.read_text(encoding="utf-8"))
+    want = json.loads(json.dumps(propshaft.component(propshaft.load(), DCCD, drivetrain_group("propshaft"))))
+    assert_same(want, doc)   # if this fails: run build_viewer.py
+    shaft = next(b for b in doc["bodies"] if b["id"] == "shaft")
+    assert 5 < shaft["mass"] < 15 and shaft["orbits"]["carrier"] == "ground"
+    driven = next(b for b in json.loads(transfer.COMPONENT.read_text(encoding="utf-8"))["bodies"] if b["id"] == "driven_gear")
+    assert shaft["orbits"]["pivot"] == driven["orbits"]["pivot"], "the shaft turns on the driven gear's axis"
+

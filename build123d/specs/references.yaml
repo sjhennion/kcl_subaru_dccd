@@ -17,6 +17,41 @@ sources:
       transfer gear helical, 1.000; front and rear final drive hypoid, 3.900. Exploded view MT-00945
       (6MT-7); transfer drive gear MT-00505..00509 (6MT-56/57); transfer driven gear MT-00951,
       MT-00511..00514 (6MT-58/59); thrust washer tables 6MT-51/52; centre differential MT-00952 (6MT-60).
+  fsm_2004_ds:
+    title: "2004 Subaru Impreza service manual, Chassis: Drive Shaft System (DS), and Mechanism and Function: Propeller Shaft"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-08 (05. CHASSIS/06. DRIVE SHAFT SYSTEM; 08. MECHANISM AND FUNCTION/42.). DS-2 spec table:
+      STi propeller shaft type UJ; joint to joint L1 574 mm (MT), L2 706 mm; tube D1 63.5 mm (read as the
+      UJ shafts' size; the table also lists 70 mm, the DOJ shaft's), D2 57.0 mm. DS-4 (mechanism, DS-00223):
+      STi shaft two pieces, three joints, flange-coupling intermediate joint, centre bearing. DS-5/DS-15:
+      flange yoke to rear differential 38 N.m (T1), centre bearing to body 52 N.m (T2); sleeve yoke into the
+      transmission. DS-3/DS-4: front drive shaft (STi) BJ92+DOJ87, 28 mm, 250 mm; rear drive shaft (STi)
+      BJ87+DOJ87, 25 mm, 295.2 mm, one identification protrusion (same both sides).
+  fsm_2004_di:
+    title: "2004 Subaru Impreza service manual, Chassis: Differentials (DI), and Mechanism and Function: Rear Differential, LSD"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-08 (05. CHASSIS/04. DIFFERENTIALS; 08. MECHANISM AND FUNCTION/40.). DI-2 table: STi 6MT rear
+      differential "T-type model with LSD", LSD mechanical, identification HK, hypoid, 3.900 (39/10), oil
+      0.9-1.1 L GL-5 (for mechanical LSD). DI-3 (mechanism): STi drive gear hypoid, nominal diameter 180 mm;
+      drive pinion on three bearings; larger companion flange; oil temperature switch opens above 150 C:
+      warning light and the centre differential toward lock. DI-4: backlash 0.10-0.20 mm (crown to pinion)
+      and 0.1-0.2 mm (side gears); bearing preload 24.1-38.6 N at the companion flange bolt hole. DI-9 to
+      DI-14 (mechanical LSD): pressure rings with V-grooves on four lugs in the case; the pinion shaft's
+      chamfered ends as cams (axial load P = F cot theta); friction plates (case) and disks (side gears,
+      4 or 6 lugs); spring plates and disks (Belleville) for the initial torque; not serviceable in parts.
+      DI-22/DI-24: the rear drive shafts' DOJs come out of and plug into the differential.
+  fsm_2004_spc:
+    title: "2004 Subaru Impreza service manual, General Information: Specifications (SPC)"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-08. STi 6MT: final reduction front and rear hypoid 3.900, transfer helical 1.000; tyres
+      225/45R17 90W; curb weight 863 kg front, 613 kg rear (1,476 kg); tread 1,490 mm front, 1,485 mm rear
+      (STi column); rear differential oil 1.0 L.
   user_manuals_2026_12:
     title: "Subaru service manual sections supplied by the user (2026-12-08): 6MT Manual Transmission and Differential (132 pp), 6MT Diagnostics (58 pp), Control Systems (50 pp), Wiring System (198 pp)"
     kind: Subaru factory service manual sections; PDFs made Feb 2006, contents for the 2004-2005 box

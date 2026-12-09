@@ -31,7 +31,7 @@ def builders(dccd_spec=None) -> dict:
     from build123d import Color
 
     from dccd.dccd_0405.assembly import colored, group_builders
-    from drivetrain import extension_case, transfer
+    from drivetrain import extension_case, propshaft, transfer
 
     def driven():
         members = transfer.parts()
@@ -46,9 +46,16 @@ def builders(dccd_spec=None) -> dict:
             m.color = Color(*next(v for k, v in by_len if m.label.startswith(k)))
         return members
 
+    def shaft():
+        members = propshaft.parts()
+        for m in members:
+            m.color = Color(*propshaft.COLOURS[m.label])
+        return members
+
     b = {name: (lambda make=make: colored(make())) for name, make in group_builders(dccd_spec).items()}
     b["transfer_driven"] = driven
     b["extension"] = extension            # not "extension_case": that is a part
+    b["propshaft"] = shaft
     return b
 
 

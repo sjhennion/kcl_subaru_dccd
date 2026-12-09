@@ -199,6 +199,12 @@ function addIndexStripe(part){
 // others are fetched the first time they are switched on in the parts panel.
 let stageNodes={},stageLoading={};          // stage id -> its scene once loaded / its pending load
 function stageOf(o){for(let x=o;x;x=x.parent)if(x.userData.stage)return x.userData.stage;return null;}
+// What the view buttons frame and the section slider spans: everything shown (recomputed when a stage
+// is loaded or switched; the camera stays until a view button is pressed).
+function frameShown(){
+  const box=new THREE.Box3();pivot.updateMatrixWorld(true);
+  for(const m of meshes){let on=true;for(let x=m;x;x=x.parent)if(!x.visible){on=false;break;}if(on)box.expandByObject(m);}
+  if(box.isEmpty())return;box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;}
 function loadStage(m,s){
   if(stageLoading[s.id])return stageLoading[s.id];
   return stageLoading[s.id]=(async()=>{
@@ -228,14 +234,14 @@ function collect(root,m){
 }
 async function setStage(id,on){
   const m=cur,s=m&&m.stages.find(x=>x.id===id);if(!s)return;
-  if(stageNodes[id]){stageNodes[id].visible=on;if(!on&&selected&&stageOf(selected)===id)showSel(null);else applyAll();return;}
+  if(stageNodes[id]){stageNodes[id].visible=on;frameShown();if(!on&&selected&&stageOf(selected)===id)showSel(null);else applyAll();return;}
   if(!on)return;
   const note=document.querySelector('.stg[data-s="'+id+'"] .sz');if(note)note.textContent='loading…';
   try{await loadStage(m,s);}catch(err){if(note)note.textContent='could not load';return;}
   if(cur!==m)return;
   if(note)note.textContent='';
   stageNodes[id].visible=!!document.querySelector('.stg[data-s="'+id+'"] input')?.checked;
-  applyAll();
+  frameShown();applyAll();
 }
 
 async function loadModel(m){
@@ -247,7 +253,7 @@ async function loadModel(m){
   selected=null;showSel(null);
   await Promise.all(m.stages.filter(s=>s.load).map(s=>loadStage(m,s)));
   if(cur!==m)return;
-  const box=new THREE.Box3().setFromObject(pivot);box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;
+  frameShown();
   $('cut').min=-1;$('cut').max=1;
   buildPanel(m);panel.init(m);applyAll();view('iso');
   if(!renderer){

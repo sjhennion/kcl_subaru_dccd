@@ -135,7 +135,7 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     # bores: rear bearing cup, washer and oil plate; the shaft through the wall and neck; the seal
     rb = tw["rear"]
     case -= Pos(ax, ay, z1) * Cylinder(rb["cup_od"] / 2, zw + 0.9 + spec["oil_plate"]["thickness_mm"] - z1 + 0.01, align=A)
-    case -= Pos(ax, ay, z1) * Cylinder(16, neck["end_z_mm"] - z1 + 1, align=A)
+    case -= Pos(ax, ay, z1) * Cylinder(neck["bore_mm"] / 2, neck["end_z_mm"] - z1 + 1, align=A)   # the sleeve yoke's room
     seal = spec["propshaft_oil_seal"]
     zs = neck["end_z_mm"] - seal["width_mm"]
     case -= Pos(ax, ay, zs) * Cylinder(seal["od_mm"] / 2, seal["width_mm"] + 1, align=A)

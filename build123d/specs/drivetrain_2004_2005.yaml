@@ -67,18 +67,38 @@ stages:
       drive gear's needle bearings (pending the drive spline question in specs/dccd_2004_2005.yaml).
 
   propshaft:
-    status: stub
-    stands_for: two-piece propeller shaft with a centre bearing and universal joints
-    connects: {to: transfer_gears.driven_gear, kind: spline}
-    evidence_needed: [lengths, tube diameters and wall, joint types, mass]
+    status: modelled
+    spec: specs/propshaft_2004_2005.yaml
+    component: sim/components/propshaft.json
+    stands_for: two-piece propeller shaft, three cross joints, centre bearing, flange coupling at the middle joint
+    connects: {to: transfer_gears.driven_gear, kind: spline, body: shaft,
+               via: "sleeve yoke on the transfer driven gear's 25-tooth output spline"}
+    note: >
+      Documented (service manual 2004 DS-2, DS-4): two pieces, three cross joints (UJ), centre bearing,
+      flange-coupling intermediate joint, joint to joint 574 and 706 mm, tubes 63.5 and 57.0 mm. The model
+      keeps the joints at 0 degrees (driveline angles not published), so the shaft is one rigid body at the
+      driven gear's speed.
+    evidence_still_needed: [tube walls, yoke and cross sizes, driveline angles, mass]
   rear_diff:
     status: stub
-    stands_for: rear differential
+    stands_for: rear differential, T-type with a mechanical (clutch) LSD
     connects: {to: propshaft.shaft, kind: flange}
-    recalled: >
-      R180 housing; final drive about 3.9:1 (must match the front); LSD type differs by year and
-      market (helical or clutch type). All unverified.
-    evidence_needed: [final drive tooth counts, LSD type for 2004 and 2005 USDM, dimensions]
+    documented: >
+      Service manual 2004 (fsm_2004_di): STi rear differential "T-type model with LSD", LSD type
+      mechanical, identification HK, hypoid gear 3.900 (39/10), oil 0.9-1.1 L GL-5 (DI-2); drive (ring)
+      gear nominal diameter 180 mm, drive pinion on three bearings, a larger companion flange than other
+      models (DI-3); crown gear to pinion backlash 0.10-0.20 mm, side gear backlash 0.1-0.2 mm, bearing
+      preload 24.1-38.6 N at the companion flange bolt hole (DI-4). Mechanical LSD (DI-9 to DI-14): pressure
+      rings with V-grooves driven by the case on four lugs; the pinion shaft's chamfered ends sit in the
+      grooves as cams, so driving torque gives an axial load P = F cot(theta) that clamps a clutch pack on
+      each side (friction plates on the case, friction disks on the side gears, 4 or 6 inner lugs);
+      spring plates and disks (Belleville) give an initial torque. The rear drive shafts' inner joints (DOJ)
+      plug into the side gears (DI-22, DI-24). The oil temperature switch opens above 150 C: a warning light, and
+      the centre differential is driven toward lock (DI-3; the DCCD module's input).
+    not_documented: [cam angle, plate counts, initial (preload) torque, dimensions beyond the ring gear size]
+    open: >
+      2005: the 2004 manual's mechanical LSD is documented; whether 2005 USDM cars kept it is not yet
+      checked against a 2005 source.
   rear_axles:
     status: stub
     stands_for: rear half shafts with CV joints (left and right)

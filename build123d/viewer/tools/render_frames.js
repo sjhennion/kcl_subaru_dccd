@@ -13,7 +13,7 @@ const EVC={documented:'#1d4ed8',photo:'#0891b2',drawing:'#9a9ea6',estimate:'#ff4
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
   const p=await b.newPage();await p.goto('http://localhost:8790/tools/frames.html');await p.waitForFunction('window.ready');
   for(const m of data.models){
-    const opts={models:m.stages.map(s=>'../'+s.file),bg:'#dfe1e4',n:N,states:STATES,evColours:EVC,partIds:m.parts.map(x=>x.id),
+    const opts={models:m.stages.filter(s=>s.load).map(s=>'../'+s.file),bg:'#dfe1e4',n:N,states:STATES,evColours:EVC,partIds:m.parts.map(x=>x.id),
       evidence:Object.fromEntries(m.parts.map(x=>[x.id,x.evidence])),explode:Object.fromEntries(m.groups.map(g=>[g.id,g.explode]))};
     const out=await p.evaluate(o=>window.renderAll(o),opts);
     for(const [st,frames] of Object.entries(out)){

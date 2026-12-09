@@ -1,0 +1,73 @@
+# Propeller shaft of the 2004-2005 USDM WRX STi: from the transfer driven gear's output spline (in the
+# extension case's neck) back to the rear differential's companion flange.
+#
+# Units: mm. Axial positions are in the DCCD's CAD frame (case axis +Z, rearward; front of the case at
+# z = 0). The shaft runs on the transfer driven gear's axis (transfer_gears_2004_2005.yaml): the real
+# driveline has small joint angles, not documented, so the model keeps it straight (all three joints at
+# 0 degrees, where a cross joint turns at an exactly constant ratio of 1).
+# Status words as in the other specs: documented (a source states it), figure (read off a drawing),
+# estimate (chosen to fit, with the reason).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004_ds]           # specs/references.yaml
+
+construction:                    # documented: fsm_2004_ds DS-4 (figure DS-00223), DS-2 spec table
+  pieces: 2                      # "two-piece design that uses three joints"
+  joints: 3
+  joint_type: cross              # "UJ" for the STi (the other turbo models use a DOJ centre joint)
+  intermediate_joint: flange coupling   # "A flange coupling type intermediate joint is used"
+  center_bearing: true
+  status: documented
+
+# Joint-to-joint lengths (cross centre to cross centre): documented, DS-2 spec table, STi column.
+front_joint_to_joint_mm: 574     # L1, MT (the AT row is blank for the STi)
+rear_joint_to_joint_mm: 706      # L2
+
+front_tube:
+  od_mm: 63.5                    # documented: DS-2 D1. The extracted table reads "D1 63.5 70" across three
+                                 # model columns; 63.5 is taken as the cross-joint (UJ) shafts' size, the
+                                 # STi being one, and 70 the DOJ shaft's. Check against the drawing DS-00001.
+  wall_mm: 1.6                   # estimate: a typical drawn steel drive shaft tube
+rear_tube:
+  od_mm: 57.0                    # documented: DS-2 D2, every model
+  wall_mm: 1.6                   # estimate
+
+sleeve_yoke:                     # the front shaft's sliding end, on the transfer driven gear's output spline
+  journal_od_mm: 37.9            # estimate: rides in the propeller shaft oil seal (38 mm bore, also an estimate)
+  start_gap_mm: 2                # estimate: its front end 2 mm behind the spline's start (full engagement)
+  journal_beyond_spline_mm: 20   # estimate
+  hub_od_mm: 50                  # estimate
+  status: documented (sleeve yoke into the transmission, DS-15 installation) / estimate (sizes)
+
+joints:                          # estimate (sizes): crosses and the yoke ears that hold them
+  front_center_z_after_spline_mm: 60   # estimate: the front cross's centre behind the output spline's end
+  cross: {journal_d_mm: 16, span_mm: 74, cup_od_mm: 26, cup_length_mm: 14}
+  yoke_ear: {width_mm: 30, thickness_mm: 9, reach_mm: 34}   # ears reach back/forward from the hub to the cross
+
+center_bearing:                  # documented: present, bolted to the body (DS-15: 52 N.m); sizes estimate
+  ahead_of_center_joint_mm: 80   # estimate
+  bore_mm: 30
+  od_mm: 62
+  width_mm: 18
+  mount_od_mm: 110               # rubber mount and bracket round the bearing
+  bracket_bolt_torque_nm: 52     # documented: DS-5 T2, DS-15 (center bearing to body)
+  status: documented (place, torque) / estimate (sizes)
+
+coupling:                        # the intermediate joint: the front shaft's flange bolts to the centre joint's flange yoke
+  od_mm: 90                      # estimate
+  thickness_mm: 8                # estimate, each flange
+  ahead_of_center_joint_mm: 50   # estimate: clears the yoke ears' reach (34) plus the flange (8)
+  bolts: 4                       # estimate
+
+rear_flange_yoke:                # bolts to the rear differential's companion flange
+  od_mm: 100                     # estimate: the STi's companion flange is larger than other models' (fsm_2004_di DI-3);
+                                 # no size published
+  thickness_mm: 10
+  behind_rear_joint_mm: 55       # estimate: clears the yoke ears' reach (34) plus the flange (10)
+  bolts: 4                       # estimate
+  bolt_torque_nm: 38             # documented: DS-5 T1, DS-15 (flange yoke to rear differential)
+
+simulation:
+  component: propshaft
+  density_kg_m3: 7850            # steel, as every part until materials are known
+  status: rigid, one body (the joints at 0 degrees turn the shafts together exactly); no torsional compliance

@@ -40,6 +40,8 @@ case:
   neck:                      # round the transfer driven shaft, out to the propeller shaft
     od_mm: 72
     end_z_mm: 228            # the output spline runs on to z 256 so the slip yoke has room to engage
+    bore_mm: 40              # estimate: the propeller shaft's sleeve yoke (37.9 mm, propshaft_2004_2005.yaml) slides
+                             # in the neck on the output spline, through the seal at its end
   bosses:                    # for parts left to the gearbox (holes and bosses only)
     selector_rod: {angle_deg: 140, r_mm: 95, z_mm: [90, 140], d_mm: 26}   # oil seal (15), MT-00945
     reverse_check: {angle_deg: 300, r_mm: 100, z_mm: [80, 125], d_mm: 30}   # shaft (22), plug (27-30)
