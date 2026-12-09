@@ -55,6 +55,12 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 .tree{max-height:330px;overflow:auto;margin:0 -6px}
 .grp{border-top:1px solid var(--line)}
 .grp:first-child{border-top:0}
+/* Drivetrain stage headings in the 3D page's parts tree (each stage is its own model file). */
+.stg{display:flex;align-items:center;gap:8px;padding:10px 6px 4px;border-top:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.stg:first-child{border-top:0;padding-top:4px}
+.stg label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;min-height:28px}
+.stg .sz{font-weight:400;text-transform:none;letter-spacing:0}
+.stg+.grp{border-top:0}
 .grow{display:flex;align-items:center;gap:8px;padding:6px}
 .grow button{flex:1;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-weight:500;cursor:pointer;min-height:32px;padding:0}
 .grow span{color:var(--mute);font-size:13px}

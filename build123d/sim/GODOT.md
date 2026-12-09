@@ -127,7 +127,7 @@ reference engine produces the expected values. Copy these into the Godot project
 - `sim/components/*.json`
 - `sim/conformance/scenarios.json` and `sim/conformance/*.expected.json`
 - `sim/schema/drivetrain-component.schema.json` (to validate on load, if wanted)
-- the model (`viewer/models/*.glb`, built by `build_viewer.py`)
+- the model (`viewer/models/<model>/<stage>.glb`, one file per drivetrain stage, built by `build_viewer.py`)
 
 `component_sha256` in each expected file lets the Godot tests confirm that the copied component
 is the one the vectors were made from. A Git submodule, or a small copy script run from CI,

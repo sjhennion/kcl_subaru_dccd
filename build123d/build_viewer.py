@@ -6,15 +6,19 @@ The viewer opens on a 2D page (viewer/index.html: sections of the parts drawn on
 no WebGL); viewer/3d.html explodes and sections the 3D model in the browser,
 so only the assembled models are exported. Part metadata (group, volume, mass,
 evidence level, source) is written to data/model.json from the specs.
+
+The 3D model is split by drivetrain stage (STAGES): one glTF file per stage, all in the same
+frame, so the page loads the stages it shows and fetches the others when they are switched on.
 """
 import base64
 import json
+import shutil
 import struct
 import subprocess
 from datetime import date
 from pathlib import Path
 
-from build123d import export_gltf
+from build123d import Compound, export_gltf
 
 from dccd.gltf import add_extras
 from dccd.dccd_0405.assembly import EXPLODE, dccd_0405
@@ -62,6 +66,15 @@ GROUP_NAMES = {
     "extension": "Extension case",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0}
+# Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
+# stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
+# otherwise only when the stage is switched on (for stages most visitors do not need).
+STAGES = [
+    {"id": "dccd", "name": "DCCD", "load": True,
+     "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
+    {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
+    {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
+]
 
 
 def with_drivetrain(asm):
@@ -218,6 +231,7 @@ def dims(p):
 def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     """Export and tag every part node (extras.pid) and group node (extras.gid)."""
     path = OUT / "models" / f"{name}.glb"
+    path.parent.mkdir(parents=True, exist_ok=True)
     export_gltf(asm, path, binary=True, linear_deflection=linear_deflection, angular_deflection=angular_deflection)
     merge_primitives(path)
     tags = {}
@@ -235,6 +249,28 @@ def export(asm, name, linear_deflection=0.02, angular_deflection=0.2):
     add_extras(path, tags)
     glb_to_gltf_json(path)
     return path
+
+
+def export_stages(asm, model_id, **tessellation) -> list[dict]:
+    """One model file per drivetrain stage (STAGES), at models/<model_id>/<stage>.gltf.json.
+    The groups keep their places, so the stage files line up when the page loads them together."""
+    groups = list(asm.children)
+    by_id = {g.label: g for g in groups}
+    staged = [g for s in STAGES for g in s["groups"]]
+    unknown, missing = sorted(set(by_id) - set(staged)), sorted(set(staged) - set(by_id))
+    if unknown or missing or len(staged) != len(set(staged)):
+        raise ValueError(f"STAGES must list every group once: not in a stage {unknown}, not built {missing}")
+    out = []
+    try:
+        for s in STAGES:
+            sub = Compound(children=[by_id[g] for g in s["groups"]], label=f"{model_id}_{s['id']}")
+            glb = export(sub, f"{model_id}/{s['id']}", **tessellation)
+            js = glb.with_suffix(".gltf.json")
+            out.append({"id": s["id"], "name": s["name"], "load": s["load"], "groups": s["groups"],
+                        "file": js.relative_to(OUT).as_posix(), "bytes": js.stat().st_size})
+    finally:
+        asm.children = groups          # the groups moved into each stage's compound: put them back
+    return out
 
 
 def bodies_by_part(system: dict) -> dict:
@@ -255,6 +291,7 @@ def write_component(doc: dict) -> None:
 
 
 def main():
+    shutil.rmtree(OUT / "models", ignore_errors=True)       # generated: no stale model files left behind
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(parents=True, exist_ok=True)
 
@@ -267,7 +304,8 @@ def main():
     static = {p.label for p in next(g for g in asm.children if g.label == "extension").children}
     for g in asm.children:
         grp = {"id": g.label, "name": GROUP_NAMES.get(g.label, g.label),
-               "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5))}
+               "explode": EXPLODE.get(g.label, DRIVETRAIN_EXPLODE.get(g.label, 5.5)),
+               "stage": next((s["id"] for s in STAGES if g.label in s["groups"]), None)}
         groups.append(grp)
         for p in g.children:
             level, note = evidence(p.label)
@@ -282,13 +320,13 @@ def main():
                 rec["chain"] = ch
             rec["body"] = None if p.label in driven or p.label in static else body_of(p.label, spec)   # the simulation body it turns with
             parts.append(rec)
-    export(asm, "dccd_2004_2005")
-    # A light copy for the single-file phone viewer: flat pilot plates (the waffle facing is half
-    # the model's triangles) and a coarser mesh.
+    stages = export_stages(asm, "dccd_2004_2005")
+    # A light copy for the single-file phone viewer (it inlines these; they are not served):
+    # flat pilot plates (the waffle facing is half the model's triangles) and a coarser mesh.
     import copy
     light = copy.deepcopy(spec)
     light["clutches"]["pilot"].pop("plate_waffle", None)
-    export(with_drivetrain(dccd_0405(light)), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
+    export_stages(with_drivetrain(dccd_0405(light)), "dccd_2004_2005_light", linear_deflection=0.1, angular_deflection=0.6)
     solids = [p for g in asm.children for p in g.children]
     # 2D sections for the default (no WebGL) page.
     (OUT / "data" / "sections.json").write_text(json.dumps(sections(spec, solids), separators=(",", ":")), encoding="utf-8", newline="\n")
@@ -312,7 +350,7 @@ def main():
         "built": date.today().isoformat(),
         "commit": commit(),
         "models": [
-            {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "file": "models/dccd_2004_2005.gltf.json",
+            {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "stages": stages,
              "groups": groups, "parts": parts, "chain": chain_info, "sim": system, "sim_components": sim_components,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
@@ -333,9 +371,9 @@ def main():
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     print(bundle_standalone())
-    for f in sorted((OUT / "models").glob("*")):
-        print(f.name, f.stat().st_size)
-    print(len(parts), "parts")
+    for f in sorted((OUT / "models").rglob("*.gltf.json")):
+        print(f.relative_to(OUT / "models").as_posix(), f.stat().st_size)
+    print(len(parts), "parts in", len(stages), "stages")
 
 
 def bundle_standalone():

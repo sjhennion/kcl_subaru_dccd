@@ -2,7 +2,8 @@
 // Usage: node viewer/tools/stage_site.js   (npm run site; run after python build_viewer.py)
 // The pages, scripts, lib/ and what the build writes (models/, data/, sim/, standalone*.html, and
 // frames/ when render_frames.js has run) go in; the build tools in tools/ do not, nor the .glb
-// models: the pages load the .gltf.json copies (the same model, embedded data), never the .glb.
+// models (the pages load the .gltf.json copies: the same model, embedded data), nor the light
+// models (standalone_3d.html carries them inline).
 const fs = require("fs"), path = require("path");
 
 const root = path.resolve(__dirname, "..");
@@ -25,6 +26,7 @@ const big = [];
   fs.mkdirSync(to, { recursive: true });
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {
     if (SKIP.has(e.name) || e.name.endsWith(".py") || e.name.endsWith(".glb")) continue;
+    if (e.isDirectory() && e.name.endsWith("_light") && path.basename(from) === "models") continue;   // inlined in standalone_3d.html
     const s = path.join(from, e.name), d = path.join(to, e.name);
     if (e.isDirectory()) { copy(s, d); continue; }
     const size = fs.statSync(s).size;

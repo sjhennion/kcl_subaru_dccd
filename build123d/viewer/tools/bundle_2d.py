@@ -65,9 +65,11 @@ def main_3d(out: Path = VIEWER / "standalone_3d.html", link_2d: str = "index.htm
         m.pop("frames", None)           # no pre-rendered fallback: this build needs WebGL
         m["name"] += " (light)"
         m["facts"] = m["facts"] + [["This build", "Single file for phones: flat pilot plates, coarser mesh"]]
-    gltf = (VIEWER / "models" / f"{model_id}_light.gltf.json").read_text(encoding="utf-8")
-    blocks = (f'<script type="application/json" id="data-model">{script_safe(json.dumps(data, separators=(",", ":")))}</script>\n'
-              f'<script type="application/json" id="gltf-{model_id}">{script_safe(gltf)}</script>\n')
+    blocks = f'<script type="application/json" id="data-model">{script_safe(json.dumps(data, separators=(",", ":")))}</script>\n'
+    for m in data["models"]:            # every stage's light model, inlined (the page asks for gltf-<model>-<stage>)
+        for s in m["stages"]:
+            gltf = (VIEWER / "models" / f"{model_id}_light" / f"{s['id']}.gltf.json").read_text(encoding="utf-8")
+            blocks += f'<script type="application/json" id="gltf-{model_id}-{s["id"]}">{script_safe(gltf)}</script>\n'
     assert page.count("<body>") == 1
     page = page.replace("<body>", "<body>\n" + blocks, 1)
     page = page.replace('href="index.html" id="to2d"', f'href="{link_2d}" id="to2d"', 1)

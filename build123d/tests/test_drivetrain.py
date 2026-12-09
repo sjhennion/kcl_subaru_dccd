@@ -171,3 +171,16 @@ def test_part_numbers_name_real_parts_and_cite_sources(built, case_parts):
             assert all(str(n).strip() for n in nums), key
             src = str(e["source"]).split()[0]
             assert src.startswith("http") or src in refs, f"{key}: source {src} is not in references.yaml"
+
+
+def test_every_viewer_group_is_in_one_stage():
+    # build_viewer.py exports one model file per drivetrain stage (STAGES); a group in no stage
+    # would drop out of the 3D model, and one in two stages would be drawn twice.
+    from build_viewer import STAGES
+    from conftest import dccd_build
+    _, groups, outputs = dccd_build()
+    built = [*groups, *outputs, "transfer_driven", "extension"]   # with_drivetrain() adds the last two
+    staged = [g for s in STAGES for g in s["groups"]]
+    assert len(staged) == len(set(staged)), "a group is in two stages"
+    assert set(staged) == set(built)
+    assert len({s["id"] for s in STAGES}) == len(STAGES)

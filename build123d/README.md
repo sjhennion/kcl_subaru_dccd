@@ -70,11 +70,14 @@ or the gear module), a clean ring-gear count, pilot plate count, plate thickness
 through the planetary with the real gear teeth, and a cross-section through the axis) drawn
 on a canvas from `viewer/data/sections.json`, with the parts list and the simulation; the
 end view turns with the simulation. It works where WebGL does not (e.g. inside some app web
-views) and downloads about 0.3 MB instead of the 16 MB model.
+views) and downloads about 0.3 MB instead of the 3D model.
 `viewer/3d.html` is a three.js page to inspect the current model: orbit,
 explode, a movable section plane, click a part for its size, mass and evidence,
-and colour parts by how well each is known. `python build_viewer.py` writes the
-files it loads (`viewer/models/*.glb`, `viewer/data/model.json`); then
+and colour parts by how well each is known. The model is split by drivetrain stage (DCCD,
+transfer gears, extension case; `STAGES` in `build_viewer.py`): one file per stage, which the
+parts panel can switch on and off, and a stage not marked `load` is fetched only when switched
+on. `python build_viewer.py` writes the files it loads (`viewer/models/<model>/<stage>.gltf.json`,
+`viewer/data/model.json`); then
 `node viewer/tools/render_frames.js` (Playwright + Chromium) renders the
 turntable frames the page falls back to where WebGL is unavailable, such as
 the Claude iOS app. Serve the

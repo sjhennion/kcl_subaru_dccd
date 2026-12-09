@@ -147,11 +147,17 @@ function material(src){
   return m;
 }
 
-async function fetchBytes(url){
+// Download progress over the stage files that load together (url -> [bytes so far, size]).
+const progress={};
+function showProgress(){let g=0,t=0;for(const k in progress){g+=progress[k][0];t+=progress[k][1];}
+  $('load').textContent='Loading model… '+(g/1e6).toFixed(1)+(t?' of '+(t/1e6).toFixed(1):'')+' MB';}
+async function fetchBytes(url,size){
   const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
-  const total=+r.headers.get('Content-Length')||0,reader=r.body.getReader(),chunks=[];let got=0;
-  for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;
-    $('load').textContent='Loading model… '+(got/1e6).toFixed(1)+(total?' of '+(total/1e6).toFixed(1):'')+' MB';}
+  // size: the file's size from model.json. The body arrives decompressed, so a Content-Length
+  // (the compressed size, when the host sends one) would not match the bytes counted here.
+  const total=size||+r.headers.get('Content-Length')||0,reader=r.body.getReader(),chunks=[];let got=0;
+  progress[url]=[0,total];
+  for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;progress[url][0]=got;showProgress();}
   const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length;}return buf.buffer;
 }
 
@@ -187,30 +193,59 @@ function addIndexStripe(part){
   const m=new THREE.Mesh(geo,mat);m.position.set(r*0.98,0,zmin+len/2);m.name='indexStripe';part.add(m);
 }
 
-async function loadModel(m){
-  cur=m;
-  $('load').style.display='grid';$('load').textContent='Loading model…';
-  if(model){pivot.remove(model);model.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});}
-  meshes=[];parts=[];groups={};selected=null;showSel(null);
-  // The single-file build inlines the model (a <script type="application/json" id="gltf-<model id>">).
-  const el=document.getElementById('gltf-'+m.id);
-  const buf=el?new TextEncoder().encode(el.textContent).buffer:await fetchBytes(m.file);
-  $('load').textContent='Preparing model…';
-  const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(gltfJsonToGlb(buf),'',res,rej));
-  model=gltf.scene;pivot.add(model);
-  const info=Object.fromEntries(m.parts.map(p=>[p.id,p]));
-  model.traverse(o=>{
-    if(o.userData.pid){o.userData.info=info[o.userData.pid]||{id:o.userData.pid};o.userData.meshes=[];o.userData.base=o.position.clone();o.userData.bq=o.quaternion.clone();o.userData.dz=0;parts.push(o);}
+// The model is split by drivetrain stage (build_viewer.STAGES): one file per stage, all in the
+// same frame, added side by side under `model`. Stages marked `load` come with the model; the
+// others are fetched the first time they are switched on in the parts panel.
+let stageNodes={},stageLoading={};          // stage id -> its scene once loaded / its pending load
+function stageOf(o){for(let x=o;x;x=x.parent)if(x.userData.stage)return x.userData.stage;return null;}
+function loadStage(m,s){
+  if(stageLoading[s.id])return stageLoading[s.id];
+  return stageLoading[s.id]=(async()=>{
+    // The single-file build inlines each stage (a <script type="application/json" id="gltf-<model>-<stage>">).
+    const el=document.getElementById('gltf-'+m.id+'-'+s.id);
+    const buf=el?new TextEncoder().encode(el.textContent).buffer:await fetchBytes(s.file,s.bytes);
+    const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(gltfJsonToGlb(buf),'',res,rej));
+    if(cur!==m)return;                    // another model was picked while this one loaded
+    const root=gltf.scene;root.userData.stage=s.id;model.add(root);stageNodes[s.id]=root;
+    collect(root,m);
+  })().catch(err=>{delete stageLoading[s.id];throw err;});
+}
+function collect(root,m){
+  const info=Object.fromEntries(m.parts.map(p=>[p.id,p])),added=[];
+  root.traverse(o=>{
+    if(o.userData.pid){o.userData.info=info[o.userData.pid]||{id:o.userData.pid};o.userData.meshes=[];o.userData.base=o.position.clone();o.userData.bq=o.quaternion.clone();o.userData.dz=0;parts.push(o);added.push(o);}
     if(o.userData.gid){const g=m.groups.find(x=>x.id===o.userData.gid);if(g)groups[g.id]={node:o,base:o.position.clone(),f:g.explode,g};}
   });
-  for(const p of parts)p.traverse(o=>{
+  for(const p of added)p.traverse(o=>{
     if(o.isMesh&&!o.userData.done){
       o.userData.done=true;o.material=material(o.material);o.userData.owner=p;p.userData.meshes.push(o);
       const e=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,28),new THREE.LineBasicMaterial({color:0x111214,transparent:true,opacity:0.35}));
       e.name='edges';o.add(e);meshes.push(o);
     }
   });
-  addIndexStripe(parts.find(o=>o.userData.pid==='front_drive_pinion_shaft'));
+  addIndexStripe(added.find(o=>o.userData.pid==='front_drive_pinion_shaft'));
+}
+async function setStage(id,on){
+  const m=cur,s=m&&m.stages.find(x=>x.id===id);if(!s)return;
+  if(stageNodes[id]){stageNodes[id].visible=on;if(!on&&selected&&stageOf(selected)===id)showSel(null);else applyAll();return;}
+  if(!on)return;
+  const note=document.querySelector('.stg[data-s="'+id+'"] .sz');if(note)note.textContent='loading…';
+  try{await loadStage(m,s);}catch(err){if(note)note.textContent='could not load';return;}
+  if(cur!==m)return;
+  if(note)note.textContent='';
+  stageNodes[id].visible=!!document.querySelector('.stg[data-s="'+id+'"] input')?.checked;
+  applyAll();
+}
+
+async function loadModel(m){
+  cur=m;
+  $('load').style.display='grid';$('load').textContent='Loading model…';
+  if(model){pivot.remove(model);model.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});}
+  model=new THREE.Group();pivot.add(model);
+  meshes=[];parts=[];groups={};stageNodes={};stageLoading={};for(const k in progress)delete progress[k];
+  selected=null;showSel(null);
+  await Promise.all(m.stages.filter(s=>s.load).map(s=>loadStage(m,s)));
+  if(cur!==m)return;
   const box=new THREE.Box3().setFromObject(pivot);box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;
   $('cut').min=-1;$('cut').max=1;
   buildPanel(m);panel.init(m);applyAll();view('iso');
@@ -349,8 +384,11 @@ function showSel(o){
 
 function buildPanel(m){
   const byG={};for(const p of m.parts)(byG[p.group]=byG[p.group]||[]).push(p);
-  $('tree').innerHTML=m.groups.map(g=>'<div class="grp" data-g="'+esc(g.id)+'"><div class="grow"><input type="checkbox" checked aria-label="Show '+esc(g.name)+'"><button>'+esc(g.name)+'</button><span>'+(byG[g.id]||[]).length+'</span></div><div class="plist">'+
-    (byG[g.id]||[]).map(p=>'<button data-id="'+esc(p.id)+'"><span>'+esc(nice(p.id))+'</span><span class="chip"><i style="background:'+(EV[p.evidence]||EV.estimate)[0]+'"></i></span></button>').join('')+'</div></div>').join('');
+  const grpRow=g=>'<div class="grp" data-g="'+esc(g.id)+'"><div class="grow"><input type="checkbox" checked aria-label="Show '+esc(g.name)+'"><button>'+esc(g.name)+'</button><span>'+(byG[g.id]||[]).length+'</span></div><div class="plist">'+
+    (byG[g.id]||[]).map(p=>'<button data-id="'+esc(p.id)+'"><span>'+esc(nice(p.id))+'</span><span class="chip"><i style="background:'+(EV[p.evidence]||EV.estimate)[0]+'"></i></span></button>').join('')+'</div></div>';
+  // One heading per drivetrain stage (its checkbox shows it, loading it the first time), its groups beneath.
+  $('tree').innerHTML=m.stages.map(s=>'<div class="stg" data-s="'+esc(s.id)+'"><label><input type="checkbox"'+(stageNodes[s.id]?' checked':'')+' aria-label="Show the '+esc(s.name)+' stage">'+esc(s.name)+'</label><span class="sz">'+(stageNodes[s.id]?'':'not loaded')+'</span></div>'+
+    m.groups.filter(g=>g.stage===s.id).map(grpRow).join('')).join('');
   $('facts').innerHTML=m.facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('');
   $('open').innerHTML=m.open.map(x=>'<li>'+esc(x)+'</li>').join('');
   $('legend').innerHTML=Object.values(EV).map(([c,t])=>'<span class="chip"><i style="background:'+c+'"></i>'+t+'</span>').join('');
@@ -360,11 +398,15 @@ function buildPanel(m){
 $('tree').addEventListener('click',e=>{
   const grp=e.target.closest('.grp');if(!grp)return;
   if(e.target.matches('.grow button'))grp.classList.toggle('open');
-  const pb=e.target.closest('.plist button');if(pb){const o=parts.find(x=>x.userData.pid===pb.dataset.id);if(o){o.visible=true;showSel(o);}}
+  const pb=e.target.closest('.plist button');if(pb){const o=parts.find(x=>x.userData.pid===pb.dataset.id);if(o){o.visible=true;showStage(stageOf(o));showSel(o);}}
 });
-$('tree').addEventListener('change',e=>{const grp=e.target.closest('.grp');const g=groups[grp?.dataset.g];if(g)g.node.visible=e.target.checked;});
-$('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.visible=o===selected;for(const k in groups)groups[k].node.visible=true;document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
-$('showall').onclick=()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
+$('tree').addEventListener('change',e=>{
+  const sb=e.target.closest('.stg');if(sb){setStage(sb.dataset.s,e.target.checked);return;}
+  const grp=e.target.closest('.grp');const g=groups[grp?.dataset.g];if(g)g.node.visible=e.target.checked;});
+// Show a loaded stage (Isolate, Show all, or a part picked from the list inside a hidden stage).
+function showStage(id){if(!id||!stageNodes[id])return;stageNodes[id].visible=true;const c=document.querySelector('.stg[data-s="'+id+'"] input');if(c)c.checked=true;}
+$('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.visible=o===selected;for(const k in groups)groups[k].node.visible=true;showStage(stageOf(selected));document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
+$('showall').onclick=()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;for(const k in stageNodes)showStage(k);document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
 $('explode').oninput=e=>{st.explode=+e.target.value;applyAll();};
 $('detail').oninput=e=>{st.detail=+e.target.value;applyAll();};
 $('spread').oninput=e=>{st.spread=+e.target.value;applyAll();};
@@ -401,6 +443,7 @@ try{
     $('models').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m.id));
     loadModel(m).catch(err=>{$('load').textContent='Could not load the model: '+err.message;});};
   $('models').innerHTML=data.models.map(m=>'<button data-m="'+esc(m.id)+'" aria-pressed="false">'+esc(m.name)+'</button>').join('');
+  if(data.models.length<2)$('models').style.display='none';     // nothing to choose between
   $('models').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.m.replace(/_/g,'-');}};
   const fromHash=()=>pick((location.hash.slice(1)||'dccd-2004-2005').replace(/-/g,'_'));
   addEventListener('hashchange',fromHash);fromHash();size();requestAnimationFrame(loop);
