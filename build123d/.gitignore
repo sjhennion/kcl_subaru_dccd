@@ -9,3 +9,4 @@ viewer/standalone.html
 viewer/standalone_3d.html
 node_modules/
 .venv/
+.wrangler/

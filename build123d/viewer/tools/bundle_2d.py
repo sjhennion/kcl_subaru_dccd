@@ -5,8 +5,9 @@ standalone_3d.html: the 3D page as one file, with the light model (flat pilot pl
 mesh) and only the 2004-05 model.
 
 
-Some viewers (the Claude iOS app, as of Dec 2026) open an artifact's page but not the other
-files it loads, so the stylesheet, scripts and data never arrive. This inlines all of them:
+They began for the Claude iOS app, which opened an artifact's page but not the other files it
+loads; on the hosted site (Cloudflare) they are the one-request pages for phones and the
+standalone_3d page avoids the 16 MB model. This inlines all of the files:
 viewer.css, sim/engine.js, sim/dccd_sim.js, sim_panel.js, data/model.json, data/sections.json.
 
 Run after build_viewer.py:  python viewer/tools/bundle_2d.py

@@ -1,13 +1,18 @@
 {
   "name": "kcl-subaru-dccd-build123d",
   "private": true,
-  "description": "Node tools for the viewer (frame rendering) and the simulation tests. The simulation itself needs no packages.",
+  "description": "Node tools for the viewer (frame rendering, staging and deploying the site) and the simulation tests. The simulation itself needs no packages.",
   "scripts": {
     "test:sim": "node --test sim/test/",
     "conformance": "node sim/tools/make_conformance.js",
-    "frames": "node viewer/tools/render_frames.js"
+    "frames": "node viewer/tools/render_frames.js",
+    "site": "node viewer/tools/stage_site.js",
+    "serve": "npm run site && wrangler dev",
+    "deploy": "npm run site && wrangler deploy",
+    "deploy:preview": "npm run site && wrangler versions upload"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "wrangler": "4.172.0"
   }
 }

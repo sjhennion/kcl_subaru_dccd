@@ -70,5 +70,6 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   must never equal a part label (the glTF export refuses it).
 - After a model change: rebuild (`build_viewer.py`), review and regenerate the conformance vectors
   if the DCCD component changed (`node sim/tools/make_conformance.js`), run all tests.
-- The viewer is published as Claude artifacts (single-file pages for the iOS app, which does not
-  load an artifact's extra files). Publishing needs the artifacts connector in the session.
+- The viewer is published to Cloudflare (Worker `flat-field-9d3b`, static assets; https://flat-field-9d3b.shiny-field-7698.workers.dev) from a local build (`npm run deploy`;
+  `LOCAL_SETUP.md`, "Deploying the viewer"). It was formerly published as Claude artifacts; the
+  single-file pages from that time are kept as the light pages for phones.

@@ -1,0 +1,8 @@
+# Cloudflare: the web viewer, served by a Worker with static assets (no Worker code), deployed
+# from a local build (docs/LOCAL_SETUP.md, "Deploying the viewer").
+name = "flat-field-9d3b"
+compatibility_date = "2026-12-01"
+preview_urls = true             # npm run deploy:preview prints a version's own preview URL
+
+[assets]
+directory = "./out/site"

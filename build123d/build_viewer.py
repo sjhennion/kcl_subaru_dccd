@@ -209,9 +209,6 @@ from drivetrain import transfer  # noqa: E402
 from drivetrain import extension_case  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
-# The hosted viewer (claude.ai artifacts): the main one, and the single-file 3D one for phones.
-MAIN_URL = "https://claude.ai/artifact/EHRz8v4CE9BBu2gEBaSaFz"
-PHONE_3D_URL = "https://claude.ai/artifact/1EyvyTwuFrGMHS9y3k27Bh"
 SIM_FILES = ["engine.js", "dccd_sim.js"]          # served next to the page
 
 
@@ -362,13 +359,13 @@ def main():
 
 
 def bundle_standalone():
-    """The 2D page as one self-contained file (viewer/standalone.html): some viewers, such as
-    the Claude iOS app, open an artifact's page but not the other files it loads."""
+    """The single-file pages (viewer/standalone.html, viewer/standalone_3d.html with the light
+    model), served next to the full viewer; they link to its pages by relative path."""
     import importlib.util
     spec_ = importlib.util.spec_from_file_location("bundle_2d", OUT / "tools" / "bundle_2d.py")
     mod = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(mod)
-    return [mod.main(link_3d_phone=PHONE_3D_URL), mod.main_3d(link_2d=MAIN_URL)]
+    return [mod.main(), mod.main_3d()]
 
 
 if __name__ == "__main__":

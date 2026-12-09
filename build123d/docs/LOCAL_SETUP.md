@@ -43,7 +43,7 @@ npx playwright install chromium
 | Regenerate conformance vectors (after a DCCD component change, review the diff) | `npm run conformance` | seconds |
 | Regenerate the drivetrain system file | `python -m drivetrain.system` | seconds |
 | View the viewer | `python -m http.server -d viewer 8000`, then http://localhost:8000 | |
-| Single-file pages (what is published) | `viewer/standalone.html`, `viewer/standalone_3d.html` (written by the build) | |
+| Single-file pages (the light pages for phones, deployed with the rest) | `viewer/standalone.html`, `viewer/standalone_3d.html` (written by the build) | |
 
 `-n auto` uses one worker per core. Each worker builds the DCCD model once (about two minutes on the
 cloud machine, less on a desktop CPU) before running its share, so the gain is largest on many cores.
@@ -80,8 +80,33 @@ share them.
 - Generated files are not committed: `viewer/models/`, `viewer/data/`, `viewer/sim/`,
   `viewer/standalone*.html`, `out/` (see `.gitignore`). The specs, code, components, systems and
   conformance vectors are.
-- The published viewer pages are Claude artifacts; publishing them needs a Claude session with the
-  artifacts connector. The single-file pages exist because the Claude iOS app does not load an
-  artifact's extra files.
+- The viewer is published to Cloudflare (a Worker serving static assets; see below), no longer
+  as Claude artifacts. The single-file pages (`standalone.html`, `standalone_3d.html`) began for
+  the Claude iOS app; they are still built and served as the light pages for phones.
 - Godot work (later) needs the GPU and runs locally; see `sim/GODOT.md`.
 
+## Deploying the viewer (Cloudflare)
+
+The site is the built `viewer/` folder, served by a Cloudflare Worker with static assets (no Worker
+code) and uploaded from your machine with Wrangler (installed by `npm install`). `wrangler.toml`
+names the Worker (`flat-field-9d3b`, created in the Cloudflare dashboard) and the folder it uploads
+(`out/site/`). The site's address is `https://flat-field-9d3b.<your-subdomain>.workers.dev`
+(`wrangler deploy` prints it), or a custom domain added in the dashboard.
+
+Once per machine: `npx wrangler login` (opens a browser to authorise Wrangler on the Cloudflare
+account). For a script or CI instead, set `CLOUDFLARE_API_TOKEN` (a token with
+*Account / Workers Scripts / Edit*) and `CLOUDFLARE_ACCOUNT_ID`.
+
+Each release:
+
+| What | Command |
+|---|---|
+| Build the viewer (CAD -> glTF, data, single-file pages) | `python build_viewer.py` |
+| Optional: the no-WebGL frames for the 3D page | `npm run frames` |
+| Stage `out/site/` only (checks the build is there and every file is under 25 MiB) | `npm run site` |
+| Try the staged site locally as Cloudflare serves it | `npm run serve` |
+| Upload a preview version (prints its own preview URL; the live site does not change) | `npm run deploy:preview` |
+| Deploy to the live site | `npm run deploy` |
+
+The Worker's settings come from `wrangler.toml` on every deploy; settings changed only in the
+dashboard are replaced (Wrangler warns when they differ).

@@ -106,7 +106,8 @@ files it loads (`viewer/models/*.glb`, `viewer/data/model.json`); then
 `node viewer/tools/render_frames.js` (Playwright + Chromium) renders the
 turntable frames the page falls back to where WebGL is unavailable, such as
 the Claude iOS app. Serve the
-folder with any static server, e.g. `python -m http.server -d viewer`.
+folder with any static server, e.g. `python -m http.server -d viewer`. The hosted copy is on
+Cloudflare (a Worker serving static assets): `npm run deploy` after a build (see `docs/LOCAL_SETUP.md`).
 three.js r147 (MIT, classic script builds, which load in the iOS app) is vendored in `viewer/lib/`.
 
 ## Mechanism simulation
