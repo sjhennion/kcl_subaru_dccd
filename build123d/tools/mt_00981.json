@@ -1,0 +1,9 @@
+{
+ "note": "Where MT-00981 sits in its PDF (refs/, not committed) and how it maps to the DCCD's frame: specs/front_diff_2004_2005.yaml gives the readings",
+ "pdf": "refs/manual_2004/mf_35_02_6mt_cross_section.pdf",
+ "page": 0,
+ "clip_pt": [80, 340, 565, 605],
+ "scale_mm_per_pt": 1.893,
+ "dccd_face_x_pt": 408.3,
+ "dccd_axis_y_pt": 521.2
+}

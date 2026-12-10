@@ -1,0 +1,388 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "transmission",
+ "name": "Gearbox: main shaft, six forward gears, reverse (2004-2005 STi 6MT)",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the driven shaft on its axis, the main and idler shafts on their own (`orbits.pivot`)"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "driven",
+  "main"
+ ],
+ "bodies": [
+  {
+   "id": "driven",
+   "inertia": 0.009278422836575602,
+   "mass": 7.0018798455096265,
+   "parts": [
+    "transmission_driven_shaft",
+    "transmission_driven_shaft_bearing_inner",
+    "gearbox_driven_gears_3_4",
+    "gearbox_driven_gears_5_6",
+    "gearbox_reverse_driven_gear",
+    "gearbox_synchro_hub_12",
+    "gearbox_synchro_sleeve_12",
+    "gearbox_synchro_ring_12_0",
+    "gearbox_synchro_ring_12_1"
+   ]
+  },
+  {
+   "id": "main",
+   "inertia": 0.0024535393732188497,
+   "mass": 4.811907567111586,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.0,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "gearbox_main_shaft",
+    "gearbox_main_shaft_nut",
+    "gearbox_main_shaft_front_bearing_inner",
+    "gearbox_main_shaft_rear_bearing_1_cone",
+    "gearbox_main_shaft_rear_bearing_2_cone",
+    "gearbox_synchro_hub_34",
+    "gearbox_synchro_sleeve_34",
+    "gearbox_synchro_ring_34_0",
+    "gearbox_synchro_ring_34_1",
+    "gearbox_synchro_hub_56",
+    "gearbox_synchro_sleeve_56",
+    "gearbox_synchro_ring_56_0",
+    "gearbox_synchro_ring_56_1"
+   ]
+  },
+  {
+   "id": "gear_1",
+   "inertia": 0.004474957116392936,
+   "mass": 1.9805210641262216,
+   "parts": [
+    "gearbox_driven_gear_1"
+   ]
+  },
+  {
+   "id": "gear_2",
+   "inertia": 0.0028575926692012235,
+   "mass": 1.541869392188327,
+   "parts": [
+    "gearbox_driven_gear_2"
+   ]
+  },
+  {
+   "id": "gear_3",
+   "inertia": 0.00031003813395151427,
+   "mass": 0.48234526969281666,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.0,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "gearbox_drive_gear_3"
+   ]
+  },
+  {
+   "id": "gear_4",
+   "inertia": 0.0005059712545683539,
+   "mass": 0.6784266553920617,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.0,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "gearbox_drive_gear_4"
+   ]
+  },
+  {
+   "id": "gear_5",
+   "inertia": 0.0008393788282276755,
+   "mass": 0.8799193678519108,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.0,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "gearbox_drive_gear_5"
+   ]
+  },
+  {
+   "id": "gear_6",
+   "inertia": 0.0011607378349376288,
+   "mass": 1.0123671891795891,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.0,
+     0.08490493086416374
+    ]
+   },
+   "parts": [
+    "gearbox_drive_gear_6"
+   ]
+  },
+  {
+   "id": "idler_a",
+   "inertia": 0.0005363479544436348,
+   "mass": 0.6607525759444639,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.059844816841786067,
+     0.08815292802717192
+    ]
+   },
+   "parts": [
+    "gearbox_reverse_idler_a"
+   ]
+  },
+  {
+   "id": "idler_b",
+   "inertia": 0.0008195313642600474,
+   "mass": 0.9681176310573557,
+   "orbits": {
+    "carrier": "ground",
+    "pivot": [
+     0.059844816841786067,
+     0.08815292802717192
+    ]
+   },
+   "parts": [
+    "gearbox_reverse_idler_b",
+    "gearbox_synchro_sleeve_r",
+    "gearbox_synchro_ring_r_0",
+    "gearbox_synchro_ring_r_1"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "gearbox_reverse_idler_shaft",
+    "gearbox_main_shaft_front_bearing_outer",
+    "gearbox_main_shaft_front_bearing_rollers",
+    "gearbox_main_shaft_rear_bearing_1_cup",
+    "gearbox_main_shaft_rear_bearing_1_rollers",
+    "gearbox_main_shaft_rear_bearing_2_cup",
+    "gearbox_main_shaft_rear_bearing_2_rollers",
+    "transmission_driven_shaft_bearing_outer",
+    "transmission_driven_shaft_bearing_balls"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "gear_mesh",
+   "a": "main",
+   "b": "gear_1",
+   "teeth_a": 11,
+   "teeth_b": 40
+  },
+  {
+   "type": "gear_mesh",
+   "a": "main",
+   "b": "gear_2",
+   "teeth_a": 16,
+   "teeth_b": 38
+  },
+  {
+   "type": "gear_mesh",
+   "a": "gear_3",
+   "b": "driven",
+   "teeth_a": 21,
+   "teeth_b": 37
+  },
+  {
+   "type": "gear_mesh",
+   "a": "gear_4",
+   "b": "driven",
+   "teeth_a": 26,
+   "teeth_b": 35
+  },
+  {
+   "type": "gear_mesh",
+   "a": "gear_5",
+   "b": "driven",
+   "teeth_a": 35,
+   "teeth_b": 34
+  },
+  {
+   "type": "gear_mesh",
+   "a": "gear_6",
+   "b": "driven",
+   "teeth_a": 41,
+   "teeth_b": 31
+  },
+  {
+   "type": "gear_mesh",
+   "a": "main",
+   "b": "idler_a",
+   "teeth_a": 11,
+   "teeth_b": 25
+  },
+  {
+   "type": "gear_mesh",
+   "a": "idler_b",
+   "b": "driven",
+   "teeth_a": 25,
+   "teeth_b": 39
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "main",
+   "role": "the main shaft, from the clutch",
+   "via": {
+    "kind": "spline",
+    "part": "gearbox_main_shaft",
+    "outside": "clutch disc"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "driven",
+   "role": "the driven shaft, splined into the DCCD's case",
+   "via": {
+    "kind": "spline",
+    "part": "transmission_driven_shaft",
+    "outside": "DCCD case (oil pump drive gear)"
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "dog_1",
+   "type": "friction_clutch",
+   "between": [
+    "gear_1",
+    "driven"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.049,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_1"
+   }
+  },
+  {
+   "id": "dog_2",
+   "type": "friction_clutch",
+   "between": [
+    "gear_2",
+    "driven"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.049,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_2"
+   }
+  },
+  {
+   "id": "dog_3",
+   "type": "friction_clutch",
+   "between": [
+    "gear_3",
+    "main"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.039375,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_3"
+   }
+  },
+  {
+   "id": "dog_4",
+   "type": "friction_clutch",
+   "between": [
+    "gear_4",
+    "main"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.039375,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_4"
+   }
+  },
+  {
+   "id": "dog_5",
+   "type": "friction_clutch",
+   "between": [
+    "gear_5",
+    "main"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.039375,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_5"
+   }
+  },
+  {
+   "id": "dog_6",
+   "type": "friction_clutch",
+   "between": [
+    "gear_6",
+    "main"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.039375,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_6"
+   }
+  },
+  {
+   "id": "dog_r",
+   "type": "friction_clutch",
+   "between": [
+    "idler_a",
+    "idler_b"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_eff": 0.02975,
+   "normal_force": {
+    "source": "input",
+    "input": "gear_r"
+   }
+  }
+ ],
+ "provenance": {
+  "spec": "specs/gearbox_2004_2005.yaml",
+  "documented": "ratios (service manual 6MT-2): 1 3.636, 2 2.375, 3 1.761, 4 1.346, 5 0.971, 6 0.756, reverse 3.545",
+  "estimate": "tooth counts (the ones that give those ratios at the drawn sizes), tooth form; inertia from the CAD parts (steel)",
+  "direction": "the engine and main shaft turn +Z; one external mesh turns the driven shaft -Z (the wheels roll forward), the reverse idler's two turn it +Z",
+  "dog": "a selected gear is held by a clutch of 20000 N.m: it does not slip in use"
+ }
+}

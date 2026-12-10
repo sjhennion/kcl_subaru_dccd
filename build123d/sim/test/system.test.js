@@ -30,11 +30,14 @@ test("the drivetrain system lists every stage out to the tyres; the DCCD is the 
 
 test("the transfer gears reverse the rear path at 1:1; the rear differential turns it down 3.9:1", () => {
   const e = new Engine(merged).setSpeed(0);
-  e.setPort("front_left", { mode: "speed", speed: 120 / 3.9, follow: 0.001 });
-  e.setPort("front_right", { mode: "speed", speed: 120 / 3.9, follow: 0.001 });
-  e.setPort("input", { mode: "speed", speed: 100, follow: 0.001 });
+  e.setPort("front_left", { mode: "speed", speed: -120 / 3.9, follow: 0.001 });
+  e.setPort("front_right", { mode: "speed", speed: -120 / 3.9, follow: 0.001 });
+  e.setInput("transmission.gear_4", 1e7);                            // main +Z, a forward gear: the case turns -Z
+  e.setPort("input", { mode: "speed", speed: 100 * 35 / 26, follow: 0.001 });
   for (let i = 0; i < 2000; i++) e.step();
   const c = e.read("bodies.carrier.speed");
+  near(e.read("bodies.ring.speed"), -100, 1e-2, "the case, through 4th");
+  assert.ok(c < 0 && e.read("ports.rear_left.speed") < 0, "wheels turn about -X: the car rolls forward");
   near(e.read("bodies.transfer_gears.drive_gear.speed"), c, 1e-9, "drive gear = carrier (spline)");
   near(e.read("bodies.transfer_gears.driven_gear.speed"), -c, 1e-9, "driven = -carrier");
   near(e.read("bodies.propshaft.shaft.speed"), -c, 1e-9, "propshaft follows the driven gear");
@@ -46,7 +49,8 @@ test("the transfer gears reverse the rear path at 1:1; the rear differential tur
 
 test("run through the system, the DCCD gives its own steady results (settings in the carrier's sense)", () => {
   const set = (s) => {
-    Object.assign(s.ports.input, { mode: "speed", speed: 105, follow: 0.02 });
+    if (s.hasGears) s.gear = "4";
+    Object.assign(s.ports.input, { mode: "speed", speed: 105 * s.ratio(), follow: 0.02 });
     Object.assign(s.ports.front, { mode: "load", roadSpeed: 100, grip: 30, stiffness: 400 });
     Object.assign(s.ports.rear, { mode: "load", roadSpeed: 100, grip: 2000, stiffness: 400 });
     s.coil.duty = 0.539;
@@ -54,20 +58,23 @@ test("run through the system, the DCCD gives its own steady results (settings in
   };
   const a = set(new DCCD(DCCD_DOC)).step(3), b = set(new DCCD(merged)).step(3);
   const f = new DCCD(merged).factor;
-  near(f.rear, 1 / 3.9, 1e-12, "a rear wheel turns 1/3.9 of the carrier (transfer -1, hypoid -1/3.9)");
-  near(f.front, 1 / 3.9, 1e-12, "a front wheel turns 1/3.9 of the sun (the front hypoid, +3.9)");
+  near(f.rear, -1 / 3.9, 1e-12, "a rear wheel turns 1/3.9 of the carrier; rolling forward it turns about -X");
+  near(f.front, -1 / 3.9, 1e-12, "a front wheel likewise");
   assert.equal(f.input, 1);
-  for (const [k, tol] of [["input", 0.05], ["front", 0.05], ["rear", 0.05]]) {
-    near(b.speed[k], a.speed[k], tol, `speed ${k}`);
+  for (const k of ["front", "rear"]) {
+    near(b.speed[k], a.speed[k], 0.05, `speed ${k}`);
     near(b.torque[k], a.torque[k], 2e-3 * Math.abs(a.torque[k]) + 0.5, `torque ${k}`);
   }
+  near(b.case.speed, a.speed.input, 0.05, "the case's speed");
+  near(b.case.torque, a.torque.input, 2e-3 * Math.abs(a.torque.input) + 0.5, "the engine's torque, through 4th");
   assert.ok(b.torque.rear > 1000, `locked: the rear takes the torque (${b.torque.rear} N*m)`);
   near(b.power.rear, b.torque.rear * b.speed.rear, 1e-6 * Math.abs(b.power.rear) + 1e-6, "rear power in the carrier's sense");
 });
 
 test("energy over a run through the transfer gears: ports = heat + kinetic + cam spring", () => {
   const s = new DCCD(merged);
-  Object.assign(s.ports.input, { mode: "torque", torque: 250 });
+  s.gear = "4";
+  Object.assign(s.ports.input, { mode: "torque", torque: 186 });
   Object.assign(s.ports.front, { mode: "load", roadSpeed: 100, grip: 60, stiffness: 400 });
   Object.assign(s.ports.rear, { mode: "load", roadSpeed: 100, grip: 5000, stiffness: 400 });
   s.coil.duty = 0.22;

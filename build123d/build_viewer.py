@@ -78,11 +78,12 @@ GROUP_NAMES = {
     "propshaft": "Propeller shaft",
     "rear_diff": "Rear differential (internals)",
     "rear_diff_housing": "Rear differential carrier and cover",
-    "transmission": "Transmission case (rear), oil pump and driven shaft",
+    "transmission": "Transmission case (rear) and oil pump",
+    "gearbox": "Gearbox: shafts, gears and synchronisers",
     "front_diff": "Front differential (APTRAC) and drive pinion shaft",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
-                     "rear_diff_housing": 24.0, "transmission": -8.0, "front_diff": -16.0}
+                     "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_diff": -16.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -91,6 +92,8 @@ STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
     {"id": "transmission", "name": "Transmission case", "load": False, "sections": False, "groups": ["transmission"]},
+    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox"],
+     "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
     {"id": "propshaft", "name": "Propeller shaft", "load": False, "sections": False, "groups": ["propshaft"]},
@@ -113,7 +116,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, transmission_case, extension_case):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, transmission_case, extension_case):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -232,7 +235,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import front_diff  # noqa: E402
+from drivetrain import front_diff, gearbox  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
@@ -303,11 +306,18 @@ def _code(*funcs) -> str:
 
 TESSELLATION = {"full": {"linear_deflection": 0.02, "angular_deflection": 0.2},
                 "light": {"linear_deflection": 0.1, "angular_deflection": 0.6}}
+
+
+def tessellation(stage: dict, variant: str) -> dict:
+    """How finely a stage is meshed: the full model's setting suits the DCCD's small parts; a stage of large
+    toothed parts gives its own (`tessellation`), or its file would be tens of megabytes."""
+    return stage.get("tessellation", TESSELLATION["full"]) if variant == "full" else TESSELLATION[variant]
+
 MODEL_ID = "dccd_2004_2005"
 
 
 def export_key(stage: dict, variant: str, fp: dict) -> str:
-    return cache.digest("export", [model.key(g, variant, fp) for g in stage["groups"]], TESSELLATION[variant],
+    return cache.digest("export", [model.key(g, variant, fp) for g in stage["groups"]], tessellation(stage, variant),
                         _code(export, merge_primitives, glb_to_gltf_json, add_extras, stage_compound), stage["id"])
 
 
@@ -318,7 +328,7 @@ def export_job(stage_id: str, variant: str, fp: dict) -> Path:
     if not target.with_suffix(".gltf.json").exists():
         groups = model.load(stage["groups"], variant, log=lambda *_: None)
         tmp = target.with_name(target.stem + f".{os.getpid()}.tmp.glb")
-        export(stage_compound(groups, stage, f"{MODEL_ID}_{stage_id}"), tmp, **TESSELLATION[variant])
+        export(stage_compound(groups, stage, f"{MODEL_ID}_{stage_id}"), tmp, **tessellation(stage, variant))
         os.replace(tmp, target)
         os.replace(tmp.with_suffix(".gltf.json"), target.with_suffix(".gltf.json"))   # last: marks the step done
     return target
@@ -419,6 +429,7 @@ def main(jobs: int = 4):
     propshaft.write_component(groups_parts["propshaft"])
     rear_diff.write_component(groups_parts["rear_diff"])
     front_diff.write_component(groups_parts["front_diff"])
+    gearbox.write_component(groups_parts["gearbox"])
     log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))
@@ -439,7 +450,7 @@ def main(jobs: int = 4):
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "stages": stages,
-             "groups": groups, "parts": parts, "chain": chain_info, "axles": axle_explode.NAMES, "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
+             "groups": groups, "parts": parts, "chain": chain_info, "axles": axle_explode.NAMES, "shifts": gearbox.shifts(gearbox.load()), "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

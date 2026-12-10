@@ -42,11 +42,25 @@ def _aptrac():
             "plane": "XZ", "to_pt": lambda p: [to_pt(p.Z, p.X), to_pt(p.Z, -p.X)]}
 
 
-DRAWINGS = {"aptrac": _aptrac}
+def _gearbox():
+    """MT-00981 (6MT-3): the whole 6MT from the car's left, cut through the main and driven shafts (x = 0). The
+    reverse idler shaft is folded up above them in the drawing, so it is not in this cut."""
+    import json
+    from drivetrain import model
+    dr = json.loads((ROOT / "tools" / "mt_00981.json").read_text(encoding="utf-8"))
+    groups = model.load(["gearbox", "transmission", "front_diff", "front_output", "case", "transfer_driven", "extension", "rear_output"],
+                        log=lambda *_: None)
+    parts = [(p, p.label) for ps in groups.values() for p in ps if "follower" not in p.label and "bolt" not in p.label]
+    S = dr["scale_mm_per_pt"]
+    return {"pdf": ROOT / dr["pdf"], "page": dr["page"], "clip": dr["clip_pt"], "parts": parts, "plane": "YZ",
+            "to_pt": lambda p: [(dr["dccd_face_x_pt"] + p.Z / S, dr["dccd_axis_y_pt"] - p.Y / S)]}
+
+
+DRAWINGS = {"aptrac": _aptrac, "gearbox": _gearbox}
 
 
 def section_edges(parts, plane: str):
-    """Each part's outline in the plane (XZ: y = 0): the edges of its section, as point lists."""
+    """Each part's outline in the plane (XZ: y = 0; YZ: x = 0): the edges of its section, as point lists."""
     from build123d import Box
     slab = Box(2000, 0.05, 2000) if plane == "XZ" else Box(0.05, 2000, 2000)
     k = 1 if plane == "XZ" else 0

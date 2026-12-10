@@ -25,12 +25,13 @@ case:
   flange_mm: 10                # estimate
   wall_mm: 5                   # estimate, as the extension case
   bulkhead: {z_mm: [-40, -22]} # estimate: the case's rear wall, ahead of the oil pump cover and the pump's driven gear
-  front_z_mm: -60              # where this step's section of the case ends (the rest: step 3)
+  front_z_mm: -49              # where this step's section of the case ends, just behind 6th gear (the rest: step 3b)
   bolt_hole_d_mm: 10.5         # the extension case's M10 bolts (their shanks reach 20 mm in); as its own holes
   status: "figure (shape: MT-00436, MT-00438, MT-00952) / estimate (sizes; outline from the extension case joint)"
 shaft_bores:                   # rear bearings of the gearbox shafts in the bulkhead (bearings themselves: step 2)
   driven: {od_mm: 68}          # estimate: ball bearing (MT-00443 item 24) on the driven shaft's rear end; 40 x 68
-  main: {od_mm: 62}            # estimate: on the transfer driven gear's axis (above)
+  main: {od_mm: 69, recess_to_z_mm: -18.3}   # figure: the main shaft's taper bearings (gearbox_2004_2005.yaml), on the
+                               # transfer driven gear's axis; they reach into a recess in the oil pump cover
 oil_pump:
   # documented: oil pump cover, rotor ASSY, driven gear ASSY, plate (MT-00438 items 2, 4, 5, 9); outer rotor
   # in the transmission case (6MT-62 B 1); the cover and the shaft assembly's plate bolted at 25 N.m (6MT-62);

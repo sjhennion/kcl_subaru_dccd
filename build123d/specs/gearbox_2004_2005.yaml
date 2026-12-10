@@ -1,0 +1,74 @@
+# Gearbox of the 2004-2005 USDM WRX STi 6MT (TY856): the main shaft (from the clutch), the driven shaft (out to
+# the DCCD's case), their six forward gear pairs, the reverse idler and the synchronisers.
+#
+# Units mm, degrees; the DCCD's CAD frame (+Z rearward, its case's front face at z = 0, +Y up, +X the car's
+# right). Status: documented (a source states it), figure (read off a drawing, which carries no dimensions),
+# estimate (chosen to fit, with the reason).
+#
+# Positions are read off the cross section MT-00981 (service manual 6MT-3) at 1.893 mm/pt, as
+# front_diff_2004_2005.yaml. The tooth counts are the ones that give the documented ratios to three places at
+# sizes that fit it: with the shafts 85 mm apart their tips come within about 1 mm of the drawn ones for 1st to
+# 4th. The drawing's 5th and 6th do not fit this car's 0.971 and 0.756 (6th reads about 0.84): it seems to show
+# another market's set, so those two are sized from the documented ratios.
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [sm_6mt, fsm_2004]
+
+# The shafts' centre distance is the transfer gears' (transfer_gears_2004_2005.yaml, 84.9): the transfer driven gear
+# runs on the main shaft's axis.
+pressure_deg: 20                 # estimate
+helix_deg: 25                    # helical: video (yUJaT_3eyJM); angle estimated, as the transfer gears'
+main_hand: -1                    # estimate (+1: the teeth turn with +Z)
+backlash_mm: 0.12                # estimate
+
+# Each pair: teeth [on the main shaft, on the driven shaft]; shift, the main gear's profile shift in modules (its
+# mate takes the opposite, so the centre distance holds), which keeps the small pinions from being undercut;
+# z, each gear's face. loose: the one that turns free on its shaft until its synchroniser locks it.
+gears:
+  "1": {teeth: [11, 40], ratio: 3.636, shift: 0.40, z_main: [-271.7, -222.7], z_driven: [-271.2, -252.2], loose: driven}
+  "2": {teeth: [16, 38], ratio: 2.375, shift: 0.15, z_main: [-212.6, -193.6], z_driven: [-210.4, -194.8], loose: driven}
+  "3": {teeth: [21, 37], ratio: 1.761, shift: 0.0, z_main: [-192.8, -176.3], z_driven: [-192.8, -176.3], loose: main}
+  "4": {teeth: [26, 35], ratio: 1.346, shift: 0.0, z_main: [-137.3, -121.0], z_driven: [-137.0, -121.4], loose: main}
+  "5": {teeth: [35, 34], ratio: 0.971, shift: 0.0, z_main: [-120.5, -104.2], z_driven: [-120.3, -104.7], loose: main}
+  "6": {teeth: [41, 31], ratio: 0.756, shift: 0.0, z_main: [-65.6, -50.4], z_driven: [-65.2, -50.8], loose: main}
+reverse:
+  # figure: 1st's drive gear is drawn long because it also turns the front idler gear (A); the synchroniser on the
+  # idler shaft locks A to the second idler gear (B), which turns the reverse driven gear (23), behind the adapter
+  # plate. The idler makes one more mesh, so the driven shaft turns the other way.
+  ratio: 3.545                   # documented: 39/11
+  idler_teeth: 25                # with 1st's module: the idler shaft 60.0 mm from the main shaft; MT-00981 draws 60
+  driven_teeth: 39
+  z_a: [-244.4, -228.5]
+  z_b: [-288.9, -273.3]
+  z_driven: [-288.9, -273.6]
+  driven_rim_r: 52               # its rim reaches forward over the drive pinion's bearing nut; the web behind it
+  driven_web_z: [-278.9, -273.6]
+  side: 1                        # estimate: the idler shaft to the car's right (the drawing folds it up above)
+  shaft: {d: 23.4, z: [-313, -187]}
+status: documented (ratios) / figure (layout, faces, the idler) / estimate (module forms, helix, shifts)
+
+main_shaft:
+  # [from z, to z, d]: front to back; the clutch's end and its spline come with the clutch
+  sections: [[-600, -321.7, 25.4], [-321.7, -271.0, 27.3], [-223.0, -212.0, 29.8], [-194.0, -5.0, 29.2]]
+  bore: {d: 9.4, z: [-188.6, -5.0]}              # figure: the blind oil bore from the rear
+  front_bearing: {z: [-318, -297], od: 62}       # figure: roller bearing in the adapter plate (od estimated)
+  rear_bearings: {z: [-47.6, -33.1], width: 14.5, od: 69, contact_deg: 18}   # figure: a pair of taper bearings (drawn
+                                 # 16 mm wide each, to z -13; narrowed to the case's present bulkhead until step 3b)
+  nut: {od: 38, z: [-18.4, -7.0]}                # figure (od reduced to clear the oil pump cover's cup)
+driven_shaft_r: 25               # transmission_case_2004_2005.yaml driven_shaft.od_mm
+driven_hub_r: 31                 # figure: the 3rd-4th and 5th-6th driven gears' hubs (two pieces)
+
+# Synchronisers: a hub splined to its shaft, a sleeve on the hub's spline, a blocker ring and the gear's clutch
+# teeth either side. The sleeve slides over a gear's clutch teeth to lock it.
+synchros:
+  "12": {shaft: driven, gears: ["1", "2"], hub_z: [-242.6, -224.0], teeth: 56, sleeve_od: 113, sleeve: 23}
+  "34": {shaft: main, gears: ["3", "4"], hub_z: [-167.2, -148.4], teeth: 45, sleeve_od: 94, sleeve: 20}
+  "56": {shaft: main, gears: ["5", "6"], hub_z: [-94.5, -75.2], teeth: 45, sleeve_od: 94, sleeve: 20}
+  "R": {shaft: idler, gears: ["B", "A"], hub_z: [-265.0, -252.4], teeth: 34, sleeve_od: 72.4, sleeve: 15}
+synchro_module: 1.75             # estimate
+shaft_splines: {main: {teeth: 18, module: 1.5}, driven: {teeth: 28, module: 1.7}}   # estimate: cut into the shafts
+
+simulation:
+  component: transmission
+  density_kg_m3: 7850
+  dog: {mu: 0.1, engaged_torque_nm: 20000}       # a locked gear: a clutch that does not slip

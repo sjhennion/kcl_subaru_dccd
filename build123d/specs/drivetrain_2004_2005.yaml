@@ -16,13 +16,20 @@ system: drivetrain_2004_2005
 
 stages:
   transmission:
-    status: stub
-    stands_for: 6-speed manual gearbox, engine side to the DCCD's case (input)
-    connects: {to: dccd.ring, kind: spline, via: "oil_pump_drive_gear.internal_spline (DCCD spec)"}
-    port: {id: input, role: "transmission output, drives the DCCD case"}
+    status: modelled
+    spec: specs/gearbox_2004_2005.yaml
+    component: sim/components/transmission.json
+    stands_for: 6-speed manual gearbox, from the main shaft (the clutch's end) to the DCCD's case
+    connects: {to: dccd.ring, kind: spline, body: driven,
+               via: "the driven shaft's rear spline in the DCCD's case (oil_pump_drive_gear.internal_spline, the DCCD spec)"}
+    port: {id: input, role: "the main shaft, from the clutch: where the engine drives the drivetrain"}
+    documented: >
+      Ratios 3.636, 2.375, 1.761, 1.346, 0.971, 0.756, reverse 3.545 (service manual 6MT-2); layout MT-00981 (6MT-3).
     note: >
-      Kept as a source (torque or speed) for now: the user chose to go outward first. When built:
-      engine torque x gear ratio, then the gear sets themselves.
+      drivetrain/gearbox.py. Every pair is always in mesh; a synchroniser locks one free gear to its shaft. The
+      engine and main shaft turn +Z (clockwise seen from the front); a forward pair turns the driven shaft -Z, which
+      rolls the wheels forward (they turn about -X); the reverse idler's extra mesh turns it +Z.
+    evidence_needed: [tooth counts (the ratios fix them only with the shafts' 85 mm), helix angles, the clutch and flywheel]
 
   dccd:
     status: modelled

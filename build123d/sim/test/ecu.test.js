@@ -63,7 +63,8 @@ test("inputs default, round and stay in range; an unknown mode is refused", () =
 function iceRun(inputs) {
   const docs = {}; for (const c of sys.components) docs[c.id] = load(c.file);
   const s = new DCCD(mergeSystem(sys, docs));
-  Object.assign(s.ports.input, { mode: "speed", speed: 105, follow: 0.02 });
+  s.gear = "4";
+  Object.assign(s.ports.input, { mode: "speed", speed: 105 * s.ratio(), follow: 0.02 });
   Object.assign(s.ports.front, { mode: "load", roadSpeed: 100, grip: 30, stiffness: 400 });
   Object.assign(s.ports.rear, { mode: "load", roadSpeed: 100, grip: 2000, stiffness: 400 });
   s.coil.duty = evaluate(doc, inputs).duty;      // what an engine does each step (the module holds no state)

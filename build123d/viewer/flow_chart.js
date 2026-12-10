@@ -29,7 +29,7 @@
   function create(container, component, own) {
     var teeth = {}, tg = null;
     component.relations.forEach(function (r) {
-      if (r.type !== "gear_mesh") return;
+      if (r.type !== "gear_mesh" || /^transmission\./.test(r.a)) return;      // the gearbox has its own pairs
       if (/(^|\.)drive_gear$/.test(r.a) && /(^|\.)driven_gear$/.test(r.b)) { tg = { a: r.teeth_a, b: r.teeth_b, body: r.b }; return; }   // transfer gears
       var a = r.a.replace(/_\d+$/, ""), b = r.b.replace(/_\d+$/, "");
       teeth[a] = r.teeth_a; teeth[b] = r.teeth_b;
@@ -103,7 +103,8 @@
     edge("press", [bot("R", "C"), top("R", "D")], "presses", 448, 262, "force");
     edge("push", [lft("R", "E"), [X.M + W / 2, Y.E]], "push", 300, 388, "force");
 
-    node("input", "C", "A", "Trans. output", true);
+    var geared = component.bodies.some(function (b) { return b.id === "transmission.main"; });
+    node("input", "C", "A", geared ? "Main shaft" : "Trans. output", true);
     node("ring", "C", "B", "Case + ring gear", true);
     node("outer", "C", "C", "Outer pinions ×3", true);
     node("inner", "C", "D", "Inner pinions ×3", true);
@@ -139,7 +140,7 @@
       /** Turn the markers: angles by body id (rad), already in the viewing frame. */
       spin: function (a) {
         if (!a) a = {};
-        var pairs = { input: "ring", ring: "ring", outer: "pinion_outer_1", inner: "pinion_inner_1", sun: "sun", carrier: "carrier",
+        var pairs = { input: geared ? "transmission.main" : "ring", ring: "ring", outer: "pinion_outer_1", inner: "pinion_inner_1", sun: "sun", carrier: "carrier",
                       front: "sun", rear: tg ? tg.body : "carrier", armature: "ring" };
         for (var id in pairs) {
           var n = nodes[id]; if (!n || !n.spoke) continue;
@@ -155,8 +156,9 @@
         var w = o.speed, a = o.angles || {}, c = w.rear;
         // Speeds of the pinions on their pins, from the gear ratios (relative to the carrier).
         var e = teeth.sun / teeth.pinion_inner, rel = w.front - c;
-        nodes.input.value.textContent = fmt(w.input * RPM) + " rpm";
-        nodes.ring.value.textContent = fmt(w.input * RPM) + " rpm";
+        var cs = o.case || { speed: w.input, torque: o.torque.input };
+        nodes.input.value.textContent = (geared ? (o.gear === "n" ? "N" : o.gear.toUpperCase()) + " · " : "") + fmt(w.input * RPM) + " rpm";
+        nodes.ring.value.textContent = fmt(cs.speed * RPM) + " rpm";
         nodes.outer.value.textContent = "on pins " + fmt(e * rel * RPM) + " rpm";
         nodes.inner.value.textContent = "on pins " + fmt(-e * rel * RPM) + " rpm";
         nodes.sun.value.textContent = fmt(w.front * RPM) + " rpm";
@@ -175,8 +177,8 @@
         // Torques (N*m). The ring's mesh passes the input torque plus the pilot clutch's torque on the
         // case; the double-pinion set sends k of it to the sun and 1 - k through the pins to the carrier
         // (inertia neglected for these labels). The LSD moves torque between sun and carrier.
-        var Tm = o.torque.input + o.pilot.torque;
-        var T = { in: o.torque.input, ring: Tm, pp: Tm, sun: k * Tm, pins: (1 - k) * Tm, front: o.torque.front, rear: o.torque.rear,
+        var Tm = cs.torque + o.pilot.torque;
+        var T = { in: cs.torque, ring: Tm, pp: Tm, sun: k * Tm, pins: (1 - k) * Tm, front: o.torque.front, rear: o.torque.rear,
                   lsd_s: o.lsd.torque, lsd_c: o.lsd.torque, pilot_in: o.pilot.torque, cam: o.pilot.torque, cam_c: o.cam ? o.cam.torque : o.pilot.torque };
         var mx = 1;
         for (var id in T) mx = Math.max(mx, Math.abs(T[id]));

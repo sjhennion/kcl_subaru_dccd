@@ -58,7 +58,7 @@ EVIDENCE = {
     "transmission_driven_shaft": ("figure", f"Driven shaft, the gearbox's output ({_M}-3 MT-00981): hollow, the drive pinion shaft inside; "
                                             "its rear end splined into the DCCD's case (the oil pump drive gear's internal spline: \"driven off "
                                             "of the output shaft of the transmission\", the DCCD spec); read off MT-00981 at 1.893 mm/pt; its "
-                                            "gears are left out of the skeleton; turns with the DCCD's case (no simulation body: the gearbox is a source)"),
+                                            "gears and synchroniser are the gearbox's (drivetrain/gearbox.py); turns with the DCCD's case"),
     "transmission_driven_shaft_bearing_": ("documented", "Driven shaft's rear ball bearing in the case's bulkhead (MT-00443 item 24); "
                                                          "outer ring, inner ring, balls in their cage; 40 x 68 estimated"),
 }
@@ -101,7 +101,7 @@ def _cover_face(spec, G):
     return make_hull(circles).faces()[0]
 
 
-def _driven_shaft(spec, dccd):
+def driven_shaft(spec, dccd, gb, spline):
     """Step 2: the gearbox's hollow driven shaft (its output; MT-00981), the drive pinion shaft inside
     (front_diff.py): from just behind the adapter plate back through its ball bearing in the bulkhead
     to the external spline that drives the DCCD's case, its teeth matching the oil pump drive gear's
@@ -116,6 +116,11 @@ def _driven_shaft(spec, dccd):
     shaft += annulus(zb0 - 0.01, zb1 + 0.01, rb, ds["bearing"]["bore_mm"] / 2)
     shaft += annulus(zb1, zs0 + 0.01, rb, r_root)
     shaft += external(sp["teeth"], ms, zs0, zs1, SPLINE, backlash=0.1 * ms) - annulus(zs0 - 1, zs1 + 1, 0, rb)
+    # the 1st-2nd synchroniser's hub is splined to it (gearbox.py builds this shaft, with its spec gb and its
+    # spline maker): the spline cut into the shaft
+    t, (h0, h1) = gb["shaft_splines"]["driven"], gb["synchros"]["12"]["hub_z"]
+    shaft = shaft - annulus(h0, h1, t["module"] * t["teeth"] / 2 - 2, ds["od_mm"] / 2 + 1)
+    shaft += spline(t["teeth"], t["module"], h0 - 0.01, h1 + 0.01, SPLINE, 0.1) - annulus(h0 - 1, h1 + 1, 0, rb)
     ball = bearings.ball(ds["bearing"]["bore_mm"] + 0.1, ds["bearing"]["od_mm"], zb1 - zb0)
     return [(shaft, "transmission_driven_shaft")] + [(Pos(0, 0, zb0) * v, f"transmission_driven_shaft_bearing_{k}")
                                                     for k, v in ball.items()]
@@ -166,6 +171,8 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     zc = G["gear_z"][0] - 4
     cover -= Pos(0, 0, zc) * Cylinder(r_dccd, zbr + b["cone_width"] + 10 - zc, align=A)
     cover -= Pos(pxp, pyp, zb1 - 1) * Cylinder(op["driven_gear"]["shaft_d_mm"] / 2 + 0.3, cv["thickness_mm"] + 2, align=A)
+    mb = spec["shaft_bores"]["main"]                               # the main shaft's rear bearing reaches into it
+    cover -= Pos(cx, cy, zb1 - 1) * Cylinder(mb["od_mm"] / 2 + 0.05, mb["recess_to_z_mm"] - zb1 + 1, align=A)
     out.append((cover, "oil_pump_cover"))
 
     # --- the pump: rotors in the pocket, the driven gear on its shaft, the plate -------------
@@ -231,7 +238,6 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     for i, (x, y) in enumerate(picked[:n], 1):
         out.append((_head(bh["across_flats_mm"], bh["height_mm"], x, y, zc1), f"oil_pump_cover_bolt_{i}"))
 
-    out += _driven_shaft(spec, dccd)
     res = []
     for shape, label in out:
         shape = shape.solids()[0] if len(shape.solids()) == 1 else shape

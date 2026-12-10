@@ -333,7 +333,7 @@ without a prefix (`elements.lsd.torque`). A system port names its source as `<co
 joined 1:1 to its neighbours. It adds no inertia and no degree of freedom, so a system of real
 components and stubs gives exactly the results of its real components. The 2004-2005 drivetrain
 (`sim/systems/drivetrain_2004_2005.json`, from `specs/drivetrain_2004_2005.yaml`) is the DCCD
-(root), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
+(root), the gearbox (`components/transmission.json`; section 9.0), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
 carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaft.json`: one rigid
 body on the driven gear's axis, splined 1:1 to it), the rear differential (`components/rear_diff.json`:
 the pinion bolted 1:1 to the shaft; section 9.1), the front differential (`components/front_diff.json`:
@@ -342,8 +342,22 @@ the tyres: one per side past each differential (`front_axle_left`, `rear_wheel_l
 system's wheel ports are `front_left`, `front_right`, `rear_left` and `rear_right`.
 
 The system's `coordinates` are the root's, then each built stage's own less the body its connection
-joins (that body's speed follows from the stage before): the front differential adds
+joins (that body's speed follows from the stage before): the gearbox adds `transmission.main`, the front differential adds
 `front_diff.followers` and `front_diff.left`, the rear `rear_diff.cross` and `rear_diff.left`.
+
+### 9.0 The gearbox
+
+`components/transmission.json` (from `specs/gearbox_2004_2005.yaml`): the engine drives its `main` shaft (the
+system's `input` port) and its `driven` shaft is splined to the DCCD's case. Every pair is a `gear_mesh`, always
+in mesh. One gear of each pair turns free (`gear_1` ... `gear_6`, `idler_a`); a `friction_clutch` per gear
+(`dog_1` ... `dog_6`, `dog_r`) stands for the synchroniser that locks it to its shaft, closed by its named input
+(`gear_1` ...; in the system `transmission.gear_1` ...). Select a gear by giving that input a force large enough not
+to slip and the others 0; all 0 is neutral. There is no clutch, so a shift under torque is sudden.
+
+**Direction.** The engine and main shaft turn +Z (clockwise seen from the front of the car). A forward pair is one
+external mesh, so the driven shaft, the DCCD and the front drive pinion turn -Z and the wheels turn about -X: the car
+rolls forward (toward -Z). Reverse goes through the idler gears, two meshes instead of one, and turns them all the other way.
+`dccd_sim.js` reports the outputs positive when the car rolls forward whenever the system has the gearbox.
 
 ### 9.1 The rear differential
 

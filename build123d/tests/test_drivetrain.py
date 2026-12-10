@@ -71,7 +71,8 @@ def test_stubs_carry_no_numbers_from_recall():
             assert c["type"] == "ratio" and c["ratio"] == 1
         else:                                       # a built stage, splined or bolted 1:1 to the stage before it
             assert c["type"] == "ratio" and c["ratio"] == 1
-            assert (c["a"], c["b"]) in {("transfer_gears.drive_gear", "carrier"),
+            assert (c["a"], c["b"]) in {("transmission.driven", "ring"),
+                                        ("transfer_gears.drive_gear", "carrier"),
                                         ("propshaft.shaft", "transfer_gears.driven_gear"),
                                         ("rear_diff.pinion", "propshaft.shaft"),
                                         ("front_diff.pinion", "sun")}, c
@@ -81,6 +82,8 @@ def test_stubs_carry_no_numbers_from_recall():
 
 # ---- transfer driven gear (specs/transfer_gears_2004_2005.yaml) -----------------------------
 import pytest  # noqa: E402
+
+from conftest import remembers  # noqa: E402
 
 from drivetrain import transfer  # noqa: E402
 from dccd.dccd_0405.layout import load as load_dccd  # noqa: E402
@@ -277,11 +280,11 @@ def test_propshaft_component_matches_the_parts():
 
 
 def test_system_coordinates_add_each_built_stage_s_own_freedoms():
-    # The DCCD's three, then each differential's two: the front's followers and the rear's cross (each
+    # The DCCD's three, the gearbox's main shaft (its driven shaft is splined to the case), then each differential's two: the front's followers and the rear's cross (each
     # cam lets it lag its case) and one output (the other follows from the differential); the stages
     # joined 1:1 add none.
     sysdoc = system(load(), DCCD)
-    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "front_diff.followers", "front_diff.left",
+    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "transmission.main", "front_diff.followers", "front_diff.left",
                                      "rear_diff.cross", "rear_diff.left"]
 
 
@@ -312,6 +315,7 @@ def test_rear_diff_flange_meets_the_propshaft_and_the_axle_sits_above_and_behind
     assert spec["pinion"]["flange"]["od_mm"] == ps["rear_flange_yoke"]["od_mm"]
 
 
+@remembers("rear_diff")
 def test_rear_diff_parts_are_valid_single_solids_and_clear_of_each_other():
     from itertools import combinations
     from conftest import drivetrain_group
@@ -350,6 +354,7 @@ def test_rear_diff_hypoid_gears_mesh_as_they_turn():
         assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
 
 
+@remembers("rear_diff")
 def test_rear_diff_bevel_gears_mesh_as_the_sides_turn_apart():
     """The four differential pinions on the cross (DI-11) and the two side gears are straight bevel
     gears of exact form (drivetrain/bevel.py): with the case held, one side gear turned forward and the
@@ -482,6 +487,7 @@ def test_rear_diff_axle_and_pinion_stations_follow_the_section_view():
 from drivetrain import rear_diff_housing  # noqa: E402
 
 
+@remembers("rear_diff", "rear_diff_housing")
 def test_rear_diff_housing_parts_are_valid_and_clear_of_the_internals_and_each_other():
     from itertools import combinations
     from conftest import drivetrain_group
@@ -620,18 +626,13 @@ def test_front_diff_placement_follows_the_cross_section():
 def test_front_diff_parts_are_valid_and_clear_of_their_neighbours():
     """The drive pinion shaft meets the DCCD spec's piece of it; the hollow driven shaft (transmission) runs
     round it and splines into the DCCD's case; nothing overlaps."""
-    from itertools import combinations
-    from conftest import drivetrain_group
-    new = drivetrain_group("front_diff") + [p for p in drivetrain_group("transmission") if "driven_shaft" in p.label]
-    assert all(p.is_valid and len(p.solids()) == 1 for p in new)
-    near = drivetrain_group("front_output") + drivetrain_group("case") + drivetrain_group("transmission")
-    for a, b in list(combinations(new, 2)) + [(a, b) for a in new for b in near if a.label != b.label]:
-        ba, bb = a.bounding_box(), b.bounding_box()
-        if any(tuple(ba.min)[i] > tuple(bb.max)[i] or tuple(bb.min)[i] > tuple(ba.max)[i] for i in range(3)):
-            continue
-        assert (a & b).volume < 0.5, f"{a.label} overlaps {b.label}"
+    from conftest import drivetrain_group, overlaps
+    near = ["front_output", "case", "transmission"]
+    assert all(p.is_valid and len(p.solids()) == 1 for p in drivetrain_group("front_diff"))
+    assert overlaps(["front_diff"], near) == []
 
 
+@remembers("front_diff")
 def test_front_hypoid_gears_mesh_as_they_turn():
     """The front pair is the rear's form mirrored front to back (drivetrain/front_diff.py): turning the
     crown gear about the front axle and the pinion about the DCCD's axis at +3.9, they stay in mesh
@@ -652,6 +653,7 @@ def test_front_hypoid_gears_mesh_as_they_turn():
         assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
 
 
+@remembers("front_diff")
 def test_aptrac_followers_ride_the_cams():
     """The APTRAC (drivetrain/aptrac.py): with the face cams turned apart relative to the cage (left +psi,
     right -psi, the wheels at different speeds), each follower slides along its slot as the slopes
@@ -724,3 +726,66 @@ def test_differentials_explode_along_their_axles(diff):
         span.append((x, min(b.min.X for b in bb) + x, max(b.max.X for b in bb) + x))
     for (x0, _, hi), (x1, lo, _) in zip(span, span[1:]):
         assert x1 >= x0 and lo - hi > ax.GAP - 0.1
+
+
+# ---- gearbox: main shaft, gear pairs, reverse idler, synchronisers (specs/gearbox_2004_2005.yaml) ------
+
+GEAR_PAIRS = [(f"main_{n}", f"driven_{n}") for n in "123456"] + [("main_1", "idler_a"), ("idler_b", "reverse_driven")]
+
+
+def test_gearbox_ratios_are_the_documented_ones():
+    from drivetrain import gearbox, transfer
+    spec = gearbox.load()
+    doc = {"1": 3.636, "2": 2.375, "3": 1.761, "4": 1.346, "5": 0.971, "6": 0.756}      # service manual 6MT-2
+    for n, want in doc.items():
+        s = spec["gears"][n]
+        assert s["ratio"] == want and s["teeth"][1] / s["teeth"][0] == pytest.approx(want, abs=1e-3)
+    assert spec["reverse"]["driven_teeth"] / spec["gears"]["1"]["teeth"][0] == pytest.approx(3.545, abs=1e-3)
+    G = gearbox.geometry(spec)
+    ts = transfer.load()
+    assert G["main"] == pytest.approx(transfer.geometry(ts, DCCD_SPEC())["axis"], abs=1e-6)   # one axis with the transfer driven gear
+    assert math.dist(G["main"], G["idler"]) == pytest.approx(60.0, abs=0.3)      # as MT-00981 draws the idler shaft
+
+
+def DCCD_SPEC():
+    from dccd.dccd_0405.layout import load as load_dccd
+    return load_dccd()
+
+
+@pytest.mark.parametrize("a,b", GEAR_PAIRS)
+def test_gearbox_gears_mesh_as_they_turn(a, b):
+    """In section at both ends and the middle of the faces, turned by three angles: no overlap, and in mesh."""
+    from build123d import Polyline, Pos, make_face
+    from drivetrain import gearbox
+    spec = gearbox.load()
+    g = gearbox.geometry(spec)["gears"]
+    A, B = g[a], g[b]
+    assert A["hand"] == -B["hand"] and A["m"] == B["m"] and A["x"] == -B["x"]
+    z0, z1 = max(A["face"][0], B["face"][0]), min(A["face"][1], B["face"][1])
+    for z, t in ((z0 + 0.1, 0.0), ((z0 + z1) / 2, 3.1), (z1 - 0.1, 7.7)):
+        fa, fb = (Pos(*k["at"]) * make_face(Polyline(*gearbox.section(spec, k, z, turn), close=True))
+                  for k, turn in ((A, t), (B, -t * A["z"] / B["z"])))
+        r = fa & fb
+        assert not r or sum(f.area for f in r.faces()) < 1e-3
+        assert fa.distance_to(fb) < 0.2
+
+
+def test_gearbox_parts_are_valid_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import gearbox
+    parts = drivetrain_group("gearbox")
+    assert all(p.is_valid and len(p.solids()) == 1 for p in parts)
+    for p in parts:
+        assert any(p.label.startswith(k) for k in gearbox.COLOURS) and any(p.label.startswith(k) for k in gearbox.EVIDENCE), p.label
+    mesh = [("main_shaft$", "driven_gear_[12]$"), ("drive_gear_[34]$", "gears_3_4$"), ("drive_gear_[56]$", "gears_5_6$"),
+            ("main_shaft$", "idler_a$"), ("idler_b$", "reverse_driven_gear$")]
+    assert overlaps(["gearbox"], ["transmission", "front_diff", "front_output", "case", "transfer_driven", "extension"], skip=mesh, limit=0.05) == []
+
+
+def test_every_gearbox_part_turns_with_a_body():
+    from conftest import drivetrain_group
+    from drivetrain import gearbox
+    spec = gearbox.load()
+    named = [lab for labs in gearbox.body_parts(spec).values() for lab in labs] + gearbox.STATIC
+    assert len(named) == len(set(named)) and {p.label for p in drivetrain_group("gearbox")} <= set(named)
+    assert {v[0] for v in gearbox.shifts(spec).values()} <= set(named) and set(gearbox.shifts(spec)) == set("123456R")

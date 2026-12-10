@@ -11,6 +11,7 @@
   "sun",
   "carrier",
   "pilot_hub",
+  "transmission.main",
   "front_diff.followers",
   "front_diff.left",
   "rear_diff.cross",
@@ -19,9 +20,8 @@
  "components": [
   {
    "id": "transmission",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "6-speed manual gearbox, engine side to the DCCD's case (input)"
+   "file": "components/transmission.json",
+   "status": "modelled"
   },
   {
    "id": "dccd",
@@ -101,10 +101,10 @@
  "connections": [
   {
    "type": "ratio",
-   "a": "transmission.shaft",
+   "a": "transmission.driven",
    "b": "ring",
    "ratio": 1,
-   "note": "stub: spline to ring, 1:1 until transmission is built"
+   "note": "the driven shaft's rear spline in the DCCD's case (oil_pump_drive_gear.internal_spline, the DCCD spec)"
   },
   {
    "type": "ratio",
@@ -195,7 +195,7 @@
   {
    "id": "input",
    "from": "transmission.in",
-   "role": "transmission output, drives the DCCD case"
+   "role": "the main shaft, from the clutch: where the engine drives the drivetrain"
   },
   {
    "id": "front_left",
@@ -234,7 +234,6 @@
   "spec": "specs/drivetrain_2004_2005.yaml",
   "root": "dccd",
   "stubs": [
-   "transmission",
    "front_axle_left",
    "front_axle_right",
    "front_wheel_left",

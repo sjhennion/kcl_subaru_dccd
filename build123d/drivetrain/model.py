@@ -30,7 +30,7 @@ def _without_waffle(spec):
 # and COLOURS). Group names differ from part labels: the glTF export keys on both.
 STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "propshaft": "propshaft",
                  "rear_diff": "rear_diff", "rear_diff_housing": "rear_diff_housing",
-                 "transmission": "transmission_case", "front_diff": "front_diff"}
+                 "transmission": "transmission_case", "gearbox": "gearbox", "front_diff": "front_diff"}
 DCCD_MODULE = "dccd.dccd_0405.assembly"
 
 

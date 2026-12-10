@@ -29,20 +29,26 @@
     return s;
   }
   var MEMBER = { input: "ring", front: "sun", rear: "carrier" };
+  // With the gearbox in the system the input is its main shaft, and a gear is selected by closing one of
+  // its synchronisers (`transmission.dog_<gear>`, a clutch on the input `transmission.gear_<gear>`).
+  var MAIN = "transmission.main", DOG = /^transmission\.dog_(\w+)$/, HOLD = 20000;   // N*m: a locked gear does not slip
   function defaultPort(mode) {
     return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05 };
   }
 
   /** Body speeds per unit speed of `member` with every clutch and cam held: the drivetrain turning as
-   *  one (each differential locked). Least squares over the rows N_a - N_b of every element between two
+   *  one (each differential locked, `gear` selected; in neutral the main shaft stands). Least squares over the rows N_a - N_b of every element between two
    *  bodies, and N_member = 1. */
-  function lockedState(e, component, member) {
+  function lockedState(e, component, member, gear) {
     var rows = [], rhs = [], dof = e.N[e.bi[member]].length;
     component.elements.forEach(function (x) {
       if (!x.between) return;
+      var dog = DOG.exec(x.id);
+      if (dog && dog[1] !== gear) return;                    // a gear that is not selected turns free
       var a = e.N[e.bi[x.between[0]]], b = e.N[e.bi[x.between[1]]];
       rows.push(a.map(function (v, i) { return v - b[i]; })); rhs.push(0);
     });
+    if (gear === "n") { rows.push(e.N[e.bi[MAIN]].slice()); rhs.push(0); }
     rows.push(e.N[e.bi[member]].slice()); rhs.push(1);
     var M = [], v = [];
     for (var i = 0; i < dof; i++) {
@@ -61,23 +67,28 @@
     this.engine = new DS.Engine(component);
     this.component = component;
     var e = this.engine, self = this;
+    this.dogs = component.elements.filter(function (x) { return DOG.test(x.id); });
+    this.hasGears = this.dogs.length > 0;
+    this.gear = this.hasGears ? "1" : null;                  // "1" ... "6", "r" or "n"
+    // The engine turns +Z and a forward gear turns the DCCD -Z. Past the gearbox the viewer's numbers are
+    // positive when the car rolls forward; the DCCD on its own keeps its own sense.
+    this.sense = { input: 1, front: this.hasGears ? -1 : 1, rear: this.hasGears ? -1 : 1 };
+    this.member = { input: this.hasGears ? MAIN : MEMBER.input, front: MEMBER.front, rear: MEMBER.rear };
     this.factor = {};          // viewer port -> port speed per member speed (each port of a pair alike)
     this.portsOf = {};         // viewer port -> the engine's ports
     this.portFactor = {};      // engine port -> its factor
     Object.keys(MEMBER).forEach(function (id) {
       var list = id in e.portIndex ? [id] : [id + "_left", id + "_right"];
       list.forEach(function (pid) { if (!(pid in e.portIndex)) throw new Error("no port " + pid + " for the " + id + " output"); });
-      var q = lockedState(e, component, MEMBER[id]);
+      var q = lockedState(e, component, self.member[id], self.gear);
       self.portsOf[id] = list;
       list.forEach(function (pid) {
         var g = e.ports[e.portIndex[pid]].G, f = 0;
         for (var i = 0; i < g.length; i++) f += g[i] * q[i];
+        f *= self.sense[id];
         self.portFactor[pid] = Math.abs(f - Math.round(f)) < 1e-9 ? Math.round(f) : f;   // exact 1:1 stays exact
       });
       self.factor[id] = self.portFactor[list[0]];
-    });
-    this.locked = lockedState(e, component, MEMBER.rear).map(function (v) {   // coordinates per carrier speed
-      return Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v;
     });
     this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
     this.camDoc = component.elements.filter(function (x) { return x.id === "cam"; })[0];
@@ -92,12 +103,25 @@
     return this;
   };
 
+  /** Main shaft speed per DCCD case speed, rolling forward positive, in the selected gear: the gear ratio
+   *  (negative in reverse), or null in neutral. 1 without a gearbox. */
+  DCCD.prototype.ratio = function () {
+    if (!this.hasGears) return 1;
+    if (this.gear === "n") return null;
+    var e = this.engine, q = lockedState(e, this.component, "ring", this.gear), r = 0;
+    for (var i = 0; i < q.length; i++) r += q[i] * e.N[e.bi[MAIN]][i];
+    return -r;
+  };
+
   /** Start the drivetrain turning as one, the carrier at w (rad/s): every body at its locked speed
    *  (on the DCCD alone, every coordinate at w; past the rear differential, the wheels at w / 3.9). */
   DCCD.prototype.setSpeed = function (w) {
     var e = this.engine;
     e.setSpeed(0);
-    e.q = this.locked.map(function (v) { return v * w; });
+    var s = this.sense.rear;
+    e.q = lockedState(e, this.component, MEMBER.rear, this.gear).map(function (v) {   // coordinates per carrier speed
+      return (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v) * s * w;
+    });
     return this;
   };
 
@@ -107,6 +131,10 @@
       for (var i = 0; i < list.length; i++)
         this.engine.setPort(list[i], toEngine(this.ports[id], this.portFactor[list[i]], 1 / list.length));
     }
+    var self = this;
+    this.dogs.forEach(function (x) {
+      self.engine.setInput(x.normal_force.input, DOG.exec(x.id)[1] === self.gear ? HOLD / (x.mu * x.faces * x.r_eff) : 0);
+    });
     this.engine.setInput("coil", this.coil.duty);
     this.engine.setOption("pwm_switching", !!this.coil.switched);
     this.engine.setOption("pwm_frequency", this.coil.frequency || null);
@@ -123,7 +151,8 @@
   DCCD.prototype.outputs = function () {
     this._push();
     var e = this.engine, r = function (n) { return e.read(n); };
-    var w = { input: r("bodies.ring.speed"), front: r("bodies.sun.speed"), rear: r("bodies.carrier.speed") };
+    var fw = this.sense.rear, i = this.ratio();
+    var w = { input: r("bodies." + this.member.input + ".speed"), front: fw * r("bodies.sun.speed"), rear: fw * r("bodies.carrier.speed") };
     // Port torque is what the outside applies; at the outputs the DCCD delivers the opposite.
     // (in the DCCD members' sense: a port past a gear pair reads its torque times the speed factor)
     var PF = this.portFactor, of = this.portsOf;
@@ -133,7 +162,7 @@
       return t;
     };
     var Tin = member("input"), Tf = -member("front"), Tr = -member("rear");
-    var sum = Tf + Tr, cap = r("elements.lsd.capacity"), TL = r("elements.lsd.torque");
+    var sum = Tf + Tr, cap = r("elements.lsd.capacity"), TL = fw * r("elements.lsd.torque");
     var angles = {};
     this.component.bodies.forEach(function (b) { angles[b.id] = b.fixed ? 0 : e.bodyAngle(b.id); });
     var coilMax = this.component.elements.filter(function (x) { return x.id === "coil"; })[0].max_current;
@@ -141,18 +170,21 @@
       t: e.t,
       speed: w,
       rpm: { input: w.input / RPM, front: w.front / RPM, rear: w.rear / RPM },
+      gear: this.gear, ratio: i,
+      // The DCCD's case: its speed, and the input's torque brought to it (the gearbox's own inertia neglected).
+      case: { speed: fw * r("bodies.ring.speed"), torque: i == null ? 0 : Tin * i },
       angles: angles,                                          // every body, absolute (rad)
       torque: { input: Tin, front: Tf, rear: Tr },             // input applied; outputs delivered
       frontShare: Math.abs(sum) > 1e-6 ? Tf / sum : null,
-      lsd: { torque: TL, capacity: cap, slip: r("elements.lsd.slip"), slipRpm: r("elements.lsd.slip") / RPM,
+      lsd: { torque: TL, capacity: cap, slip: fw * r("elements.lsd.slip"), slipRpm: fw * r("elements.lsd.slip") / RPM,
              power: r("elements.lsd.power"), temp: r("elements.lsd.temperature"),
              locked: cap > 0 && Math.abs(TL) < 0.95 * cap },
-      pilot: { torque: r("elements.pilot.torque"), capacity: r("elements.pilot.capacity"), slip: r("elements.pilot.slip"),
+      pilot: { torque: fw * r("elements.pilot.torque"), capacity: r("elements.pilot.capacity"), slip: fw * r("elements.pilot.slip"),
                power: r("elements.pilot.power"), temp: r("elements.pilot.temperature") },
       camForce: r("elements.lsd.normal_force"),
       // Ball cam: hub wound against the carrier (rad, signed), ball lift and pack compression (m), axial force (N).
       cam: { angle: r("elements.cam.angle"), lift: r("elements.cam.lift"), compression: r("elements.cam.compression"),
-             force: r("elements.cam.force"), torque: r("elements.cam.torque"), clearance: this.camDoc.clearance,
+             force: r("elements.cam.force"), torque: fw * r("elements.cam.torque"), clearance: this.camDoc.clearance,
              depth: this.camDoc.stop ? this.camDoc.stop.depth : null },
       coil: { duty: r("elements.coil.duty"), voltage: r("elements.coil.voltage"), current: r("elements.coil.current"),
               currentMean: r("elements.coil.current_mean"), resistance: r("elements.coil.resistance"),

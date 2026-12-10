@@ -115,6 +115,14 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   plus the Belleville spring's initial torque (20 N.m, estimated): torque bias about 1.7 with mu 0.1. The
   front now splits into left and right (front_axle_*, front_wheel_*). Estimates: mu, the preload, the side
   bearings, the followers' length (from the cams).
+- **Gearbox** (2026-12-10; `specs/gearbox_2004_2005.yaml`, `drivetrain/gearbox.py`): the main shaft is where the
+  drivetrain now begins. Six forward pairs, the reverse idler and four synchronisers, placed off MT-00981; tooth
+  counts 11/40, 16/38, 21/37, 26/35, 35/34, 41/31 and 39/11 through 25-tooth idlers give the documented ratios, and the
+  idlers then put their shaft 60 mm from the main shaft, as drawn. MT-00981 draws another market's 5th and 6th (6th reads
+  about 0.84): ours follow the documented 0.971 and 0.756. Simulation: every pair in mesh, a synchroniser locks the selected
+  gear; R, N and 1 to 6 in the Simulate tab. This also fixed the direction: the DCCD's case had been driven the way reverse
+  drives it, so the wheels rolled back. Not drawn: needle bearings under the free gears, synchro keys, shift forks, the
+  clutch. Estimates: helix, tooth forms, the idler's side, synchro splines.
 - **Front diff and Rear diff sliders** (2026-12-10; `drivetrain/axle_explode.py`, `viewer/3d.html`): each
   differential comes apart along its axle in the order its parts come off, the crown gear staying with its
   pinion; a slider shows its stage if it is off, and draws the differential whole (the section plane lies
@@ -181,12 +189,12 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
-4. **Transmission skeleton** (agreed 2026-12-09; the gear sets, main shaft and shifter parts stay out):
+4. **Transmission** (agreed 2026-12-09; the main shaft and gears added 2026-12-10, the shifter parts stay out):
    ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); ~~step 2, the drive
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
    adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3:
    ~~3a, the APTRAC front differential with its side bearings, the front split into left and right~~
-   (2026-12-10, above); 3b, the rest of the case, the adapter plate and the clutch housing in outline
+   (2026-12-10, above); ~~the main shaft, gears and reverse~~ (2026-12-10, above); 3b, the rest of the case, the adapter plate and the clutch housing in outline
    (MT-00981: bellhousing face z -607, clutch housing joint -326, adapter plate to -288), with the side
    retainers that carry the differential's bearings. Photos or measurements of a 6MT case would set its sizes.
 
