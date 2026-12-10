@@ -104,6 +104,44 @@ def ball(bore: float, od: float, width: float) -> dict[str, Solid]:
     return {"outer": _one(outer), "inner": _one(inner), "balls": _one(balls)}
 
 
+def drawn_cup(bore: float, od: float, width: float) -> dict[str, Solid]:
+    """A drawn cup needle roller bearing (it runs on the shaft itself): its pressed steel cup with a
+    lip each end, and the needles in their cage: {'cup', 'needles'}; z from 0 to width."""
+    t = 0.18 * (od - bore) / 2                     # the cup's wall
+    r0, r1 = bore / 2, od / 2
+    ri = r1 - t                                    # the needles' outer raceway
+    dw = ri - r0 - 2 * CLEAR
+    cup = _rev([(r0 + 0.3 * dw, 0), (r1, 0), (r1, width), (r0 + 0.3 * dw, width), (r0 + 0.3 * dw, width - t),
+                (ri, width - t), (ri, t), (r0 + 0.3 * dw, t)])
+    rm = (r0 + ri) / 2
+    length = width - 2 * t - 0.6
+    needle = Pos(rm, 0, t + 0.3) * Cylinder(dw / 2, length, align=MIN)
+    n = floor(2 * pi * rm / (dw * 1.15))
+    c = 0.35 * dw
+    needles = _rev([(rm - c / 2, t + 0.3 + 0.25 * length), (rm + c / 2, t + 0.3 + 0.25 * length),
+                    (rm + c / 2, t + 0.3 + 0.75 * length), (rm - c / 2, t + 0.3 + 0.75 * length)])
+    for k in range(n):
+        needles += needle.rotate(Axis.Z, 360 * k / n)
+    return {"cup": _one(cup), "needles": _one(needles)}
+
+
+def needle_thrust(bore: float, od: float, width: float) -> dict[str, Solid]:
+    """A needle thrust bearing (no races of its own: it runs on the faces either side), its needles
+    radial in a flat cage: {'needles'}; z from 0 to width."""
+    dw = width - 2 * CLEAR                          # the needles fill the gap between the two faces
+    r0, r1 = bore / 2, od / 2
+    rc = r0 + 0.12 * (r1 - r0)                      # the cage's inner and outer bands
+    rc1 = r1 - 0.12 * (r1 - r0)
+    n = floor(2 * pi * (rc + 0.3) / (dw * 1.25))
+    t = 0.35 * dw
+    zc = width / 2
+    needles = _rev([(r0, zc - t / 2), (r1, zc - t / 2), (r1, zc + t / 2), (r0, zc + t / 2)])
+    needle = Pos(rc + 0.3, 0, zc) * Rot(0, 90, 0) * Cylinder(dw / 2, rc1 - rc - 0.6, align=MIN)
+    for k in range(n):
+        needles += needle.rotate(Axis.Z, 360 * k / n)
+    return {"needles": _one(needles)}
+
+
 def _torus(r_major: float, r_minor: float) -> Solid:
     """A ring of circular section about Z, in the plane z = 0 (the raceways' grooves)."""
     from build123d import Circle, Plane

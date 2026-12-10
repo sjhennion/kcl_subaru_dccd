@@ -99,6 +99,26 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   speed when the centre differential is locked. The APTRAC internals come in step 3. hypoid.py now
   generates from the gear's own tooth spaces narrowed by the backlash: raising its tilted cutter by the
   clearance had also turned the spaces round the gear (0.16 degrees), using up one flank's backlash.
+- **Transmission skeleton, step 3a: the APTRAC front differential** (`specs/front_diff_2004_2005.yaml`
+  `differential`, `drivetrain/front_diff.py`, `drivetrain/aptrac.py`): traced off its section MT-00928 (6MT-37),
+  scaled 0.91 mm/pt so that its cage is the 108 mm circle MT-00981 draws round the axle; the hubs', cage's and
+  cams' outlines are the drawing's paths, in its points, in the spec. The left hub with the crown gear's flange
+  and pilot (8 bolts from the left), the cage with 16 slots, the right hub, two face cams and 16 cam followers
+  (MT-00929), needle thrust bearings and washers behind the cams, the Belleville spring and shim, the centre
+  spacer and the cams' needle bearings the drawing shows unnumbered, taper side bearings on the hubs. The cams'
+  faces are zigzags of 8 lobes on a cone, lift 6 mm (the drawn valley and peak lines), peaks facing; each
+  follower sits mid-slope on both with a V each end (MT-00930's hexagons), so turning the cams apart keeps its
+  length and slides it (the cage is the cams' mean); turning them together jams it (the cage drives). MT-00928
+  draws the followers too short to touch both drawn cams, so the model's fill the space between them. The
+  tests turn the cams through most of a lobe. Simulation: the followers roll between the cams; their friction
+  on the slopes (25 degrees at the friction radius) acts as a clutch per side clamped by the case's torque,
+  plus the Belleville spring's initial torque (20 N.m, estimated): torque bias about 1.7 with mu 0.1. The
+  front now splits into left and right (front_axle_*, front_wheel_*). Estimates: mu, the preload, the side
+  bearings, the followers' length (from the cams).
+- **Section overlays** (`tools/section_overlay.py`, local only: it reads the manual's PDFs in `refs/` and writes
+  to `out/overlays/`): cuts the model in a drawing's plane and draws its outline over the drawing at the
+  drawing's scale, so every part's size, shape and place is checked against it at once. Done for MT-00928;
+  MT-00981 (the whole 6MT), DI-00330 (the rear differential) and the DCCD drawing to follow. Needs PyMuPDF.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -159,11 +179,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
 4. **Transmission skeleton** (agreed 2026-12-09; the gear sets, main shaft and shifter parts stay out):
    ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); ~~step 2, the drive
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
-   adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3,
-   the rest of the case, the adapter plate and the clutch housing in outline (MT-00981: bellhousing face
-   z -607, clutch housing joint -326, adapter plate to -288), with the front differential's case, side
-   bearings and the APTRAC internals (6MT-36 to 6MT-41: cage, face cams, cam followers). Photos or
-   measurements of a 6MT case would set its sizes.
+   adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3:
+   ~~3a, the APTRAC front differential with its side bearings, the front split into left and right~~
+   (2026-12-10, above); 3b, the rest of the case, the adapter plate and the clutch housing in outline
+   (MT-00981: bellhousing face z -607, clutch housing joint -326, adapter plate to -288), with the side
+   retainers that carry the differential's bearings. Photos or measurements of a 6MT case would set its sizes.
 
 ## Conventions
 

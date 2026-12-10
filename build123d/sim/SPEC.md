@@ -336,13 +336,14 @@ components and stubs gives exactly the results of its real components. The 2004-
 (root), the transfer gears (`components/transfer_gears.json`: the drive gear, splined 1:1 to the
 carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaft.json`: one rigid
 body on the driven gear's axis, splined 1:1 to it), the rear differential (`components/rear_diff.json`:
-the pinion bolted 1:1 to the shaft; section 9.1), and stubs for every stage beyond, out to the tyres:
-one per side past the rear differential (`rear_axle_left`, `rear_wheel_left`, ...), so the system's
-rear ports are `rear_left` and `rear_right`.
+the pinion bolted 1:1 to the shaft; section 9.1), the front differential (`components/front_diff.json`:
+the drive pinion shaft splined 1:1 to the sun; section 9.2), and stubs for every stage beyond, out to
+the tyres: one per side past each differential (`front_axle_left`, `rear_wheel_left`, ...), so the
+system's wheel ports are `front_left`, `front_right`, `rear_left` and `rear_right`.
 
 The system's `coordinates` are the root's, then each built stage's own less the body its connection
-joins (that body's speed follows from the stage before): the rear differential adds `rear_diff.cross`
-and `rear_diff.left`.
+joins (that body's speed follows from the stage before): the front differential adds
+`front_diff.followers` and `front_diff.left`, the rear `rear_diff.cross` and `rear_diff.left`.
 
 ### 9.1 The rear differential
 
@@ -369,6 +370,25 @@ format has one ramp angle.
 **Off-axis bodies.** A body on a parallel axis that does not orbit (a countershaft, the transfer
 driven gear) uses `orbits` with a fixed body as its `carrier`: its pose is then a turn about its
 own `pivot` by its own angle.
+
+### 9.2 The front differential
+
+The drive pinion shaft (splined into the sun), hypoid 3.900 (39/10), and an APTRAC differential (2004
+service manual 6MT-36 to 6MT-41). Bodies: `pinion` (on the DCCD's axis), and on the front axle (`axis`
+[1, 0, 0]) the `case` (crown gear, hubs, cage), the 16 cam `followers` and the face cams `left` and `right`.
+
+- `ratio` pinion : case = +3.9: the pinion points forward, behind the axle (the rear pair's form mirrored
+  front to back), so the front wheels turn as the rear ones do.
+- `rolling` followers between left and right: each follower sits mid-slope on both cams, so the cams
+  turning apart relative to the cage keep it between them; the cage is the cams' mean.
+- `ball_cam` `cam` between followers and case: stiff (the followers sit in the cage's slots); it carries
+  the case's torque T and gives F = T / lead.
+- `friction_clutch` `aptrac_left`, `aptrac_right` between each cam and the case: the followers' friction on
+  the cams' slopes. A follower passing torque through a slope at lift angle beta presses it with
+  N = T_side / (r sin beta) and slides r psi / cos beta along it as the cams turn apart by psi, so the
+  sides' torques differ by 2 mu T / sin(2 beta): with capacity mu r_eff F per side, lead = r_eff sin(2 beta).
+  `preload` is the Belleville spring's initial torque. Bias about 1.7 (mu 0.1, an estimate; beta 25 degrees
+  from the cams' drawn lift).
 
 ## 10. Conformance
 

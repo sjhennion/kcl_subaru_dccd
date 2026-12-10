@@ -11,6 +11,8 @@
   "sun",
   "carrier",
   "pilot_hub",
+  "front_diff.followers",
+  "front_diff.left",
   "rear_diff.cross",
   "rear_diff.left"
  ],
@@ -33,16 +35,28 @@
    "status": "modelled"
   },
   {
-   "id": "front_axles",
+   "id": "front_axle_left",
    "file": "components/stub_shaft.json",
    "status": "stub",
-   "stands_for": "front half shafts with inner and outer CV joints (left and right)"
+   "stands_for": "left front drive shaft (inner and outer CV joints)"
   },
   {
-   "id": "front_wheels",
+   "id": "front_axle_right",
    "file": "components/stub_shaft.json",
    "status": "stub",
-   "stands_for": "front hubs, wheels and tyres (left and right)"
+   "stands_for": "right front drive shaft (inner and outer CV joints)"
+  },
+  {
+   "id": "front_wheel_left",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "left front hub, wheel and tyre"
+  },
+  {
+   "id": "front_wheel_right",
+   "file": "components/stub_shaft.json",
+   "status": "stub",
+   "stands_for": "right front hub, wheel and tyre"
   },
   {
    "id": "transfer_gears",
@@ -101,17 +115,31 @@
   },
   {
    "type": "ratio",
-   "a": "front_axles.shaft",
-   "b": "front_diff.case",
+   "a": "front_axle_left.shaft",
+   "b": "front_diff.left",
    "ratio": 1,
-   "note": "stub: spline to front_diff.case, 1:1 until front_axles is built"
+   "note": "stub: spline to front_diff.left, 1:1 until front_axle_left is built"
   },
   {
    "type": "ratio",
-   "a": "front_wheels.shaft",
-   "b": "front_axles.shaft",
+   "a": "front_axle_right.shaft",
+   "b": "front_diff.right",
    "ratio": 1,
-   "note": "stub: spline to front_axles.shaft, 1:1 until front_wheels is built"
+   "note": "stub: spline to front_diff.right, 1:1 until front_axle_right is built"
+  },
+  {
+   "type": "ratio",
+   "a": "front_wheel_left.shaft",
+   "b": "front_axle_left.shaft",
+   "ratio": 1,
+   "note": "stub: spline to front_axle_left.shaft, 1:1 until front_wheel_left is built"
+  },
+  {
+   "type": "ratio",
+   "a": "front_wheel_right.shaft",
+   "b": "front_axle_right.shaft",
+   "ratio": 1,
+   "note": "stub: spline to front_axle_right.shaft, 1:1 until front_wheel_right is built"
   },
   {
    "type": "ratio",
@@ -170,9 +198,14 @@
    "role": "transmission output, drives the DCCD case"
   },
   {
-   "id": "front",
-   "from": "front_wheels.out",
-   "role": "front tyres on the road (road load until the tyres are built)"
+   "id": "front_left",
+   "from": "front_wheel_left.out",
+   "role": "left front tyre on the road (road load until the tyres are built)"
+  },
+  {
+   "id": "front_right",
+   "from": "front_wheel_right.out",
+   "role": "right front tyre on the road (road load until the tyres are built)"
   },
   {
    "id": "rear_left",
@@ -202,8 +235,10 @@
   "root": "dccd",
   "stubs": [
    "transmission",
-   "front_axles",
-   "front_wheels",
+   "front_axle_left",
+   "front_axle_right",
+   "front_wheel_left",
+   "front_wheel_right",
    "rear_axle_left",
    "rear_axle_right",
    "rear_wheel_left",

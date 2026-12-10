@@ -43,20 +43,34 @@ stages:
       pinion; the front differential is APTRAC type (6MT-36 to 6MT-41: a cage, face cams and cam followers);
       final drive 3.900 (the spec table).
     note: >
-      Step 2 of the transmission skeleton (drivetrain/front_diff.py): the drive pinion shaft and the hypoid pair, read
-      off MT-00981 (front axle 420 mm ahead of the DCCD, 26 mm below its axis). The crown gear is the output body
-      until the APTRAC internals (step 3) split it into left and right.
-    evidence_needed: [APTRAC cam profile and preload, tooth counts as 39/10 (3.900 documented)]
-  front_axles:
+      Steps 2 and 3 of the transmission skeleton (drivetrain/front_diff.py): the drive pinion shaft and the hypoid
+      pair, read off MT-00981 (front axle 420 mm ahead of the DCCD, 26 mm below its axis); the APTRAC read off its
+      section MT-00928 (drivetrain/aptrac.py: 16 followers between two 8-lobe face cams). Simulation: the hypoid as a
+      ratio (+3.9), the followers rolling between the cams (the cage is their mean), their friction on the cams'
+      slopes as a clutch per side clamped by the case's torque, plus the Belleville spring's initial torque.
+    evidence_needed: [APTRAC cam lift, follower length and preload, tooth counts as 39/10 (3.900 documented)]
+  front_axle_left:
     status: stub
-    stands_for: front half shafts with inner and outer CV joints (left and right)
-    connects: {to: front_diff.case, kind: spline}
+    stands_for: left front drive shaft (inner and outer CV joints)
+    connects: {to: front_diff.left, kind: spline}
     evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
-  front_wheels:
+  front_axle_right:
     status: stub
-    stands_for: front hubs, wheels and tyres (left and right)
-    connects: {to: front_axles.shaft, kind: spline}
-    port: {id: front, role: "front tyres on the road (road load until the tyres are built)"}
+    stands_for: right front drive shaft (inner and outer CV joints)
+    connects: {to: front_diff.right, kind: spline}
+    evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
+  front_wheel_left:
+    status: stub
+    stands_for: left front hub, wheel and tyre
+    connects: {to: front_axle_left.shaft, kind: spline}
+    port: {id: front_left, role: "left front tyre on the road (road load until the tyres are built)"}
+    recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
+    evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
+  front_wheel_right:
+    status: stub
+    stands_for: right front hub, wheel and tyre
+    connects: {to: front_axle_right.shaft, kind: spline}
+    port: {id: front_right, role: "right front tyre on the road (road load until the tyres are built)"}
     recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
     evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
 
@@ -169,8 +183,7 @@ dccd_ecu:                       # the controller that drives coil_port (drivetra
     The parking brake frees the differential (output under 0.5 V with it applied). The wheel speeds
     are what the stages out to the tyres will provide once built.
 note: >
-  Left and right sides share one stub per axle until its differential is built; the rear has split
-  into left and right (rear_axle_*, rear_wheel_*), the front waits for the front differential's APTRAC (its
-  crown gear drives one front axle stub until then). Stub connections are 1:1 and keep the direction of rotation. The transfer gears
+  Each axle splits into left and right at its differential (front_axle_*, front_wheel_*, rear_axle_*,
+  rear_wheel_*). Stub connections are 1:1 and keep the direction of rotation. The transfer gears
   reverse it: from the propeller shaft on, the rear path turns opposite to the DCCD carrier.
   The DCCD is the system's root component: its ids keep no prefix (sim/SPEC.md section 9).

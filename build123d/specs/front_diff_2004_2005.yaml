@@ -48,7 +48,7 @@ hypoid:
     face_z_heel_mm: -21.5        # estimate: the pitch surface at the pinion's mean pitch radius (its head is
                                  # smaller than the rear's)
     back_z_mm: -50               # estimate
-    bore_d_mm: 112               # estimate: round the differential case's hub (step 3)
+    bore_d_mm: 110.0             # figure: on the APTRAC's left hub's pilot (109.8, MT-00928), bolted to its flange
     mean_spiral_deg: 30          # estimate
     cutter_r_mm: 95              # estimate
     pressure_deg: 20             # estimate
@@ -79,9 +79,95 @@ drive_pinion_shaft:              # the front output (MT-00981): splined into the
                                  # (MT-00981 draws a ring behind them)
   status: figure (MT-00981) / estimate (where noted)
 
+differential:
+  # Step 3: the APTRAC differential (6MT-36 to 6MT-41). MT-00928 is its section (parts (1) to (12)), MT-00929 the
+  # cage with its 16 followers (section A-A), MT-00930 how the followers ride the cams. MT-00928 carries no
+  # dimensions: read in PDF points (the axle at y 251.75 pt) and scaled 0.91 mm/pt, which makes the cage 108 mm
+  # across, the circle MT-00981 draws round the front axle at that size (53.8 mm radius). Along the axle: the
+  # flange's right face (x 261.0 pt) against the crown gear's back (hypoid.gear.back_z_mm). Positions (x) are
+  # along the axle from the pinion's axis, + to the car's right; d diameters.
+  scale_mm_per_pt: 0.91
+  drawing:                       # where MT-00928 sits in its PDF (refs/, not committed), for tools/section_overlay.py
+    pdf: refs/manual_2004/mf_35_10_front_diff_aptrac.pdf
+    page: 1
+    clip_pt: [195, 155, 425, 350]
+    axle_y_pt: 251.75            # the axle (the drawing's parts are symmetric about it)
+    flange_x_pt: 261.0           # the flange's right face: hypoid.gear.back_z_mm along the axle
+  # Outlines are traced off the drawing's paths, in its points: [x, r] with r the height above the axle
+  # (the drawing's upper half; the parts are solids of revolution). front_diff.py scales them.
+  hub_left:                      # (12): the left side bearing's journal, the crown gear's flange and pilot, a
+                                 # ring groove in its left face, the cavity for the left thrust stack, and a
+                                 # spigot into the cage
+    outline_pt: [[228.0, 19.15], [228.0, 22.35], [248.1, 22.35], [249.8, 24.55], [250.0, 26.75], [252.9, 26.75],
+                 [255.5, 28.35], [258.2, 30.55], [262.3, 34.05], [262.3, 43.15], [258.9, 46.95], [252.9, 47.35],
+                 [252.9, 56.95], [250.0, 59.95], [250.0, 87.45], [261.0, 87.45], [261.0, 63.05], [263.1, 60.35],
+                 [270.2, 60.35], [270.2, 49.65], [284.2, 49.65], [284.2, 43.1], [277.7, 43.1], [277.7, 44.4],
+                 [269.1, 44.4], [269.1, 26.55], [263.1, 26.55], [262.2, 25.65], [262.2, 23.65], [260.3, 22.05],
+                 [260.3, 16.85], [230.1, 16.85]]
+  cage:                          # (5): its left end over the hub's spigot, the followers' slots, the right end
+                                 # holding the right hub's flange
+    outline_pt: [[270.25, 49.75], [270.25, 60.35], [278.5, 60.35], [279.8, 59.65], [281.3, 59.25], [346.0, 59.25],
+                 [351.9, 57.55], [351.9, 50.25], [352.8, 49.15], [354.7, 49.15], [355.7, 47.45], [355.7, 35.95],
+                 [354.25, 35.95], [354.25, 46.0], [348.85, 46.0], [348.85, 48.55], [334.1, 48.55], [334.1, 51.75],
+                 [284.25, 51.75], [284.25, 49.75]]
+    lugs_d_mm: 81.4              # between the slots, just over the followers (cams.follower_r_out_mm)
+  hub_right:                     # (1): its flange inside the cage's end, the right side bearing's journal
+    outline_pt: [[344.2, 26.1], [344.2, 29.85], [346.8, 31.85], [347.9, 31.85], [348.9, 32.75], [348.9, 45.95],
+                 [354.2, 45.95], [354.2, 35.15], [355.9, 34.35], [370.0, 34.35], [371.3, 33.05], [371.3, 31.35],
+                 [373.0, 30.25], [389.1, 30.25], [389.1, 27.25], [389.4, 26.85], [393.5, 26.85], [393.6, 23.85],
+                 [395.7, 22.15], [412.9, 22.15], [414.6, 21.15], [414.6, 18.15], [412.7, 16.85], [375.7, 17.05],
+                 [372.1, 21.85], [365.3, 21.85], [362.2, 23.75], [361.6, 26.1]]
+  cams:                          # (4), (7) and (6): see drivetrain/aptrac.py
+    followers: 16                # figure: MT-00929 A-A
+    cone_deg: 26.6               # figure: the valley and peak lines lean 0.50 along per unit of radius
+    r_in_mm: 23.3                # figure: the groove's floor (25.65 pt)
+    r_out_mm: 40.5               # figure: the valleys' outer end (44.45 pt)
+    follower_r_out_mm: 40.6
+    lift_mm: 6.0                 # figure: valley to peak, 6.8 pt left and 6.4 right
+    groove_x_mm: -5.2            # figure: midway between the valleys (and the peaks), 310.2 pt
+    follower_length_in_mm: 20.45 # the followers fill the space between the cams, tips mid-slope: from the valleys
+                                 # 48 pt apart at 44.4 pt. MT-00928 draws them shorter (22 pt at their wide end),
+                                 # too short to touch both cams: there the drawing is not to scale
+    clearance_mm: 0.15           # the followers' play between the cams (half each side)
+    left:                        # (7): its hub in the left hub's needle bearing, its back on the thrust stack
+      outline_pt: [[262.3, 16.15], [262.3, 18.65], [262.2, 21.25], [262.9, 22.15], [279.1, 22.15], [280.4, 21.65],
+                   [281.5, 22.75], [281.5, 29.75], [280.8, 31.95], [280.8, 42.85], [284.3, 42.95]]
+      inner_pt: [[297.6, 23.05], [307.7, 17.25], [307.7, 16.15]]   # below the teeth: down to the centre spacer
+    right:                       # (4)
+      outline_pt: [[370.5, 16.25], [370.5, 20.65], [364.6, 20.65], [362.0, 22.15], [342.8, 22.15], [340.6, 23.35],
+                   [340.6, 43.05], [338.6, 44.55]]
+      inner_pt: [[323.4, 23.85], [312.3, 16.85], [324.6, 16.85], [324.6, 16.25]]
+  follower_head: {r_out_mm: 46.8, width_root_mm: 9.2, width_tip_mm: 6.4, length_root_mm: 22.8, length_tip_mm: 17.3,
+                  gap_mm: 0.1, side_clearance_mm: 0.1}   # figure: MT-00929 A-A (tapering outward round the axle),
+                                 # MT-00928 (tapering outward along it: 25 pt at its root, 19 at its tip)
+  centre_spacer: {x_pt: [307.76, 311.94], r_pt: 25.4}    # figure: drawn between the cams, not numbered
+  cam_bearings:                  # figure: a drawn cup needle bearing round each cam's hub, not numbered
+    left: {x_pt: [263.2, 280.1], r_pt: [22.2, 26.45]}
+    right: {x_pt: [344.3, 361.5], r_pt: [22.2, 26.05]}
+  thrust:                        # behind each cam: (8) and (9) left, (3) and (2) right; x where MT-00928 draws them
+    id_mm: 58.0                  # figure: 31.35 pt, opened 0.5 mm to clear the right hub's nose
+    od_mm: 78.0                  # figure: 44.25 pt less 1.3 mm, inside the left hub's spigot
+    left: {floor_x_pt: 269.1, shim_mm: 2.0, washer_mm: 2.37, bearing_mm: 3.0}   # (11), (10), (9), (8) from the hub
+    right: {bearing_mm: 3.0, washer_mm: 2.1}                                     # (3), (2) from the cam
+    belleville: {thickness_mm: 1.0}   # (10): the preload (6MT-36); drawn at its installed height, the space the
+                                 # left stack leaves (MT-00928 draws 3.1 mm)
+  side_bearings:                 # estimate: taper roller bearings on the hubs' journals (not in MT-00928: they sit
+                                 # in the case's side retainers), cones' backs against the shoulders
+    left: {bore_mm: 40.7, od_mm: 80, width_mm: 18, contact_deg: 15, x_mm: -79.7}
+    right: {bore_mm: 40.3, od_mm: 76, width_mm: 15.5, contact_deg: 15, x_mm: 72.6}
+  crown_gear_bolts: {head_af_mm: 14, head_h_mm: 6.5, washer_d_mm: 20, washer_mm: 2, into_gear_mm: 12}   # estimate:
+                                 # M10 from the left through the flange (MT-00981 draws their heads)
+  status: figure (MT-00928, MT-00929 at 0.91 mm/pt) / estimate (lift, follower length, bearings, bolts)
+
 simulation:
   component: front_diff
   density_kg_m3: 7850            # steel, as every part until materials are known
+  mu: 0.10                       # estimate: steel on steel in gear oil
+  initial_torque_nm: 20          # estimate: the Belleville spring's preload ("proper initial friction", 6MT-36)
+  cam_stiffness_n_per_mm: 600000 # estimate: stiff (the followers sit in their slots); a small wind-up
+  thermal: {specific_heat: 460, h: 10, ambient: 80}
   status: >
-    the drive pinion shaft (with the sun gear) and the crown gear as two bodies tied by the hypoid ratio; the
-    APTRAC differential (step 3) will split the output into left and right
+    the drive pinion shaft (with the sun gear) and the crown gear tied by the hypoid ratio; the cage, the followers
+    and the two face cams on the axle: the followers roll between the cams (the cage is their mean, as a bevel
+    differential), and their friction on the cams' slopes, which grows with the torque through them, biases torque
+    to the slower side

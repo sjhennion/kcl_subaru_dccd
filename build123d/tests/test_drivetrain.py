@@ -49,11 +49,11 @@ def test_every_stage_connects_to_one_that_exists():
 def test_stages_reach_the_tyres_on_both_axles():
     spec, sysdoc = load(), system(load(), DCCD)
     ports = {p["id"]: p["from"] for p in sysdoc["ports"]}
-    assert ports["front"].startswith("front_wheels.")
-    # the rear differential is built: the rear splits into a wheel each side
+    # both differentials are built: each axle splits into a wheel each side
+    assert ports["front_left"].startswith("front_wheel_left.") and ports["front_right"].startswith("front_wheel_right.")
     assert ports["rear_left"].startswith("rear_wheel_left.") and ports["rear_right"].startswith("rear_wheel_right.")
     # walk back from each wheel stage to the DCCD
-    for end in ("front_wheels", "rear_wheel_left", "rear_wheel_right"):
+    for end in ("front_wheel_left", "front_wheel_right", "rear_wheel_left", "rear_wheel_right"):
         s, seen = end, []
         while s != "dccd":
             seen.append(s)
@@ -277,10 +277,12 @@ def test_propshaft_component_matches_the_parts():
 
 
 def test_system_coordinates_add_each_built_stage_s_own_freedoms():
-    # The DCCD's three, then the rear differential's cross (its cam lets it lag the case) and one side
-    # gear (the other follows from the differential); the stages joined 1:1 add none.
+    # The DCCD's three, then each differential's two: the front's followers and the rear's cross (each
+    # cam lets it lag its case) and one output (the other follows from the differential); the stages
+    # joined 1:1 add none.
     sysdoc = system(load(), DCCD)
-    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "rear_diff.cross", "rear_diff.left"]
+    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "front_diff.followers", "front_diff.left",
+                                     "rear_diff.cross", "rear_diff.left"]
 
 
 # --- Rear differential (specs/rear_diff_2004_2005.yaml) -----------------------------------------
@@ -648,6 +650,38 @@ def test_front_hypoid_gears_mesh_as_they_turn():
         q = head.rotate(Axis.Z, ratio * phi)
         assert (g & q).volume < 1.0, f"the gears interfere at {phi} deg"
         assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
+
+
+def test_aptrac_followers_ride_the_cams():
+    """The APTRAC (drivetrain/aptrac.py): with the face cams turned apart relative to the cage (left +psi,
+    right -psi, the wheels at different speeds), each follower slides along its slot as the slopes
+    push it and stays between the cams, touching them, without interfering with them, its neighbours or
+    the cage. Turned the same way, the cams would squeeze the followers: the cage drives them."""
+    from build123d import Axis, Location
+    from conftest import drivetrain_group
+    from drivetrain import aptrac, front_diff
+    spec = front_diff.load()
+    G = front_diff.cam_geometry(spec)
+    by = {p.label: p for p in drivetrain_group("front_diff")}
+    P = spec["placement"]
+    ax = Axis((0, P["axle_y_mm"], P["axle_z_mm"]), (1, 0, 0))
+    left, right, cage = by["front_diff_face_cam_left"], by["front_diff_face_cam_right"], by["front_diff_cage"]
+    fs = [by[f"front_diff_cam_follower_{i + 1}"] for i in range(G["n"])]
+    assert G["n"] == 16 and G["lobes"] == 8
+    for deg in (4.0, 13.5):                         # at rest: the overlap test above
+        psi = math.radians(deg)
+        L, R = left.rotate(ax, deg), right.rotate(ax, -deg)
+        moved = [f.moved(Location((aptrac.follower_shift(G, i, psi) - aptrac.follower_shift(G, i, 0), 0, 0)))
+                 for i, f in enumerate(fs)]
+        for i, f in enumerate(moved):
+            for other in (L, R, cage, moved[(i + 1) % G["n"]]):
+                assert (f & other).volume < 0.01, f"follower {i + 1} overlaps at {deg} deg"
+            assert f.distance_to(L) < 0.15 and f.distance_to(R) < 0.15, f"follower {i + 1} lost the cams at {deg} deg"
+        assert (L & R).volume < 0.01
+    # the same way, a third of a pitch: the followers are squeezed
+    deg = math.degrees(G["d"]) / 3
+    L, R = left.rotate(ax, deg), right.rotate(ax, deg)
+    assert sum((f & L).volume + (f & R).volume for f in fs[:4]) > 10
 
 
 def test_front_and_rear_axles_turn_the_same_way():

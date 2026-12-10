@@ -15,13 +15,14 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a}
 
 test("the drivetrain system lists every stage out to the tyres; the DCCD is the root", () => {
   const ids = sys.components.map((c) => c.id);
-  for (const s of ["transmission", "dccd", "front_diff", "front_axles", "front_wheels",
+  for (const s of ["transmission", "dccd", "front_diff", "front_axle_left", "front_axle_right", "front_wheel_left", "front_wheel_right",
                    "transfer_gears", "propshaft", "rear_diff", "rear_axle_left", "rear_axle_right",
                    "rear_wheel_left", "rear_wheel_right"])
     assert.ok(ids.includes(s), s);
   assert.equal(sys.components.find((c) => c.id === "dccd").prefix, "");
   assert.equal(sys.components.find((c) => c.id === "transfer_gears").status, "modelled");
-  assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front", "input", "rear_left", "rear_right"]);
+  assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front_left", "front_right", "input", "rear_left", "rear_right"]);
+  assert.equal(merged.ports.find((p) => p.id === "front_left").body, "front_wheel_left.shaft");
   assert.equal(merged.ports.find((p) => p.id === "rear_left").body, "rear_wheel_left.shaft");
   assert.equal(merged.ports.find((p) => p.id === "rear_right").body, "rear_wheel_right.shaft");
   assert.ok(merged.bodies.some((b) => b.id === "carrier") && merged.bodies.some((b) => b.id === "transfer_gears.driven_gear"));
@@ -29,7 +30,8 @@ test("the drivetrain system lists every stage out to the tyres; the DCCD is the 
 
 test("the transfer gears reverse the rear path at 1:1; the rear differential turns it down 3.9:1", () => {
   const e = new Engine(merged).setSpeed(0);
-  e.setPort("front", { mode: "speed", speed: 120, follow: 0.001 });
+  e.setPort("front_left", { mode: "speed", speed: 120 / 3.9, follow: 0.001 });
+  e.setPort("front_right", { mode: "speed", speed: 120 / 3.9, follow: 0.001 });
   e.setPort("input", { mode: "speed", speed: 100, follow: 0.001 });
   for (let i = 0; i < 2000; i++) e.step();
   const c = e.read("bodies.carrier.speed");
@@ -84,6 +86,6 @@ test("merging refuses a connection to a body that does not exist, and two bodies
   assert.throws(() => mergeSystem(bad, docsOf(bad)), /unknown body nothing/);
   const dup = JSON.parse(JSON.stringify(sys));
   dup.components.find((c) => c.id === "propshaft").prefix = "";
-  dup.components.find((c) => c.id === "front_axles").prefix = "";
+  dup.components.find((c) => c.id === "front_axle_left").prefix = "";
   assert.throws(() => mergeSystem(dup, docsOf(dup)), /two components define body shaft/);
 });

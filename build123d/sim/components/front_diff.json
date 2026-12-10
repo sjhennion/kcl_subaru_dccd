@@ -1,7 +1,7 @@
 {
  "format": "drivetrain-component/1",
  "id": "front_diff",
- "name": "Front differential: drive pinion shaft and hypoid 3.900 (2004-2005 STi 6MT); the APTRAC to come",
+ "name": "Front differential: drive pinion shaft, hypoid 3.900, APTRAC (2004-2005 STi 6MT)",
  "frame": {
   "axis": [
    0,
@@ -9,7 +9,7 @@
    1
   ],
   "model": "viewer/models/dccd_2004_2005.gltf.json",
-  "note": "the DCCD's CAD frame; the pinion turns about its axis, the crown gear about the front axle (its `axis` through `origin`)"
+  "note": "the DCCD's CAD frame; the pinion turns about its axis; the case, followers and face cams about the front axle (their `axis` through `origin`)"
  },
  "integration": {
   "step": 0.0002,
@@ -17,7 +17,9 @@
   "max_speed": 1256.6370614359173
  },
  "coordinates": [
-  "pinion"
+  "pinion",
+  "followers",
+  "left"
  ],
  "bodies": [
   {
@@ -33,8 +35,8 @@
   },
   {
    "id": "case",
-   "inertia": 0.017224397381378723,
-   "mass": 3.1559863616536084,
+   "inertia": 0.027784980526910932,
+   "mass": 8.11450574737347,
    "axis": [
     1,
     0,
@@ -46,7 +48,100 @@
     -0.42010000000000003
    ],
    "parts": [
-    "front_diff_crown_gear"
+    "front_diff_crown_gear",
+    "front_diff_hub_left",
+    "front_diff_cage",
+    "front_diff_hub_right",
+    "front_diff_belleville_spring",
+    "front_diff_shim",
+    "front_diff_centre_spacer",
+    "front_diff_side_bearing_left_cone",
+    "front_diff_side_bearing_right_cone",
+    "front_diff_thrust_bearing_left",
+    "front_diff_thrust_bearing_right",
+    "front_diff_thrust_washer_left",
+    "front_diff_thrust_washer_right",
+    "front_diff_cam_bearing_left_cup",
+    "front_diff_cam_bearing_left_needles",
+    "front_diff_cam_bearing_right_cup",
+    "front_diff_cam_bearing_right_needles",
+    "front_diff_crown_gear_bolt_1",
+    "front_diff_crown_gear_bolt_2",
+    "front_diff_crown_gear_bolt_3",
+    "front_diff_crown_gear_bolt_4",
+    "front_diff_crown_gear_bolt_5",
+    "front_diff_crown_gear_bolt_6",
+    "front_diff_crown_gear_bolt_7",
+    "front_diff_crown_gear_bolt_8"
+   ]
+  },
+  {
+   "id": "followers",
+   "inertia": 3.759615433990706e-05,
+   "mass": 0.8497060403222527,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    -0.0261,
+    -0.42010000000000003
+   ],
+   "parts": [
+    "front_diff_cam_follower_1",
+    "front_diff_cam_follower_2",
+    "front_diff_cam_follower_3",
+    "front_diff_cam_follower_4",
+    "front_diff_cam_follower_5",
+    "front_diff_cam_follower_6",
+    "front_diff_cam_follower_7",
+    "front_diff_cam_follower_8",
+    "front_diff_cam_follower_9",
+    "front_diff_cam_follower_10",
+    "front_diff_cam_follower_11",
+    "front_diff_cam_follower_12",
+    "front_diff_cam_follower_13",
+    "front_diff_cam_follower_14",
+    "front_diff_cam_follower_15",
+    "front_diff_cam_follower_16"
+   ]
+  },
+  {
+   "id": "left",
+   "inertia": 0.000384443677683374,
+   "mass": 0.5290496021264526,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    -0.0261,
+    -0.42010000000000003
+   ],
+   "parts": [
+    "front_diff_face_cam_left"
+   ]
+  },
+  {
+   "id": "right",
+   "inertia": 0.00044049198269434207,
+   "mass": 0.6088574423300762,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    -0.0261,
+    -0.42010000000000003
+   ],
+   "parts": [
+    "front_diff_face_cam_right"
    ]
   },
   {
@@ -56,7 +151,11 @@
     "front_diff_pinion_bearing_front_cup",
     "front_diff_pinion_bearing_front_rollers",
     "front_diff_pinion_bearing_rear_cup",
-    "front_diff_pinion_bearing_rear_rollers"
+    "front_diff_pinion_bearing_rear_rollers",
+    "front_diff_side_bearing_left_cup",
+    "front_diff_side_bearing_left_rollers",
+    "front_diff_side_bearing_right_cup",
+    "front_diff_side_bearing_right_rollers"
    ]
   }
  ],
@@ -66,6 +165,14 @@
    "a": "pinion",
    "b": "case",
    "ratio": 3.9
+  },
+  {
+   "type": "rolling",
+   "a": "followers",
+   "races": [
+    "left",
+    "right"
+   ]
   }
  ],
  "ports": [
@@ -81,23 +188,99 @@
    }
   },
   {
-   "id": "out",
+   "id": "left",
    "type": "rotational",
-   "body": "case",
-   "role": "the crown gear, to the front axles (the APTRAC: step 3)",
+   "body": "left",
+   "role": "left face cam, to the left front drive shaft",
    "via": {
-    "kind": "flange",
-    "part": "front_diff_crown_gear",
-    "outside": "front differential case (step 3): bolted"
+    "kind": "spline",
+    "part": "front_diff_face_cam_left",
+    "outside": "left front drive shaft"
+   }
+  },
+  {
+   "id": "right",
+   "type": "rotational",
+   "body": "right",
+   "role": "right face cam, to the right front drive shaft",
+   "via": {
+    "kind": "spline",
+    "part": "front_diff_face_cam_right",
+    "outside": "right front drive shaft"
    }
   }
  ],
- "elements": [],
+ "elements": [
+  {
+   "id": "cam",
+   "type": "ball_cam",
+   "between": [
+    "followers",
+    "case"
+   ],
+   "radius": 0.03267283176593522,
+   "ramp_angle": 0.43741989052918545,
+   "lead": 0.025074463905197627,
+   "clearance": 0,
+   "stiffness": 600000000
+  },
+  {
+   "id": "aptrac_left",
+   "type": "friction_clutch",
+   "between": [
+    "left",
+    "case"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_in": 0.0233,
+   "r_out": 0.0405,
+   "r_eff": 0.03267283176593522,
+   "normal_force": {
+    "source": "cam",
+    "element": "cam",
+    "preload": 6121.29372295549
+   },
+   "thermal": {
+    "mass": 0.9539026222875789,
+    "specific_heat": 460,
+    "h": 10,
+    "ambient": 80
+   }
+  },
+  {
+   "id": "aptrac_right",
+   "type": "friction_clutch",
+   "between": [
+    "right",
+    "case"
+   ],
+   "mu": 0.1,
+   "faces": 1,
+   "r_in": 0.0233,
+   "r_out": 0.0405,
+   "r_eff": 0.03267283176593522,
+   "normal_force": {
+    "source": "cam",
+    "element": "cam",
+    "preload": 6121.29372295549
+   },
+   "thermal": {
+    "mass": 1.0337104624912026,
+    "specific_heat": 460,
+    "h": 10,
+    "ambient": 80
+   }
+  }
+ ],
  "provenance": {
   "spec": "specs/front_diff_2004_2005.yaml",
-  "documented": "hypoid 3.900 (the spec table); the drive pinion shaft and the front differential's layout (service manual 6MT-3, MT-00981)",
-  "estimate": "39/10, the tooth form; inertia from the CAD parts (steel)",
-  "relations": "hypoid 39/10, positive: the pair mirrored from the rear's form, crown gear on the pinion's left, the pinion behind the axle; the front axle turns as the rear one does",
+  "documented": "hypoid 3.900 (the spec table); the drive pinion shaft and the front differential's layout (service manual 6MT-3, MT-00981); APTRAC: cam followers between two face cams, sliding in the cage's slots and turning with it; a needle bearing and thrust washer behind each cam; a Belleville spring for the initial friction (6MT-36 to 6MT-41)",
+  "estimate": "39/10, the tooth form; the cams' lift 6.0 mm, mu 0.1, initial torque 20 N.m; inertia from the CAD parts (steel)",
+  "relations": "hypoid 39/10, positive: the pair mirrored from the rear's form, crown gear on the pinion's left, the pinion behind the axle; the followers roll between the face cams (each sits mid-slope on both, so turning the cams apart keeps its length: the cage turns at their mean)",
+  "cam": "the followers' slots as a stiff cam between the case and the followers; lead = r_eff sin(2 beta) makes each side's clutch the friction on the cams' slopes (beta the lift angle at r_eff)",
+  "lift_angle_deg": 25.06,
+  "torque_bias_ratio": 1.7,
   "axle_mm": [
    0,
    -26.1,
