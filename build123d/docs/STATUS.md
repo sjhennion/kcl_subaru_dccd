@@ -123,6 +123,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   gear; R, N and 1 to 6 in the Simulate tab. This also fixed the direction: the DCCD's case had been driven the way reverse
   drives it, so the wheels rolled back. Not drawn: needle bearings under the free gears, synchro keys, shift forks, the
   clutch. Estimates: helix, tooth forms, the idler's side, synchro splines.
+- **Power flow view** (2026-12-10; `sim/flow.js`, SPEC.md section 13, `viewer/3d.html`): the Simulate tab's "Show
+  power flow" colours each part by the power going through it, as a share of the engine's at the main shaft, with bands
+  moving the way it flows; idle parts and housings go dark; hovering a part shows its speed, torque, power and share
+  (bottom right), the scale sits bottom left. The flows come from the constraint torques of every gear mesh and spline,
+  so they follow the selected gear, the split at the centre differential, the clutches' heat and each wheel.
 - **Transmission housings** (2026-12-10; `drivetrain/casting.py`, `clutch_housing.py`, `transmission_case.py`,
   `extension_case.py` and their specs): clutch housing with the front differential's drum, adapter plate, transmission case,
   extension case, side retainers with their seals, oil pan and strainer. Lofted shells: heights and lengths from MT-00981

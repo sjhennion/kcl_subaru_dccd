@@ -130,6 +130,7 @@
       }
     });
     this.N = N;
+    this.rows = rows;                                  // the relations, for sim/flow.js
 
     // Constant mass matrix in the coordinates: M = sum I_b N_b^T N_b.
     var M = zeros(dof, dof);
@@ -457,6 +458,7 @@
     }
 
     var keOld = 0.5 * dot(w, Mdot(w)), keNew = 0.5 * dot(v1, Mdot(v1));
+    this.qPrev = w;                                   // the step's starting speeds (sim/flow.js: accelerations)
     this.q = v1;
     for (i = 0; i < dof; i++) this.theta[i] += h * v1[i];
     this.steps += 1;

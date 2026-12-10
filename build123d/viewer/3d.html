@@ -34,6 +34,8 @@
       <div id="load">Loading model…</div>
       <div id="hint">Drag to orbit, scroll or pinch to zoom, right-drag to pan, click a part</div>
       <div id="legend"></div>
+      <div id="flowBar" aria-live="off"></div>
+      <div id="flowKey" role="status"></div>
     </div>
     <div class="rail">
       <div class="ctl"><span>Explode</span><input id="explode" type="range" min="0" max="40" step="1" value="0" aria-label="Explode distance between assemblies"><output id="explodeOut">0 mm</output></div>
@@ -96,6 +98,7 @@ setTimeout(function(){if(!window.__viewerStarted)__viewerFail('The viewer script
 <script src="sim/engine.js"></script>
 <script src="sim/dccd_sim.js"></script>
 <script src="sim/dccd_ecu.js"></script>
+<script src="sim/flow.js"></script>
 <script src="flow_chart.js"></script>
 <script src="sim_panel.js"></script>
 <script>
@@ -170,7 +173,17 @@ const ro=new ResizeObserver(size);ro.observe(vp);
 function material(src){
   const m=new THREE.MeshStandardMaterial({color:src.color,metalness:0.08,roughness:0.55,side:THREE.DoubleSide});
   m.userData.base=src.color.clone();
-  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(!gl_FrontFacing){gl_FragColor.rgb*=0.8;}');};
+  // Power flow (applyFlow): uFlow 1 paints the part uCol with bands moving along uDir at uRate a second; 2 greys it.
+  const fu=m.userData.flow={uFlow:{value:0},uDir:{value:new THREE.Vector3(0,0,1)},uCol:{value:new THREE.Color()},uTime:{value:0},uRate:{value:1}};
+  m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,fu);
+    sh.vertexShader='varying vec3 vFlowPos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFlowPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader='varying vec3 vFlowPos;\nuniform float uFlow,uTime,uRate;uniform vec3 uDir,uCol;\n'+sh.fragmentShader
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+
+        'if(uFlow>1.5){diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)))*0.16;}'+
+        'else if(uFlow>0.5){float s=fract(dot(vFlowPos,uDir)/0.03-uTime*uRate);float band=smoothstep(0.0,0.12,s)*(1.0-smoothstep(0.42,0.62,s));'+
+        'diffuseColor.rgb=mix(uCol*0.5,min(uCol*1.25+0.12,vec3(1.0)),band);}')
+      .replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(!gl_FrontFacing){gl_FragColor.rgb*=0.8;}');};
   return m;
 }
 
@@ -356,10 +369,11 @@ function applyAll(){
     mat.color.copy(colourMode==='evidence'?new THREE.Color(EV[p.evidence]?.[0]||'#9a9ea6').convertSRGBToLinear():mat.userData.base);
     mat.emissive.set(on?0xff4f00:0x000000);mat.emissiveIntensity=on?0.45:0;
     const e=o.getObjectByName('edges');if(e)e.visible=st.edges;
-    o.visible=!planetHidden(p.id)&&!o.userData.owner.userData.hidden;   // hidden: Hide, Isolate (a part's node may be its mesh)
+    o.visible=!planetHidden(p.id)&&!o.userData.owner.userData.hidden;
+    if(!flowOn)mat.userData.flow.uFlow.value=0;   // hidden: Hide, Isolate (a part's node may be its mesh)
   }
   glow();
-  $('legend').classList.toggle('on',colourMode==='evidence');
+  $('legend').classList.toggle('on',colourMode==='evidence'&&!flowOn);
   if(!renderer)showStill();
 }
 
@@ -393,6 +407,7 @@ let simBodies={};                          // body id -> component body (for orb
 const panel=SimPanel.create({
   onInit(c){simBodies={};for(const k in ang)delete ang[k];if(c)for(const b of c.bodies)simBodies[b.id]=b;},
   onPose(a,out,ax){for(const k in ang)delete ang[k];if(a)Object.assign(ang,a);axial=ax||null;placeParts();glow();},
+  onFlow:renderer?setFlow:null,
   note:renderer?'':' 3D animation is not available in this browser; the numbers still run.'});
 function glow(){
   const o=panel.out;if(!o)return;
@@ -401,6 +416,57 @@ function glow(){
     const v=id.startsWith('lsd_clutch_')?lsd:id.startsWith('pilot_clutch_')&&!id.startsWith('pilot_clutch_hub')?pil:id==='coil'?coil:0;
     if(v>0.01){m.material.emissive.setRGB(1,0.31,0);m.material.emissiveIntensity=0.7*v;}else if(m.material.emissiveIntensity){m.material.emissive.set(0);m.material.emissiveIntensity=0;}}
 }
+
+// ---- Power flow (the Simulate tab's "Show power flow"; sim/flow.js) -------------------------------------
+// Each part takes its simulation body's power, as a share of what the engine puts in (the main shaft before
+// anything is split or lost), on a colour scale; bands move the way the power goes, from where the body gets it
+// toward where it passes it on. Parts with no body or no power (housings, held parts) are greyed.
+let flowOn=false,flowData=null,flowNext=0,flowRef=1;
+const FLOW_STOPS=[[0,'#3a2380'],[0.25,'#8e2aa0'],[0.5,'#e0405a'],[0.75,'#ff8a1f'],[1,'#ffe03a']].map(([f,c])=>[f,new THREE.Color(c)]);
+function flowColour(f,out){f=Math.max(0,Math.min(1,f));for(let k=1;k<FLOW_STOPS.length;k++)if(f<=FLOW_STOPS[k][0]){const [a,ca]=FLOW_STOPS[k-1],[b,cb]=FLOW_STOPS[k];return out.copy(ca).lerp(cb,(f-a)/(b-a)).convertSRGBToLinear();}return out.copy(FLOW_STOPS[FLOW_STOPS.length-1][1]).convertSRGBToLinear();}
+const kW=w=>Math.abs(w)>=1e4?(w/1000).toFixed(0)+' kW':(w/1000).toFixed(1)+' kW';
+function bodyCentres(){
+  const c={},n={},bx=new THREE.Box3(),v=new THREE.Vector3();
+  for(const p of parts){const b=p.userData.info.body;if(!b)continue;let on=true;for(let x=p;x;x=x.parent)if(!x.visible){on=false;break;}
+    bx.setFromObject(p);if(bx.isEmpty())continue;bx.getCenter(v);(c[b]=c[b]||new THREE.Vector3()).add(v);n[b]=(n[b]||0)+1;}
+  for(const b in c)c[b].divideScalar(n[b]);return c;}
+function flowDirection(id,f,cen){
+  const me=cen[id],d=new THREE.Vector3(),t=new THREE.Vector3();if(!me)return d.set(0,0,1);
+  let wIn=0,wOut=0;const src=new THREE.Vector3(),dst=new THREE.Vector3();
+  for(const k in f.from)if(cen[k]){src.addScaledVector(cen[k],f.from[k]);wIn+=f.from[k];}
+  for(const k in f.to)if(cen[k]){dst.addScaledVector(cen[k],f.to[k]);wOut+=f.to[k];}
+  src.copy(wIn?src.divideScalar(wIn):me);dst.copy(wOut?dst.divideScalar(wOut):me);
+  if(!wIn&&!wOut)return d.set(0,0,1);
+  if(!wOut)d.subVectors(me,src);else if(!wIn)d.subVectors(dst,me);else d.subVectors(dst,src);
+  return d.lengthSq()>1e-10?d.normalize():t.subVectors(dst,src).lengthSq()>1e-10?t.normalize():d.set(0,0,1);}
+function tickFlow(t){
+  for(const o of meshes)o.material.userData.flow.uTime.value=t;
+  if(t<flowNext)return;flowNext=t+0.2;
+  flowData=panel.flows();if(!flowData)return;
+  const B=flowData.bodies;let top=Math.abs(flowData.input||0);
+  if(top<50)for(const k in B)if(!B[k].fixed)top=Math.max(top,B[k].power);
+  flowRef=Math.max(top,1);
+  const cen=bodyCentres(),dirs={},col=new THREE.Color();
+  for(const o of meshes){const i=o.userData.owner.userData.info,fu=o.material.userData.flow,f=i.body&&B[i.body];
+    if(!f||f.fixed||f.power<0.01*flowRef){fu.uFlow.value=2;continue;}
+    const share=f.power/flowRef;fu.uFlow.value=1;flowColour(share,fu.uCol.value);
+    fu.uDir.value.copy(dirs[i.body]=dirs[i.body]||flowDirection(i.body,f,cen));fu.uRate.value=0.6+2.4*Math.min(1,share);}
+  $('flowBar').innerHTML='Power, share of the engine\'s<i></i><div class="ends"><span>0</span><span>'+kW(flowRef)+' at the main shaft</span></div>';
+  showFlowKey();}
+let flowHover=null;
+function showFlowKey(){
+  const k=$('flowKey');if(!flowOn||!flowHover||!flowData){k.classList.remove('on');return;}
+  const i=flowHover.userData.info,f=i.body&&flowData.bodies[i.body];
+  const row=(a,b)=>'<dt>'+a+'</dt><dd>'+b+'</dd>';
+  k.innerHTML='<b>'+esc(nice(i.id))+'</b><dl>'+(f&&!f.fixed?
+    row('Speed',(Math.abs(f.speed)*30/Math.PI).toFixed(0)+' rpm')+row('Torque',f.torque.toFixed(0)+' N·m')+row('Power',kW(f.power))+row('Share',(100*f.power/flowRef).toFixed(0)+' %')
+    :row('Power','none: '+(f?'held still':'not a moving part'))) +'</dl>';
+  k.classList.add('on');}
+function setFlow(on){
+  flowOn=on;flowNext=0;flowHover=null;
+  for(const o of meshes)o.material.userData.flow.uFlow.value=0;
+  $('flowBar').classList.toggle('on',on);if(!on)$('flowKey').classList.remove('on');
+  applyAll();if(on)tickFlow(performance.now()/1000);}
 
 function view(v){
   if(!controls){if(still.m){still.k={iso:3,side:0,end:6}[v]%still.m.frames.n;showStill();}return;}
@@ -493,9 +559,21 @@ if(renderer)renderer.domElement.addEventListener('pointerup',e=>{
   showSel(hits[0]?.object.userData.owner||null);
 });
 
+// Hovering a part with the power flow shown: its key, bottom right.
+let hoverAt=0;
+if(renderer)renderer.domElement.addEventListener('pointermove',e=>{
+  if(!flowOn||e.timeStamp-hoverAt<50)return;hoverAt=e.timeStamp;
+  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,camera);
+  const shown=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true;};
+  const hit=ray.intersectObjects(meshes.filter(shown),false).filter(h=>!isCut(h.object.userData.owner.userData.info)||plane.distanceToPoint(h.point)>=0)[0];
+  flowHover=hit?hit.object.userData.owner:null;showFlowKey();});
+if(renderer)renderer.domElement.addEventListener('pointerleave',()=>{flowHover=null;showFlowKey();});
+
 let tPrev=performance.now();
 function loop(now){requestAnimationFrame(loop);now=now||performance.now();const dt=Math.min(0.05,Math.max(0,(now-tPrev)/1000));tPrev=now;
   panel.frame(dt);
+  if(flowOn)tickFlow(now/1000);
   if(!renderer)return;controls.update();renderer.render(scene,camera);}
 
 try{

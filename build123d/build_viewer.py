@@ -239,7 +239,7 @@ from drivetrain import transmission_case  # noqa: E402
 from drivetrain import clutch_housing, front_diff, gearbox  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
-SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
+SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js", "flow.js"]   # served next to the page
 
 
 def dims(p):

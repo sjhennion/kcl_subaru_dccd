@@ -508,3 +508,19 @@ brakes, ABS) are listed under `provenance.inputs_not_used`.
 A controller is a small table, so it needs no separate vectors: an engine is correct when it gives
 the outputs above for every combination of `mode`, every `dial` position and `parking_brake`
 (`test/ecu.test.js` checks the reference implementation the same way).
+
+## 13. Power flow
+
+`sim/flow.js` (`DrivetrainFlow.flows(engine)`) reads a running engine after a step and reports, for every body, the
+power going through it, the torque carrying it, and where it comes from and goes to. It changes nothing.
+
+Each relation is held by a constraint torque, on body i `row_i * lambda`. Every body that turns balances these against
+the torques from outside (ports), from the elements (clutches, cams) and its inertia (the step's change of speed):
+`sum_r row_ri lambda_r = I_i alpha_i - tau_i`, solved for the lambdas by least squares. A constraint does no work in all,
+so what one body loses through a relation the others gain: `row_ri lambda_r w_i` is the power entering body i through
+relation r. It is shared out between the givers and takers of each relation and netted between each pair (pin forces in
+a planetary set trade power back and forth between a pinion and its carrier). A body's power is what enters it, its
+torque that power over its speed; a pinion turning with its carrier is shown by its largest tooth load at its speed.
+`loss` is the clutches' heat. The 3D page's Simulate tab ("Show power flow") colours each part by its body's power as a
+share of the engine's at the input port.
+

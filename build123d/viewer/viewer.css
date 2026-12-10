@@ -30,6 +30,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 m
 #hint{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mute);pointer-events:none}
 #legend{position:absolute;right:12px;bottom:10px;display:none;gap:6px;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 #legend.on{display:flex}
+/* Power flow: the colour scale (bottom left) and the hovered part's key (bottom right) */
+#flowBar,#flowKey{position:absolute;bottom:10px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;pointer-events:none}
+#flowBar{left:12px;width:min(260px,45%)}#flowKey{right:12px;min-width:190px;max-width:44%}
+#flowBar.on,#flowKey.on{display:block}
+#flowBar i{display:block;height:10px;border-radius:3px;margin:4px 0 3px;background:linear-gradient(90deg,#3a2380,#8e2aa0,#e0405a,#ff8a1f,#ffe03a)}
+#flowBar .ends{display:flex;justify-content:space-between;color:var(--mute)}
+#flowKey b{display:block;font-size:13.5px;margin-bottom:3px}#flowKey dl{display:grid;grid-template-columns:auto auto;gap:1px 10px;margin:0}#flowKey dt{color:var(--mute)}#flowKey dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .chip i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .rail{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}

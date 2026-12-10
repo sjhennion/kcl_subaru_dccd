@@ -142,6 +142,13 @@ function ensureExtras(){
   head.appendChild(ax);
   $('simRel').onchange=()=>{if(lastAngles)pose();if(flow)flow.spin(viewAngles(lastAngles));};
   $('simAx').onchange=()=>{if(lastAngles)pose();};
+  if(opts.onFlow&&window.DrivetrainFlow){
+    const fl=document.createElement('label');fl.className='ctl';
+    fl.innerHTML='<input type="checkbox" id="simFlow"> Show power flow';
+    fl.title='Colours each part by the power going through it, as a share of the engine\'s at the main shaft; bands move the way it flows. Hover a part for its numbers.';
+    head.appendChild(fl);
+    $('simFlow').onchange=e=>opts.onFlow(e.target.checked);
+  }
   const card=document.createElement('div');card.className='card';card.id='flowCard';
   card.innerHTML='<h2>Power flow</h2><div id="flow"></div><p class="note">Solid links carry torque, thicker for more; dashed links carry force. Markers in the boxes turn with each part (pinions: their spin on their pins). Mesh torques are shown without the parts\' inertia.</p>';
   head.insertAdjacentElement('afterend',card);
@@ -308,6 +315,7 @@ return {
   redraw(){drawSim(true);},
   showTab,
   get out(){return simOut;},
+  flows(){return sim&&window.DrivetrainFlow?DrivetrainFlow.flows(sim.engine):null;},
   get running(){return simRunning;},
   get model(){return simModel;},
 };
