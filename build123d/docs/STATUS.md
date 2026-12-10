@@ -123,6 +123,14 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   gear; R, N and 1 to 6 in the Simulate tab. This also fixed the direction: the DCCD's case had been driven the way reverse
   drives it, so the wheels rolled back. Not drawn: needle bearings under the free gears, synchro keys, shift forks, the
   clutch. Estimates: helix, tooth forms, the idler's side, synchro splines.
+- **Transmission housings** (2026-12-10; `drivetrain/casting.py`, `clutch_housing.py`, `transmission_case.py`,
+  `extension_case.py` and their specs): clutch housing with the front differential's drum, adapter plate, transmission case,
+  extension case, side retainers with their seals, oil pan and strainer. Lofted shells: heights and lengths from MT-00981
+  (the overlay `tools/section_overlay.py gearbox` lays them on it), widths estimated from the parts inside and the photos,
+  except the joint between the two cases: its outline now comes from the rear face seen square on (sWKKvqmp4TA 21:32, 232 x
+  238 mm), which also showed that the old trace had been entered mirrored. The bellhousing face is at z -586 (the -607 noted
+  before was the flywheel's side). A test checks that the castings can be assembled round their parts. Not drawn: most ribs,
+  the release fork and its opening, the starter's opening, the gear lever's parts, the strainer's pipe.
 - **Front diff and Rear diff sliders** (2026-12-10; `drivetrain/axle_explode.py`, `viewer/3d.html`): each
   differential comes apart along its axle in the order its parts come off, the crown gear staying with its
   pinion; a slider shows its stage if it is off, and draws the differential whole (the section plane lies
@@ -154,16 +162,13 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
 2. **Transfer gear centre distance** (85 mm used; two photo readings give ~57 and ~97 mm): measure
    the gearbox rear face from the output shaft's centre to the transfer driven gear's front bearing
    cup (in the oil pump plate). Tooth count ~27 is from video, low confidence.
-3. **Extension case shape and size**: modelled as a prism sized to its contents (221 x 230 mm joint
-   face); photos show it tapering to a long output neck; MT-00973 reads ~175 mm across. Video frames of
-   the gearbox (2026-12-09, `refs/transmission/video_frames/`, not committed) support the model: in ratio
-   the DCCD's OD is 0.50-0.52 of the joint's width (model 0.53) and the transfer centre distance 0.33-0.36
-   (model 0.385); bolt heads, the bearing cup and thread openings each give a joint about 210-245 mm across
-   (weak scales, but they agree). Just behind the flange the case narrows to a finned lobe round the DCCD,
-   about half the flange's width: the likely source of the 165-175 mm readings (side photos, MT-00973).
-   The flange shows 12 tapped holes and 2 dowels in sWKKvqmp4TA 21:32, against 10 bolts from MT-00476
-   (open). The front axle's place now comes from MT-00981 (z -420; the frames and side photos read
-   -410 to -450, the wheelbase -469), the bellhousing face about 187 mm ahead of it (the videos 180-210).
+3. **The housings' widths.** MT-00981 gives their heights and lengths but is a side view. The joint between the two cases
+   is measured in ratio (as wide as it is tall, sWKKvqmp4TA 21:32: 232 x 238 mm at MT-00981's scale; bolt heads and
+   openings in the frames gave 210-245); the case ahead of it (236 mm) and the bell (about 380) are estimates. Just behind
+   the joint's flange the real case narrows to a finned lobe round the DCCD, about half as wide (MT-00973's 175 mm),
+   which the model does not follow. The flange shows 12 tapped holes and 2 dowels in that frame, against 10 bolts in
+   MT-00476 (10 modelled). The front axle is at z -420 and the bellhousing face 166 mm ahead of it (MT-00981; the videos
+   read 180-210).
 4. **The drive pinion shaft's diameter.** MT-00981 draws it about 28 mm across inside the driven shaft with
    a 9 mm blind bore; the DCCD spec's piece (splined into the sun gear) is 16 mm, from the sun's bore in the
    DCCD drawing at module 1.5. Both rest on scale estimates (question 1): a caliper reading of either sets it.
@@ -194,9 +199,9 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
    adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3:
    ~~3a, the APTRAC front differential with its side bearings, the front split into left and right~~
-   (2026-12-10, above); ~~the main shaft, gears and reverse~~ (2026-12-10, above); 3b, the rest of the case, the adapter plate and the clutch housing in outline
-   (MT-00981: bellhousing face z -607, clutch housing joint -326, adapter plate to -288), with the side
-   retainers that carry the differential's bearings. Photos or measurements of a 6MT case would set its sizes.
+   (2026-12-10, above); ~~the main shaft, gears and reverse~~ (2026-12-10, above); ~~3b, the housings~~ (2026-12-10, above). One measured
+   width of the case or the bellhousing, or a photo from straight above, would set the widths. Next here: the clutch and flywheel
+   (shifts are sudden without them), the drive shafts.
 
 ## Conventions
 

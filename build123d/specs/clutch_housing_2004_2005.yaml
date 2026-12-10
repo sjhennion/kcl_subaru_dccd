@@ -1,0 +1,47 @@
+# The front castings of the 2004-2005 USDM WRX STi 6MT (TY856): the clutch housing (the bell, and the chamber of
+# the front differential), the adapter plate behind it, the differential's side retainers and the oil pan.
+#
+# Units mm; the DCCD's CAD frame (+Z rearward, its case's front face at z = 0, +Y up, +X the car's right). Heights and
+# lengths are read off the 6MT's cross section MT-00981 (6MT-3) at 1.893 mm/pt; widths are estimates from the parts
+# inside and the photos (refs/transmission/photos), until something measures one.
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [sm_6mt, user_manuals_2026_12]
+
+adapter_plate:                   # (22): carries the drive pinion's and the main shaft's front bearings and the idler shaft
+  z_mm: [-325.6, -294.4]         # figure
+  rim_mm: 14                     # estimate
+  web_z_mm: [-322, -300]         # estimate: the web between the bores
+  bosses_mm: 8                   # estimate: wall round each bore
+clutch_housing:
+  wall_mm: 6                     # estimate
+  # the chamber behind the bell: [z, right, left, bottom, top]
+  rear_mm: [[-325.6, 118, -118, -88, 201], [-400, 116, -116, -70, 203], [-482, 112, -112, -50, 207]]
+  flange_mm: 14                  # at the adapter plate, as deep as the case's front flange is wide
+  # the bell's mouth: corners in the joint outline's order; height figure (MT-00981: y -73 to 263), widths and the
+  # starter's bulge (left) estimates from photos 01 and 03
+  bell_mm: [[85, 252], [-95, 263], [-165, 222], [-192, 160], [-198, 60], [-192, -10], [-160, -48], [-95, -71], [110, -73], [183, -15], [183, 170]]
+  bell_z_mm: [-586, -556, -482]  # its face, where it is full size, and the wall behind the clutch
+  bell_flange: {width_mm: 13, thickness_mm: 12, holes: 10, hole_d_mm: 11}   # estimate (about ten holes: photo 03)
+  wall_z_mm: [-482, -474]        # the wall between the clutch and the gear oil; the main shaft passes it through a seal
+  shaft_bore_d_mm: 30
+  differential:                  # a drum round the front axle, bulging into the bell (photo 03)
+    r_mm: 101                    # figure: MT-00981's outer circles round the axle (53 pt)
+    x_mm: [-101, 101]            # estimate: round the differential and its side bearings
+  retainer_bosses: {r_mm: 62, to_x_mm: 118, bore_d_mm: 100.2}
+  lug: {z_mm: -439, size_mm: [44, 40], to_y_mm: -147}   # figure: the boss under the differential
+side_retainers:                  # photo 04: a finned ring; holds a side bearing's cup, and the drive shaft's oil seal
+  body_d_mm: 100
+  flange: {d_mm: 124, thickness_mm: 8, fins: 20, fin_mm: [3, 12, 5]}   # fin: across, along the radius, high
+  seal: {id_mm: 36, od_mm: 52, width_mm: 9}
+  through_d_mm: 44
+  status: photo (shape) / estimate (sizes)
+oil_pan:                         # (19), bolted up to the transmission case's boss
+  flange_mm: 7
+  to_y_mm: -141                  # figure
+  dish_d_mm: 92
+  wall_mm: 3
+  bolts: 8                       # estimate
+  strainer: {d_mm: 66, height_mm: 22}   # (20) figure: above the pan's floor
+joint_bolt: {d_mm: 10, head_af_mm: 14, head_h_mm: 6.4}   # estimate: M10 from behind the case's front flange
+status: figure (MT-00981, heights and lengths) / estimate (widths, walls, fixings)

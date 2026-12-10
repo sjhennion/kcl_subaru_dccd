@@ -573,11 +573,12 @@ def test_transmission_case_meets_the_extension_case_and_holds_the_pump_and_beari
     spec = transmission_case.load()
     by = {p.label: p for p in drivetrain_group("transmission") + drivetrain_group("extension") + drivetrain_group("transfer_driven")}
     tc, ext = by["transmission_case"].bounding_box(), by["extension_case"].bounding_box()
-    assert spec["case"]["joint_z_mm"] == extension_case.load()["joint_z_mm"] == tc.max.Z == ext.min.Z
+    assert spec["case"]["joint_z_mm"] == extension_case.load()["joint_z_mm"]
+    assert tc.max.Z == pytest.approx(spec["case"]["joint_z_mm"], abs=1e-3) == ext.min.Z
     pts = extension_case.outline_points(extension_case.load())   # the same joint outline (the extension case has bosses outside it)
     for i in (0, 1):
         lo, hi = min(p[i] for p in pts), max(p[i] for p in pts)
-        assert abs(tuple(tc.min)[i] - lo) < 0.5 and abs(tuple(tc.max)[i] - hi) < 0.5
+        assert tuple(tc.min)[i] <= lo + 0.5 and tuple(tc.max)[i] >= hi - 0.5       # (its front flange is larger)
     # the pump's gear meshes with the DCCD's oil pump drive gear: centre distance = the pitch radii
     G = transmission_case.geometry(spec)
     assert abs(hypot(*G["pump"]) - (G["r_drive"] + G["r_driven"])) < 1e-9
@@ -779,7 +780,7 @@ def test_gearbox_parts_are_valid_and_clear():
         assert any(p.label.startswith(k) for k in gearbox.COLOURS) and any(p.label.startswith(k) for k in gearbox.EVIDENCE), p.label
     mesh = [("main_shaft$", "driven_gear_[12]$"), ("drive_gear_[34]$", "gears_3_4$"), ("drive_gear_[56]$", "gears_5_6$"),
             ("main_shaft$", "idler_a$"), ("idler_b$", "reverse_driven_gear$")]
-    assert overlaps(["gearbox"], ["transmission", "front_diff", "front_output", "case", "transfer_driven", "extension"], skip=mesh, limit=0.05) == []
+    assert overlaps(["gearbox"], ["transmission", "front_diff", "front_output", "case", "transfer_driven", "extension", "front_housing"], skip=mesh, limit=0.05) == []
 
 
 def test_every_gearbox_part_turns_with_a_body():
@@ -789,3 +790,85 @@ def test_every_gearbox_part_turns_with_a_body():
     named = [lab for labs in gearbox.body_parts(spec).values() for lab in labs] + gearbox.STATIC
     assert len(named) == len(set(named)) and {p.label for p in drivetrain_group("gearbox")} <= set(named)
     assert {v[0] for v in gearbox.shifts(spec).values()} <= set(named) and set(gearbox.shifts(spec)) == set("123456R")
+
+
+# ---- housings (specs/clutch_housing_2004_2005.yaml, transmission_case, extension_case) --------------------
+
+def test_housings_are_valid_coloured_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import clutch_housing
+    parts = drivetrain_group("front_housing")
+    assert all(p.is_valid and len(p.solids()) == 1 for p in parts)
+    for p in parts:
+        assert any(p.label.startswith(k) for k in clutch_housing.COLOURS) and any(p.label.startswith(k) for k in clutch_housing.EVIDENCE), p.label
+    assert overlaps(["front_housing"], ["transmission", "gearbox", "front_diff", "front_output"]) == []
+
+
+def test_housings_follow_the_cross_section():
+    """MT-00981 at 1.893 mm/pt: each casting's ends along the car, and its height where the drawing is clearest."""
+    from conftest import drivetrain_group
+    from drivetrain import clutch_housing, extension_case, transmission_case
+    z, y = (lambda x: (x - 408.3) * 1.893), (lambda v: (521.2 - v) * 1.893)
+    by = {p.label: p.bounding_box() for g in ("front_housing", "transmission", "extension") for p in drivetrain_group(g)}
+    assert by["adapter_plate"].min.Z == pytest.approx(z(236.4), abs=1) and by["adapter_plate"].max.Z == pytest.approx(z(252.8), abs=1)
+    assert by["clutch_housing"].min.Z == pytest.approx(z(98.5), abs=2)
+    assert by["clutch_housing"].max.Z == pytest.approx(by["adapter_plate"].min.Z, abs=0.1)
+    assert by["transmission_case"].min.Z == pytest.approx(by["adapter_plate"].max.Z, abs=0.1)
+    assert by["oil_pan"].min.Y == pytest.approx(y(595.9), abs=2)
+    ext = extension_case.load()
+    ys = [p[1] for p in extension_case.outline_points(ext)]
+    assert min(ys) == pytest.approx(y(559.3), abs=4) and max(ys) == pytest.approx(y(434.9), abs=2)
+    shell = {r[0]: r for r in transmission_case.load()["case"]["shell_mm"]}
+    assert shell[-157][4] == pytest.approx(y(425.7), abs=2) and shell[-157][3] == pytest.approx(y(554.5), abs=4)
+
+
+def test_housings_can_be_assembled_round_their_parts():
+    """Each part gets past the castings it goes in through. The front differential goes into the clutch housing from
+    behind, raised to clear the joint's lower edge, then lowered into its drum; its side bearings' cups come in with the
+    retainers from the sides; the gear shafts go into the transmission case from its front."""
+    from conftest import drivetrain_group
+    from drivetrain import casting, clutch_housing, extension_case, front_diff, gearbox, transmission_case
+    spec, tc, fd = clutch_housing.load(), transmission_case.load(), front_diff.load()
+    ext = extension_case.load()
+    fits = lambda pts, x, y, r, gap=1.0: casting.inside(pts, x, y) and casting.clearance(pts, x, y) >= r + gap
+    h = spec["clutch_housing"]
+    opening = casting.inset(clutch_housing.stations(spec)["rear"][0][1], h["wall_mm"])
+    ya = fd["placement"]["axle_y_mm"]
+    diff = [p.bounding_box() for p in drivetrain_group("front_diff") if "pinion" not in p.label and "cup" not in p.label]
+    # Some height must carry it in: through the opening, then forward over the housing's floor to the axle, then down.
+    # In side view the crown gear (the largest part) is a disc; the floor is the chamber's, or the drum's where lower.
+    crown, r_drum, za = fd["hypoid"]["gear"]["heel_r_mm"], h["differential"]["r_mm"], fd["placement"]["axle_z_mm"]
+    rear = clutch_housing.stations(spec)["rear"]
+    z_joint = rear[0][0]
+
+    def floor(z):
+        low = min(q[1] for q in casting.at(rear, z)) + h["wall_mm"]
+        return min(low, ya - math.sqrt(max(0.0, r_drum ** 2 - (z - za) ** 2)) if abs(z - za) < r_drum else low)
+
+    def clears(z_axle, up, gap=1.0):
+        for k in range(181):                                          # the disc's lower half
+            z, y = z_axle + crown * math.cos(math.radians(k)), ya + up - crown * math.sin(math.radians(k))
+            if rear[-1][0] < z < z_joint and y < floor(z) + gap:
+                return False
+        return True
+
+    through = lambda up: all(casting.inside(opening, x, yy + up) for b in diff for x in (b.min.X, b.max.X) for yy in (b.min.Y, b.max.Y))
+    ways = [up for up in range(0, 100, 2) if through(up) and all(clears(za + d, up) for d in range(0, 200, 4))]
+    assert ways, "no height carries the differential into the clutch housing"
+    assert all(clears(za, up) for up in range(0, ways[0] + 1, 2))        # and lowered onto the axle from there
+    for side, b in fd["differential"]["side_bearings"].items():
+        assert b["od_mm"] < spec["side_retainers"]["body_d_mm"] < h["retainer_bosses"]["bore_d_mm"]
+    # the gear shafts, with every gear on them, through the case's front opening and along its whole bore
+    gb = gearbox.load()
+    G = gearbox.geometry(gb)
+    shell = extension_case.stretched(ext, tc["case"]["shell_mm"])
+    front = casting.inset(shell[0][1], tc["case"]["wall_mm"])
+    for g in G["gears"].values():
+        tip = g["m"] * (g["z"] / 2 + 1 + g["x"])
+        assert fits(front, *g["at"], tip)
+        for zz in g["face"]:
+            if zz > shell[0][0]:
+                assert fits(casting.inset(casting.at(shell, zz), tc["case"]["wall_mm"]), *g["at"], tip)
+    # the main shaft's rear bearings enter their bore from the front: nothing ahead of the bulkhead is narrower
+    assert gb["main_shaft"]["rear_bearings"]["od"] <= tc["shaft_bores"]["main"]["od_mm"]
+

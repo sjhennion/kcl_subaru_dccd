@@ -19,20 +19,16 @@ joint_z_mm: 62               # estimate: the extension case meets the transmissi
                              # of this, in the oil pump cover.
 case:
   status: "figure (shape: MT-00475, MT-00476, MT-00945, MT-00973) / estimate (all sizes)"
-  shape_note: >
-    Modelled as a straight prism from the joint to the rear wall. Photos (rallispec_restored_my01_05,
-    gearbox6mt04 and _2) show it tapering from the joint to a long output neck with a sleeve: to do.
   wall_mm: 5
-  clearance_mm: 3            # inside the shell, round the parts it encloses
-  # Outline of the joint face, from the liquid-gasket bead MT-00476 (traced, drawing units, x right,
-  # y up, seen from the front). Scaled to enclose the DCCD and the transfer driven gear (see note).
-  outline_drawing: [[430, 335], [590, 335], [665, 282], [700, 172], [715, 100], [700, 85], [610, 12],
-                    [480, 2], [395, 87], [395, 292]]
-  outline_scale_mm: 0.69     # estimate: the smallest scale at which the outline, less its 12 mm flange, keeps 3 mm
-                             # round every part behind the joint (found by search over the parts' surfaces); gives
-                             # 221 x 230 mm. MT-00973 reads nearer 175 mm across against the DCCD: that does not
-                             # leave room for the transfer driven gear 85 mm above it, so one of the two is off (open)
-  outline_offset_mm: [1, 32]   # where the drawing's centre lands relative to the DCCD axis (same search)
+  # The joint face's corners (the car's right +x), from the gearbox's rear face seen square on (video sWKKvqmp4TA
+  # 21:32): as wide as it is tall, the centre differential's axis 110 mm from the right edge and 122 from the left,
+  # the right side straight, the left leaning out to a bulge low down. Scaled to the joint's height in MT-00981
+  # (6MT-3: y -72 to 163). MT-00476 (the gasket bead, seen from the front) has the same shape; it had been
+  # entered mirrored until 2026-12-10.
+  joint_outline_mm: [[64, 161.5], [-34, 163.4], [-83, 143], [-103, 108], [-122, 21], [-123, -25], [-101, -55],
+                     [-46, -75], [64, -75], [109, -27], [109, 125]]
+  # The shell behind the flange: [z, right, left, bottom, top]; figure (MT-00981: heights) / estimate (widths)
+  shell_mm: [[62, 102, -116, -68, 156.4], [118, 102, -116, -68, 156.4], [150, 97, -108, -64, 144], [164, 88, -97, -60, 134]]
   flange: {width_mm: 12, thickness_mm: 10, bolts: 10, bolt: M10, bolt_torque_nm: 48}  # 10 holes (MT-00476);
                                                                                        # 48 N.m T3 (6MT-7, 6MT-47); 14 mm
                                                                                        # spanner = M10 (XobyzwOsyno 01:18)
@@ -43,8 +39,8 @@ case:
     bore_mm: 40              # estimate: the propeller shaft's sleeve yoke (37.9 mm, propshaft_2004_2005.yaml) slides
                              # in the neck on the output spline, through the seal at its end
   bosses:                    # for parts left to the gearbox (holes and bosses only)
-    selector_rod: {angle_deg: 140, r_mm: 95, z_mm: [90, 140], d_mm: 26}   # oil seal (15), MT-00945
-    reverse_check: {angle_deg: 300, r_mm: 100, z_mm: [80, 125], d_mm: 30}   # shaft (22), plug (27-30)
+    selector_rod: {angle_deg: 140, r_mm: 118, z_mm: [90, 140], d_mm: 26}   # oil seal (15), MT-00945
+    reverse_check: {angle_deg: 300, r_mm: 88, z_mm: [80, 125], d_mm: 30}   # shaft (22), plug (27-30)
 
 needle_bearings:             # MT-00945 items 8, 9: on the front drive pinion shaft's journals (sWKKvqmp4TA 30:49-31:35)
   bore: 16                   # estimate: a K 16 x 20 x 13 split cage (needles in a two-piece cage, sWKKvqmp4TA 30:59)

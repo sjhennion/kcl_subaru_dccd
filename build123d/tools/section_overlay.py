@@ -48,7 +48,7 @@ def _gearbox():
     import json
     from drivetrain import model
     dr = json.loads((ROOT / "tools" / "mt_00981.json").read_text(encoding="utf-8"))
-    groups = model.load(["gearbox", "transmission", "front_diff", "front_output", "case", "transfer_driven", "extension", "rear_output"],
+    groups = model.load(["gearbox", "transmission", "front_diff", "front_output", "case", "transfer_driven", "extension", "rear_output", "front_housing"],
                         log=lambda *_: None)
     parts = [(p, p.label) for ps in groups.values() for p in ps if "follower" not in p.label and "bolt" not in p.label]
     S = dr["scale_mm_per_pt"]

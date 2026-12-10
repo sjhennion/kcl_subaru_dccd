@@ -78,12 +78,13 @@ GROUP_NAMES = {
     "propshaft": "Propeller shaft",
     "rear_diff": "Rear differential (internals)",
     "rear_diff_housing": "Rear differential carrier and cover",
-    "transmission": "Transmission case (rear) and oil pump",
+    "transmission": "Transmission case and oil pump",
+    "front_housing": "Clutch housing, adapter plate, side retainers, oil pan",
     "gearbox": "Gearbox: shafts, gears and synchronisers",
     "front_diff": "Front differential (APTRAC) and drive pinion shaft",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
-                     "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_diff": -16.0}
+                     "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -91,7 +92,7 @@ DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.
 STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
-    {"id": "transmission", "name": "Transmission case", "load": False, "sections": False, "groups": ["transmission"]},
+    {"id": "transmission", "name": "Transmission housings", "load": False, "sections": False, "groups": ["transmission", "front_housing"]},
     {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox"],
      "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
@@ -116,7 +117,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, transmission_case, extension_case):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -235,7 +236,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import front_diff, gearbox  # noqa: E402
+from drivetrain import clutch_housing, front_diff, gearbox  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
@@ -465,9 +466,9 @@ def main(jobs: int = 4):
                       "Top cap helical gear teeth",
                       "Pressure angle (20 degrees assumed)",
                       "Transfer gears: tooth count (~27 from video), module, helix angle and centre distance (85 mm used; photos read ~57 or ~97)",
-                      "Extension case size: fitted round its parts (221 x 230 mm face); the manual's MT-00973 reads ~175 mm across",
+                      "Extension case: joint face 232 x 238 mm from a square-on video frame and the cross section; the manual's MT-00973 reads ~175 mm across",
                       "Rear differential: hypoid offset, LSD cam angle, plate counts and initial torque; the housing's scale (from photos, about 15%)",
-                      "Transmission case: rear end only so far (step 1 of 3), shaped from the manual's figures without dimensions; the oil pump's place and sizes"]},
+                      "Transmission housings: heights and lengths from the 6MT's cross section; widths estimated (one measured width, or a photo from above, would set them)"]},
         ],
     }
     (OUT / "data" / "model.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")

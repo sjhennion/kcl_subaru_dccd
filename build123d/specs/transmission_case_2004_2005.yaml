@@ -25,7 +25,15 @@ case:
   flange_mm: 10                # estimate
   wall_mm: 5                   # estimate, as the extension case
   bulkhead: {z_mm: [-40, -22]} # estimate: the case's rear wall, ahead of the oil pump cover and the pump's driven gear
-  front_z_mm: -49              # where this step's section of the case ends, just behind 6th gear (the rest: step 3b)
+  # The shell, front to back: [z, right, left, bottom, top]; figure (MT-00981 at 1.893 mm/pt: the heights; its
+  # bottom drops at the front over the oil pan) / estimate (widths: round the reverse idler at the front, the joint at the rear)
+  shell_mm: [[-294.4, 118, -118, -88, 201], [-205, 118, -118, -88, 191], [-186, 116, -118, -78, 189], [-157, 110, -117, -66, 181],
+             [-37, 103, -117, -66, 176], [52, 102, -116, -68, 158]]
+  front_flange: {width_mm: 15, thickness_mm: 18, bolts: 12}   # figure: MT-00981 (thickness) / estimate (bolts: the photos show
+                               # about this many round the joint)
+  ribs: {z_mm: [-250, -218, -170, -138, -106, -74], height_mm: 4, width_mm: 4}   # photos: cast ribs round the case (a grid;
+                               # the ones round it drawn)
+  oil_pan_boss: {z_mm: -237.5, d_mm: 112, bore_mm: 94, y_mm: -103}   # figure: MT-00981, the oil pan's joint
   bolt_hole_d_mm: 10.5         # the extension case's M10 bolts (their shanks reach 20 mm in); as its own holes
   status: "figure (shape: MT-00436, MT-00438, MT-00952) / estimate (sizes; outline from the extension case joint)"
 shaft_bores:                   # rear bearings of the gearbox shafts in the bulkhead (bearings themselves: step 2)

@@ -18,7 +18,7 @@ from build123d import Align, Circle, Cylinder, Pos, RegularPolygon, Rot, Solid, 
 from dccd.dccd_0405.details import annulus
 from dccd.dccd_0405.layout import Px
 from dccd.dccd_0405.layout import load as load_dccd
-from drivetrain import bearings, extension_case, transfer
+from drivetrain import bearings, casting, extension_case, transfer
 from drivetrain.rear_diff import _slots
 from drivetrain.extension_case import _face, _inset_points, _prism
 
@@ -41,8 +41,8 @@ COLOURS = {
 }
 _M = "service manual 6MT"
 EVIDENCE = {
-    "transmission_case": ("estimate", f"Transmission case, the \"main case\" ({_M}-5 MT-00436, 6MT-6 MT-00438), its rear end only (the rest comes "
-                                      "with the gearbox): the DCCD's front half sits inside it on the rear face (MT-00952); joint outline and "
+    "transmission_case": ("estimate", f"Transmission case, the \"main case\" ({_M}-5 MT-00436, 6MT-6 MT-00438), its side profile "
+                                      "from the cross section MT-00981, widths and ribs from photos: the DCCD's front half sits inside it on the rear face (MT-00952); joint outline and "
                                       "bolt holes as the extension case's; bulkhead with the driven and main shafts' rear bearing bores and the "
                                       "oil pump's rotor pocket (outer rotor in the case, 6MT-62); sizes estimated"),
     "oil_pump_cover": ("figure", f"Oil pump cover ({_M}-6 MT-00438 item 2): a lobed plate on the case's rear face, 12 bolts at 25 N.m "
@@ -92,6 +92,13 @@ def _head(af, h, x, y, z):
     return Pos(x, y, z) * extrude(RegularPolygon(af / sqrt(3), 6), amount=h)
 
 
+def front_bolts(spec, ext):
+    """The bolts through the case's front flange, the adapter plate and the clutch housing: (x, y)."""
+    c = spec["case"]
+    shell = extension_case.stretched(ext, c["shell_mm"])
+    return _inset_points(casting.inset(shell[0][1], -c["front_flange"]["width_mm"]), 6.2, c["front_flange"]["bolts"])
+
+
 def _cover_face(spec, G):
     """The cover's outline: the hull of circles round the DCCD's axis, the pump and the cup."""
     r = spec["oil_pump"]["cover"]["hull_r_mm"]
@@ -137,21 +144,34 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     zj, w_in = c["joint_z_mm"], ext["case"]["flange"]["width_mm"]
     w_out = w_in - c["wall_mm"]
     zb0, zb1 = c["bulkhead"]["z_mm"]
-    z_front = c["front_z_mm"]
     (pxp, pyp), (cx, cy) = G["pump"], G["cup_axis"]
     out = []
 
     # --- the case's rear section ------------------------------------------------------------
     zf0 = zj - c["flange_mm"]
     case = _prism(_face(pts), zf0, zj) - _prism(_face(pts, w_in), zf0 - 1, zj + 1)
-    case += _prism(_face(pts, w_out), z_front, zf0 + 0.01) - _prism(_face(pts, w_in), z_front - 1, zf0 + 0.02)
-    case += _prism(_face(pts, w_out), zb0, zb1)                                     # the bulkhead
+    holes = _inset_points(pts, 6.0, ext["case"]["flange"]["bolts"])                 # the extension case's bolts, on bosses
+    for x, y in holes:
+        case += Pos(x, y, zf0) * Cylinder(10, zj - zf0, align=A)
+    shell = extension_case.stretched(ext, c["shell_mm"])
+    z0, ff, rb = shell[0][0], c["front_flange"], c["ribs"]
+    body = casting.solid(shell)
+    body += Pos(0, 0, z0) * extrude(_face(casting.inset(shell[0][1], -ff["width_mm"])), amount=ff["thickness_mm"])
+    for z in rb["z_mm"]:
+        body += Pos(0, 0, z) * extrude(_face(casting.inset(casting.at(shell, z), -rb["height_mm"])), amount=rb["width_mm"])
+    op_b = c["oil_pan_boss"]
+    body += Pos(0, op_b["y_mm"], op_b["z_mm"]) * Rot(-90, 0, 0) * Cylinder(op_b["d_mm"] / 2, 30, align=A)
+    body -= casting.solid(shell, c["wall_mm"], ends=(-1, 1))
+    body -= Pos(0, op_b["y_mm"] - 1, op_b["z_mm"]) * Rot(-90, 0, 0) * Cylinder(op_b["bore_mm"] / 2, 32, align=A)
+    for x, y in front_bolts(spec, ext):
+        body -= Pos(x, y, z0 - 1) * Cylinder(5.25, ff["thickness_mm"] + 2, align=A)
+    case += body
+    case += Pos(0, 0, zb0) * extrude(_face(casting.at(shell, zb0), c["wall_mm"] - 1), amount=zb1 - zb0)   # the bulkhead
     sb = spec["shaft_bores"]
     case -= Pos(0, 0, zb0 - 1) * Cylinder(sb["driven"]["od_mm"] / 2 + 0.05, zb1 - zb0 + 2, align=A)
     case -= Pos(cx, cy, zb0 - 1) * Cylinder(sb["main"]["od_mm"] / 2 + 0.05, zb1 - zb0 + 2, align=A)
     ro = op["rotor"]["od_mm"] / 2
     case -= Pos(pxp, pyp, zb1 - op["pocket_depth_mm"]) * Cylinder(ro + 0.2, op["pocket_depth_mm"] + 1, align=A)
-    holes = _inset_points(pts, 4.5, ext["case"]["flange"]["bolts"])                 # the extension case's bolts
     for x, y in holes:
         case -= Pos(x, y, zj - 21) * Cylinder(c["bolt_hole_d_mm"] / 2, 22, align=A)
     out.append((case, "transmission_case"))

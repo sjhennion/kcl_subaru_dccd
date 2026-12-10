@@ -11,12 +11,12 @@ from pathlib import Path
 
 import yaml
 from build123d import (Align, Box, Cylinder, Polyline, Pos, RegularPolygon, Rot, Solid, extrude,
-                       make_face, offset)
+                       make_face)
 
 from dccd.dccd_0405.details import annulus
 from dccd.dccd_0405.layout import Px
 from dccd.dccd_0405.layout import load as load_dccd
-from drivetrain import transfer
+from drivetrain import casting, transfer
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "extension_case_2004_2005.yaml"
@@ -35,7 +35,7 @@ COLOURS = {
     "needle_bearing": (0.62, 0.64, 0.68),
 }
 EVIDENCE = {
-    "extension_case": ("estimate", "Extension case (service manual 2004, MT-00945 item 14): joint-face outline from the liquid-gasket drawing MT-00476 with its 10 bolts, sized to enclose the parts it holds; shell, rear wall, bearing bosses and output neck estimated. Bosses for the reverse check and selector rod (parts left to the gearbox)"),
+    "extension_case": ("estimate", "Extension case (service manual 2004, MT-00945 item 14): joint-face outline from the rear face seen square on (video sWKKvqmp4TA 21:32), its height from MT-00981, 10 bolts (MT-00476); the shell tapers as the 6MT's cross section draws it (MT-00981); rear wall, bearing bosses and output neck estimated. Bosses for the reverse check and selector rod (parts left to the gearbox)"),
     "extension_drive_bearing": ("documented", "Transfer drive gear ball bearing with 4-bolt flange (MT-00945 item 11; Subaru 806245030); 45 x 85 x 18 mm from a parts listing (not confirmed); flange shape estimated"),
     "extension_drive_bearing_bolt": ("documented", "Flanged bearing bolts, 4, 25 N.m (service manual 6MT-7, 6MT-56); size estimated"),
     "extension_drive_snap_ring": ("documented", "Snap ring holding the bearing on the drive gear (MT-00945 item 12); 1.76-2.00 mm selectable (6MT-57)"),
@@ -53,20 +53,22 @@ def load(path: Path = SPEC) -> dict:
 
 
 def outline_points(spec: dict) -> list[tuple[float, float]]:
-    """Joint-face outline in mm, counter-clockwise, in the DCCD frame."""
-    c = spec["case"]
-    d = c["outline_drawing"]
-    xs, ys = [p[0] for p in d], [p[1] for p in d]
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    s, (ox, oy) = c["outline_scale_mm"], c["outline_offset_mm"]
-    pts = [((x - cx) * s + ox, (y - cy) * s + oy) for x, y in d]
+    """The joint face's corners in mm, counter-clockwise, in the DCCD frame."""
+    pts = [tuple(p) for p in spec["case"]["joint_outline_mm"]]
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
     return pts if area > 0 else pts[::-1]
 
 
+def stretched(spec: dict, rows: list) -> list:
+    """Stations [(z, corners)] from [z, right, left, bottom, top] rows: the joint's outline stretched to each."""
+    pts = outline_points(spec)
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    unit = [((x - min(xs)) / (max(xs) - min(xs)), (y - min(ys)) / (max(ys) - min(ys))) for x, y in pts]
+    return [(z, casting.outline(unit, [r, l], [b, t])) for z, r, l, b, t in rows]
+
+
 def _face(pts, inset=0.0):
-    f = make_face(Polyline(*pts, close=True)).faces()[0]
-    return offset(f, amount=-inset).faces()[0] if inset else f
+    return make_face(Polyline(*casting.rounded(casting.inset(pts, inset), 14 - min(inset, 10)), close=True)).faces()[0]
 
 
 def _prism(face, z0, z1):
@@ -115,8 +117,13 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
 
     # --- the casting --------------------------------------------------------------------------
     case = _prism(_face(pts), zj, zj + fl["thickness_mm"]) - _prism(_face(pts, w_in), zj - 1, zj + fl["thickness_mm"] + 1)
-    case += _prism(_face(pts, w_out), zj, zr) - _prism(_face(pts, w_in), zj - 1, zr + 0.01)
-    case += _prism(_face(pts, w_out), zr, zr + 6)                                 # rear wall
+    shell = stretched(spec, c["shell_mm"])                                        # tapering to its rear wall
+    holes = _inset_points(pts, 6.0, fl["bolts"])
+    for x, y in holes:                                                           # the bolts' bosses on the flange's edge
+        case += Pos(x, y, zj) * Cylinder(10, fl["thickness_mm"], align=A)
+    case += casting.solid(shell)
+    case -= casting.solid(shell[:-1] + [(zr, casting.at(shell, zr))], wall, ends=(-1, 0))
+    case += Pos(0, 0, zr) * extrude(_face(casting.at(shell, zr), 1.0), amount=5)   # rear wall
     tw = transfer.load()["bearings"]
     z1 = tg["z1"]
     zw = z1 + 0.5 + tw["rear"]["cone_width"]                                     # rear of the rear bearing
@@ -146,7 +153,6 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     for a in bolt_angles:
         case -= Pos(bc * cos(radians(a)), bc * sin(radians(a)), zb1 - 6) * Cylinder(4.25, zr + 6 - zb1 + 7, align=A)
     # flange bolts: holes through the flange, counterbores for the heads into the shell
-    holes = _inset_points(pts, 4.5, fl["bolts"])
     for x, y in holes:
         case -= Pos(x, y, zj - 1) * Cylinder(5.25, fl["thickness_mm"] + 2, align=A)
         case -= Pos(x, y, zj + fl["thickness_mm"]) * Cylinder(8.6, 7.4, align=A)
@@ -178,7 +184,7 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     r0 = px.r(313) + 4
     for i, side in enumerate((-1, 1), 1):
         lat = side * (g["gap_mm"] / 2 + g["thickness_mm"] / 2)
-        r1 = _wall_radius(pts, w_in, g["angle_deg"], lat, g["thickness_mm"] / 2)
+        r1 = _wall_radius(casting.at(shell, zst), wall, g["angle_deg"], lat, g["thickness_mm"] / 2)
         plate = Pos((r0 + r1) / 2, side * (g["gap_mm"] / 2 + g["thickness_mm"] / 2), zst - 11) * Box(
             r1 - r0, g["thickness_mm"], 22, align=(Align.CENTER, Align.CENTER, Align.MIN))
         out.append((Rot(0, 0, g["angle_deg"]) * plate, f"extension_guide_{i}"))
