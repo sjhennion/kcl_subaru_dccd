@@ -356,7 +356,7 @@ function applyAll(){
     mat.color.copy(colourMode==='evidence'?new THREE.Color(EV[p.evidence]?.[0]||'#9a9ea6').convertSRGBToLinear():mat.userData.base);
     mat.emissive.set(on?0xff4f00:0x000000);mat.emissiveIntensity=on?0.45:0;
     const e=o.getObjectByName('edges');if(e)e.visible=st.edges;
-    o.visible=!planetHidden(p.id);      // mesh level, so Isolate / Show all (part level) still apply
+    o.visible=!planetHidden(p.id)&&!o.userData.owner.userData.hidden;   // hidden: Hide, Isolate (a part's node may be its mesh)
   }
   glow();
   $('legend').classList.toggle('on',colourMode==='evidence');
@@ -414,6 +414,12 @@ function view(v){
   camera.position.copy(c).add(dir.normalize().multiplyScalar(d));camera.up.set(0,1,0);controls.target.copy(c);controls.update();
 }
 
+// Hidden parts are dimmed in the list (a click there shows them again); the selected part's button follows.
+function syncHidden(){
+  const off=new Set(parts.filter(o=>o.userData.hidden).map(o=>o.userData.pid));
+  document.querySelectorAll('.plist button').forEach(b=>{const h=off.has(b.dataset.id);b.classList.toggle('off',h);b.title=h?'Hidden: click to show':'';});
+  const b=$('hideSel');if(b&&selected)b.textContent=selected.userData.hidden?'Show':'Hide';
+}
 function showSel(o){
   selected=o;applyAll();
   document.querySelectorAll('.plist button').forEach(b=>b.classList.toggle('on',!!o&&b.dataset.id===o.userData.pid));
@@ -424,7 +430,8 @@ function showSel(o){
     '<dt>Evidence</dt><dd><span class="chip"><i style="background:'+ev[0]+'"></i>'+ev[1]+'</span></dd>'+
     (p.oem&&p.oem.length?'<dt>OEM part no.</dt><dd>'+p.oem.map(o=>'<b>'+esc([].concat(o.number).join(', '))+'</b> '+esc(o.what||'')+(o.note?' <span style="color:var(--mute)">('+esc(o.note)+')</span>':'')).join('<br>')+'</dd>':'')+
     (p.diameter_mm!=null?'<dt>Diameter</dt><dd>'+(+p.diameter_mm).toFixed(1)+' mm</dd><dt>Length</dt><dd>'+(+p.length_mm).toFixed(1)+' mm</dd>':'')+
-    (p.volume_mm3!=null?'<dt>Volume</dt><dd>'+(p.volume_mm3/1000).toFixed(1)+' cm³</dd><dt>Mass</dt><dd>'+p.mass_g.toFixed(0)+' g if steel</dd>':'')+'</dl>';
+    (p.volume_mm3!=null?'<dt>Volume</dt><dd>'+(p.volume_mm3/1000).toFixed(1)+' cm³</dd><dt>Mass</dt><dd>'+p.mass_g.toFixed(0)+' g if steel</dd>':'')+'</dl>'+(renderer?'<div class="row"><button class="btn" id="hideSel">Hide</button></div>':'');
+  syncHidden();
 }
 
 function buildPanel(m){
@@ -440,20 +447,21 @@ function buildPanel(m){
   $('build').textContent=m.name+', built '+data.built+(data.commit?' from commit '+data.commit:'');
 }
 
+$('sel').addEventListener('click',e=>{if(e.target.id==='hideSel'&&selected){selected.userData.hidden=!selected.userData.hidden;applyAll();syncHidden();}});
 $('tree').addEventListener('click',e=>{
   const grp=e.target.closest('.grp');if(!grp)return;
   if(e.target.matches('.grow button'))grp.classList.toggle('open');
-  const pb=e.target.closest('.plist button');if(pb){const o=parts.find(x=>x.userData.pid===pb.dataset.id);if(o){o.visible=true;showStage(stageOf(o));showSel(o);}}
+  const pb=e.target.closest('.plist button');if(pb){const o=parts.find(x=>x.userData.pid===pb.dataset.id);if(o){o.userData.hidden=false;showStage(stageOf(o));showSel(o);}}
 });
 $('tree').addEventListener('change',e=>{
   const sb=e.target.closest('.stg');if(sb){setStage(sb.dataset.s,e.target.checked);return;}
   const grp=e.target.closest('.grp');const g=groups[grp?.dataset.g];if(g)g.node.visible=e.target.checked;});
 // Show a loaded stage (Isolate, Show all, or a part picked from the list inside a hidden stage).
 function showStage(id){if(!id||!stageNodes[id])return;stageNodes[id].visible=true;const c=document.querySelector('.stg[data-s="'+id+'"] input');if(c)c.checked=true;}
-$('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.visible=o===selected;for(const k in groups)groups[k].node.visible=true;showStage(stageOf(selected));document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
+$('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.userData.hidden=o!==selected;for(const k in groups)groups[k].node.visible=true;showStage(stageOf(selected));document.querySelectorAll('.grow input').forEach(c=>c.checked=true);applyAll();syncHidden();};
 // Every section, its heading ticked too; those not loaded yet are fetched.
-$('showall').onclick=async()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;
-  document.querySelectorAll('.grow input,.stg input').forEach(c=>c.checked=true);
+$('showall').onclick=async()=>{for(const o of parts)o.userData.hidden=false;for(const k in groups)groups[k].node.visible=true;
+  document.querySelectorAll('.grow input,.stg input').forEach(c=>c.checked=true);applyAll();syncHidden();
   if(cur)await Promise.all(cur.stages.map(s=>setStage(s.id,true)));};
 $('explode').oninput=e=>{st.explode=+e.target.value;applyAll();};
 $('detail').oninput=e=>{st.detail=+e.target.value;applyAll();};

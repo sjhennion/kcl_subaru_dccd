@@ -69,6 +69,7 @@ dd{margin:0;font-variant-numeric:tabular-nums}
 .plist button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;padding:5px 6px;border-radius:6px;cursor:pointer}
 .plist button:hover,.plist button.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 ul.open{margin:0;padding-left:18px;font-size:14px}
+.plist button.off span:first-child{opacity:.5;text-decoration:line-through}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{padding:0 max(16px,3vw) 20px;color:var(--mute);font-size:13px}
 /* Simulation. Series colours: front = slot 1 (blue), rear = slot 2 (orange), input = slot 3 (aqua);
