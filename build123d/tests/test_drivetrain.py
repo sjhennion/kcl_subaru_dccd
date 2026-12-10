@@ -700,3 +700,27 @@ def test_front_and_rear_axles_turn_the_same_way():
     assert any(c["id"] == "front_diff" and c["status"] == "modelled" for c in system["components"])
     assert {"type": "ratio", "a": "front_diff.pinion", "b": "sun", "ratio": 1} == {k: v for k, v in next(
         c for c in system["connections"] if c["a"] == "front_diff.pinion").items() if k != "note"}
+
+
+@pytest.mark.parametrize("diff", ["front_diff", "rear_diff"])
+def test_differentials_explode_along_their_axles(diff):
+    """The viewer's Front diff and Rear diff sliders (drivetrain/axle_explode.py): every part on the axle has
+    its place in the order, neighbours only ever move apart, and fully exploded they stand clear of each
+    other; the crown gear stays with its pinion."""
+    from conftest import drivetrain_group
+    from drivetrain import axle_explode as ax
+    parts = drivetrain_group(diff) + (drivetrain_group("rear_diff_housing") if diff == "rear_diff" else [])
+    off, steps = ax.offsets(diff, parts), ax.steps(diff, parts)
+    comp = json.loads((ROOT / "sim" / "components" / f"{diff}.json").read_text(encoding="utf-8"))
+    on_axle = {lab for b in comp["bodies"] if b.get("axis") for lab in b["parts"]}
+    on_axle |= {p.label for p in parts if "side_bearing" in p.label}
+    assert on_axle <= set(off), on_axle - set(off)
+    assert len(off) == sum(len(s) for s in steps)                      # no part in two steps
+    assert off[f"{diff}_crown_gear"] == 0
+    span = []
+    for s in steps:
+        bb = [p.bounding_box() for p in s]
+        x = off[s[0].label]
+        span.append((x, min(b.min.X for b in bb) + x, max(b.max.X for b in bb) + x))
+    for (x0, _, hi), (x1, lo, _) in zip(span, span[1:]):
+        assert x1 >= x0 and lo - hi > ax.GAP - 0.1

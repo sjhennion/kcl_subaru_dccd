@@ -8,10 +8,10 @@ const STATES=[{id:'section',section:true,explode:0,colour:'part'},{id:'evidence'
 const EVC={documented:'#1d4ed8',photo:'#0891b2',drawing:'#9a9ea6',estimate:'#ff4f00'};
 (async()=>{
   const srv=http.createServer((q,s)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));
-    try{const b=fs.readFileSync(f);s.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'});s.end(b);}catch{s.writeHead(404);s.end();}}).listen(8790);
+    try{const b=fs.readFileSync(f);s.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'});s.end(b);}catch{s.writeHead(404);s.end();}}).listen(8790,'127.0.0.1');
   const data=JSON.parse(fs.readFileSync(path.join(root,'data/model.json'),'utf8'));
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
-  const p=await b.newPage();await p.goto('http://localhost:8790/tools/frames.html');await p.waitForFunction('window.ready');
+  const p=await b.newPage();await p.goto('http://127.0.0.1:8790/tools/frames.html');await p.waitForFunction('window.ready');
   for(const m of data.models){
     const opts={models:m.stages.filter(s=>s.load).map(s=>'../'+s.file),bg:'#dfe1e4',n:N,states:STATES,evColours:EVC,partIds:m.parts.map(x=>x.id),
       evidence:Object.fromEntries(m.parts.map(x=>[x.id,x.evidence])),explode:Object.fromEntries(m.groups.map(g=>[g.id,g.explode]))};

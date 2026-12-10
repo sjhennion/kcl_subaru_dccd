@@ -14,8 +14,8 @@ drive the wheels forward).
 
 The APTRAC differential (6MT-36 to 6MT-41) is traced off its section MT-00928 (scaled so that its cage
 is the 108 mm circle MT-00981 draws round the axle; tools/section_overlay.py lays the model's section
-over the drawing to check it): the left hub with the crown gear's flange, the cage with the followers'
-slots, the right hub, the two face cams and the 16 cam followers between them (drivetrain/aptrac.py
+over the drawing to check it): the cage with the crown gear's flange and the followers' slots, the hubs
+screwed into its ends, the two face cams and the 16 cam followers between them (drivetrain/aptrac.py
 works out their shapes from how they move), the needle thrust bearings and washers behind the cams,
 the Belleville spring and shim, the centre spacer and the cams' needle bearings the drawing also
 shows, and the side bearings on the hubs.
@@ -75,13 +75,16 @@ EVIDENCE = {                                 # the longest key a label starts wi
     "front_diff_crown_gear": ("documented", "Front differential's crown gear: hypoid 3.900 (the spec table), 39/10 estimated, "
                                             "about 178 mm across with 8 bolts (MT-00981), on the car's left of the pinion (the "
                                             "drawing shows its bolt heads from the left), over the APTRAC's cage; tooth form estimated, as the rear's"),
-    "front_diff_crown_gear_bolt_": ("figure", "Crown gear bolt, from the left through the hub's flange into the crown gear (MT-00981 "
+    "front_diff_crown_gear_bolt_": ("figure", "Crown gear bolt, from the left through the cage's flange into the crown gear (MT-00981 "
                                               "draws eight heads on 130 mm); M10, washer and head estimated"),
-    "front_diff_hub_left": ("figure", f"APTRAC hub (12), with the crown gear's flange and the left side bearing's journal ({_APT}); "
-                                      "inside it the left thrust stack; " + _SCALE),
-    "front_diff_cage": ("figure", f"APTRAC cage (5) ({_APT}): 16 slots inside for the cam followers' outer ends, so they slide "
-                                  "along it and turn with it (6MT-36, MT-00929 A-A); its right end wall carries the right hub; " + _SCALE),
-    "front_diff_hub_right": ("figure", f"APTRAC hub (1), the right side bearing's journal ({_APT}); " + _SCALE),
+    "front_diff_hub_left": ("figure", f"APTRAC hub (12) ({_APT}): screwed into the cage's left end (the drawing's double lines; the "
+                                      "thread drawn plain), the left side bearing's journal; inside it the left thrust stack; "
+                                      "its holes' number estimated; " + _SCALE),
+    "front_diff_cage": ("figure", f"APTRAC cage (5) ({_APT}): the crown gear's flange and pilot, a thread at each end for the hubs, and "
+                                  "16 slots inside for the cam followers' outer ends, so they slide along it and turn with it "
+                                  "(6MT-36, MT-00929 A-A); " + _SCALE),
+    "front_diff_hub_right": ("figure", f"APTRAC hub (1) ({_APT}): screwed into the cage's right end (thread drawn plain), the right side "
+                                       "bearing's journal; its holes' number estimated; " + _SCALE),
     "front_diff_face_cam_": ("figure", f"APTRAC face cam (4 right, 7 left) ({_APT}), in a side gear's place: its face a zigzag of "
                                        "8 lobes on a cone, the two cams' peaks facing (drivetrain/aptrac.py); the drive shaft's stub "
                                        "splines into its bore (splines not drawn); lift estimated; " + _SCALE),
@@ -169,38 +172,39 @@ def _differential(spec):
     traced = lambda pts: [(r * S, X(x)) for x, r in pts]                  # [x, r] pt -> (r, z) mm
     out = []
 
-    # (12) the left hub, with the crown gear's bolt holes through its flange
-    hub_l = _rz(traced(D["hub_left"]["outline_pt"]))
+    # (12), (1) the hubs, screwed into the cage's ends, with the holes through their faces
+    for side in SIDES:
+        h = D[f"hub_{side}"]
+        hub, o = _rz(traced(h["outline_pt"])), h["holes"]
+        for k in range(o["count"]):
+            hub -= Rot(0, 0, aptrac.follower_angle(G, 0) * 180 / pi + 360 * k / o["count"]) * Pos(o["r_pt"] * S, 0, X(o["x_pt"][0])) \
+                * Cylinder(o["d_pt"] * S / 2, (o["x_pt"][1] - o["x_pt"][0]) * S, align=MIN)
+        out.append((hub, f"front_diff_hub_{side}"))
+
+    # (5) the cage: the crown gear's flange with its bolt holes, and lugs between the followers' slots
+    c = D["cage"]
+    cage = _rz(traced(c["outline_pt"]))
+    r_floor = min(r for r, z in traced(c["outline_pt"]))                 # the slots' floor
+    lz0, lz1 = (X(x) for x in c["lugs"]["x_pt"])
+    lugs = annulus(lz0, lz1, c["lugs"]["r_pt"] * S, r_floor + 0.2)
+    for i in range(G["n"]):
+        lugs -= aptrac.slot_cutter(G, i, hd, lz0 - 1, lz1 + 1, r_floor + 1)
+    cage += lugs
     rb_ = gb["circle_d_mm"] / 2
     # the crown gear's bolt circle as hypoid.py drills it, carried through the mirror and onto the axle:
     # gear-local (r cos a, r sin a) lands at this frame's (-r cos a, r sin a)
     holes = [(-rb_ * cos(radians(360 / gb["count"] * (i + 0.5))), rb_ * sin(radians(360 / gb["count"] * (i + 0.5))))
              for i in range(gb["count"])]
-    f0 = min(z for r, z in traced(D["hub_left"]["outline_pt"]) if r > rb_)        # the flange's faces
-    f1 = back
+    f0, f1 = min(z for r, z in traced(c["outline_pt"]) if r > rb_), back    # the flange's faces
     for x, y in holes:
-        hub_l -= Pos(x, y, f0 - 1) * Cylinder(gb["d_mm"] / 2 + 0.25, f1 - f0 + 2, align=MIN)
-    out.append((hub_l, "front_diff_hub_left"))
+        cage -= Pos(x, y, f0 - 1) * Cylinder(gb["d_mm"] / 2 + 0.25, f1 - f0 + 2, align=MIN)
+    out.append((cage, "front_diff_cage"))
     bb = D["crown_gear_bolts"]
     for i, (x, y) in enumerate(holes, 1):
         bolt = Pos(x, y, f0 - 0.03) * Cylinder(gb["d_mm"] / 2 - 0.1, f1 - f0 + 0.03 + bb["into_gear_mm"], align=MIN)
         bolt += Pos(x, y, f0 - 0.02 - bb["washer_mm"]) * Cylinder(bb["washer_d_mm"] / 2, bb["washer_mm"], align=MIN)
         bolt += Pos(x, y, f0 - 0.02 - bb["washer_mm"] - bb["head_h_mm"]) * extrude(RegularPolygon(bb["head_af_mm"] / sqrt(3), 6), bb["head_h_mm"] + 0.01)
         out.append((bolt, f"front_diff_crown_gear_bolt_{i}"))
-
-    # (5) the cage, with lugs between the followers' slots over the keys' reach
-    c = D["cage"]
-    cage = _rz(traced(c["outline_pt"]))
-    r_floor = min(r for r, z in traced(c["outline_pt"]) if r > 46)        # the slots' floor
-    travel = G["H"] / 2 + hd["length_root_mm"] / 2 + 1
-    lz0, lz1 = zg - travel, zg + travel
-    lugs = annulus(lz0, lz1, c["lugs_d_mm"] / 2, r_floor + 0.2)
-    for i in range(G["n"]):
-        lugs -= aptrac.slot_cutter(G, i, hd, lz0 - 1, lz1 + 1, r_floor + 1)
-    out.append((cage + lugs, "front_diff_cage"))
-
-    # (1) the right hub
-    out.append((_rz(traced(D["hub_right"]["outline_pt"])), "front_diff_hub_right"))
 
     # (7), (4) the face cams: the traced body (hub, back) closed by the teeth's floor and the traced inner
     # face below them; the toothed band lofted on
@@ -231,7 +235,7 @@ def _differential(spec):
         out += [(Pos(0, 0, X(x0)) * part, f"front_diff_cam_bearing_{side}_{k}") for k, part in got.items()]
 
     # Behind each cam: needle thrust bearing and thrust washer; on the left the Belleville spring and the
-    # shim against the hub's floor; on the right the right hub's flange beyond
+    # shim against the left hub's floor; on the right, the right hub's floor
     t = D["thrust"]
     ri, ro = t["id_mm"] / 2, t["od_mm"] / 2
     tl, tr = t["left"], t["right"]
@@ -261,10 +265,10 @@ def _differential(spec):
 
 
 def _bore_chamfer(spec):
-    """A ring that cuts the crown gear's bore edge at its back, 0.1 mm clear of the hub's fillet."""
+    """A ring that cuts the crown gear's bore edge at its back, 0.1 mm clear of the cage's fillet."""
     D = spec["differential"]
     S, dr, back = D["scale_mm_per_pt"], D["drawing"], spec["hypoid"]["gear"]["back_z_mm"]
-    pts = D["hub_left"]["outline_pt"]
+    pts = D["cage"]["outline_pt"]
     i = next(k for k, (x, r) in enumerate(pts) if x == dr["flange_x_pt"] and k + 1 < len(pts) and pts[k + 1][0] > x)
     (x1, r1), (x2, r2) = pts[i], pts[i + 1]                             # the fillet: flange face to pilot
     z1, z2 = back + (x1 - dr["flange_x_pt"]) * S, back + (x2 - dr["flange_x_pt"]) * S
@@ -320,7 +324,7 @@ def parts(spec: dict | None = None) -> list[Solid]:
     out += [(ring, "front_diff_pinion_lock_nut"), (crown, "front_diff_crown_gear")]
     diff = _differential(spec)
     out += [(place_differential(spec, shape), label) for shape, label in diff]
-    # the crown gear's bore is chamfered at its back to clear the fillet where the hub's flange meets
+    # the crown gear's bore is chamfered at its back to clear the fillet where the cage's flange meets
     # its pilot (MT-00928 draws the fillet; the gear, built by hypoid.py, has a plain bore)
     out = [(shape - place_differential(spec, _bore_chamfer(spec)), label) if label == "front_diff_crown_gear" else (shape, label)
            for shape, label in out]

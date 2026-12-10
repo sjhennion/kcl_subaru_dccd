@@ -32,7 +32,7 @@ from build123d import Compound, export_gltf
 from dccd import cache
 from dccd.gltf import add_extras
 from dccd.dccd_0405.assembly import EXPLODE
-from drivetrain import model
+from drivetrain import axle_explode, model
 from dccd.dccd_0405.layout import load as load_0405, mm_per_px, planetary
 
 HERE = Path(__file__).parent
@@ -79,7 +79,7 @@ GROUP_NAMES = {
     "rear_diff": "Rear differential (internals)",
     "rear_diff_housing": "Rear differential carrier and cover",
     "transmission": "Transmission case (rear), oil pump and driven shaft",
-    "front_diff": "Drive pinion shaft and front hypoid gears",
+    "front_diff": "Front differential (APTRAC) and drive pinion shaft",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
                      "rear_diff_housing": 24.0, "transmission": -8.0, "front_diff": -16.0}
@@ -386,6 +386,10 @@ def main(jobs: int = 4):
     # 3. Part data, simulation files and model.json (quick; from the cached parts).
     groups_parts = model.load(variant="full", log=log)
     parts, groups = [], []
+    axle = {}                               # part -> [differential, its shift along the axle fully exploded, mm]
+    for d in axle_explode.ORDER:
+        on = [p for g in next(st["groups"] for st in STAGES if st["id"] == d) for p in groups_parts[g]]
+        axle.update({lab: [d, x] for lab, x in axle_explode.offsets(d, on).items()})
     driven = {p.label: p for p in groups_parts["transfer_driven"]}
     for name, members in groups_parts.items():
         grp = {"id": name, "name": GROUP_NAMES.get(name, name),
@@ -397,6 +401,8 @@ def main(jobs: int = 4):
             rec = {"id": p.label, "group": name, "volume_mm3": round(p.volume, 1),
                    "mass_g": round(p.volume / 1000 * STEEL, 1), "evidence": level, "note": note, **dims(p)}
             rec.update(part_motion(p.label, p))
+            if p.label in axle:
+                rec["axle"] = axle[p.label]
             oem = part_numbers(p.label)
             if oem:
                 rec["oem"] = oem
@@ -433,7 +439,7 @@ def main(jobs: int = 4):
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "stages": stages,
-             "groups": groups, "parts": parts, "chain": chain_info, "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
+             "groups": groups, "parts": parts, "chain": chain_info, "axles": axle_explode.NAMES, "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

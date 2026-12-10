@@ -102,8 +102,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
 - **Transmission skeleton, step 3a: the APTRAC front differential** (`specs/front_diff_2004_2005.yaml`
   `differential`, `drivetrain/front_diff.py`, `drivetrain/aptrac.py`): traced off its section MT-00928 (6MT-37),
   scaled 0.91 mm/pt so that its cage is the 108 mm circle MT-00981 draws round the axle; the hubs', cage's and
-  cams' outlines are the drawing's paths, in its points, in the spec. The left hub with the crown gear's flange
-  and pilot (8 bolts from the left), the cage with 16 slots, the right hub, two face cams and 16 cam followers
+  cams' outlines are the drawing's paths, in its points, in the spec. The cage with the crown gear's flange
+  and pilot (8 bolts from the left) and 16 slots, a hub screwed into each end, two face cams and 16 cam followers
   (MT-00929), needle thrust bearings and washers behind the cams, the Belleville spring and shim, the centre
   spacer and the cams' needle bearings the drawing shows unnumbered, taper side bearings on the hubs. The cams'
   faces are zigzags of 8 lobes on a cone, lift 6 mm (the drawn valley and peak lines), peaks facing; each
@@ -115,6 +115,11 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   plus the Belleville spring's initial torque (20 N.m, estimated): torque bias about 1.7 with mu 0.1. The
   front now splits into left and right (front_axle_*, front_wheel_*). Estimates: mu, the preload, the side
   bearings, the followers' length (from the cams).
+- **Front diff and Rear diff sliders** (2026-12-10; `drivetrain/axle_explode.py`, `viewer/3d.html`): each
+  differential comes apart along its axle in the order its parts come off, the crown gear staying with its
+  pinion; a slider shows its stage if it is off, and draws the differential whole (the section plane lies
+  across the axles). Working out that order corrected the APTRAC: MT-00928's double lines are threads, so the
+  flange is the cage's and the hubs screw into it. The rear carrier stays put: the parts pass its side wall.
 - **Section overlays** (`tools/section_overlay.py`, local only: it reads the manual's PDFs in `refs/` and writes
   to `out/overlays/`): cuts the model in a drawing's plane and draws its outline over the drawing at the
   drawing's scale, so every part's size, shape and place is checked against it at once. Done for MT-00928;

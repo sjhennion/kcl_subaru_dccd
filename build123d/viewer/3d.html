@@ -39,6 +39,8 @@
       <div class="ctl"><span>Explode</span><input id="explode" type="range" min="0" max="40" step="1" value="0" aria-label="Explode distance between assemblies"><output id="explodeOut">0 mm</output></div>
       <div class="ctl"><span>Explode parts</span><input id="detail" type="range" min="0" max="6" step="0.25" value="0" aria-label="Explode the parts within each assembly"><output id="detailOut">off</output></div>
       <div class="ctl"><span>Spread</span><input id="spread" type="range" min="0" max="25" step="0.5" value="0" aria-label="Spread the planetary gears away from the centre"><output id="spreadOut">off</output></div>
+      <div class="ctl"><span>Front diff</span><input id="axFront" data-axle="front_diff" type="range" min="0" max="100" step="1" value="0" aria-label="Explode the front differential along its axle"><output id="axFrontOut">off</output></div>
+      <div class="ctl"><span>Rear diff</span><input id="axRear" data-axle="rear_diff" type="range" min="0" max="100" step="1" value="0" aria-label="Explode the rear differential along its axle"><output id="axRearOut">off</output></div>
       <label class="ctl"><input id="section" type="checkbox" checked> Section</label>
       <div class="ctl"><input id="cut" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Section plane position"><output id="cutOut">centre</output></div>
       <div class="ctl"><span>Planetary</span><div class="seg" id="planet" role="group" aria-label="Planetary set: show the housing, the gears, or both"><button data-pl="all" aria-pressed="true">All</button><button data-pl="gears" aria-pressed="false">Gears</button><button data-pl="housing" aria-pressed="false">Housing</button></div></div>
@@ -123,12 +125,20 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x40444a,0.55));
 const key=new THREE.DirectionalLight(0xffffff,0.75);key.position.set(-2,3,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0xffffff,0.28);rim.position.set(3,-1,-3);scene.add(rim);
 const plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
+if(renderer)renderer.localClippingEnabled=true;   // per part (applyAll)
 // The glTF files turn the CAD frame Z-up to Y-up (their root: -90 deg about X); this turns it back about
 // the case axis so the CAD frame's up (+Y) is up on screen and its X (the car's left-right, the rear
 // axle) runs across: world X = CAD Z (rearward), Y = CAD Y (up), Z = -CAD X (Side looks from the left).
 const pivot=new THREE.Group();pivot.rotation.set(Math.PI/2,0,-Math.PI/2);scene.add(pivot);
-let data,cur=null,model,meshes=[],parts=[],groups={},selected=null,radius=0.06,center=new THREE.Vector3(),colourMode='part';
-const st={explode:0,detail:0,spread:0,section:true,cut:0,edges:true,planet:'all'};
+let data,cur=null,model,meshes=[],parts=[],groups={},selected=null,radius=0.06,viewR=0.06,center=new THREE.Vector3(),colourMode='part';
+const st={explode:0,detail:0,spread:0,section:true,cut:0,edges:true,planet:'all',axle:{front_diff:0,rear_diff:0}};
+// Front diff / Rear diff: a differential's parts move out along its axle (the CAD frame's X) to the offsets
+// in model.json (drivetrain/axle_explode.py), here in metres.
+function axleShift(i){return i.axle?i.axle[1]*(st.axle[i.axle[0]]||0)/100/1000:0;}
+// The section plane lies across the axles, so it would hide the half that moves past it: a differential
+// being exploded is drawn whole (its housing stays cut).
+function isCut(i){return st.section&&!(i.axle&&st.axle[i.axle[0]]>0);}
+const CUT=[plane],WHOLE=[];                     // the two sets of clipping planes the materials share
 // Planetary selector: the carrier housing (plates, pins, screws) vs the gears (sun, pinions).
 const PLANET_GEARS=['sun_gear','pinion_inner','pinion_outer'],PLANET_HOUSING=['carrier_front','carrier_rear','pinion_pin','carrier_screw'];
 function planetHidden(id){
@@ -143,7 +153,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bgColour);
 addEventListener('themechange',()=>{if(typeof panel!=='undefined')panel.redraw();});   // the charts' colours come from CSS
 
 function fitOrtho(){
-  const a=vp.clientWidth/Math.max(vp.clientHeight,1),h=radius*1.12;
+  const a=vp.clientWidth/Math.max(vp.clientHeight,1),h=viewR*1.12;
   ortho.left=-h*a;ortho.right=h*a;ortho.top=h;ortho.bottom=-h;ortho.updateProjectionMatrix();
 }
 function size(){if(!renderer)return;const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);persp.aspect=w/h;persp.updateProjectionMatrix();fitOrtho();}
@@ -217,10 +227,14 @@ let stageNodes={},stageLoading={};          // stage id -> its scene once loaded
 function stageOf(o){for(let x=o;x;x=x.parent)if(x.userData.stage)return x.userData.stage;return null;}
 // What the view buttons frame and the section slider spans: everything shown (recomputed when a stage
 // is loaded or switched; the camera stays until a view button is pressed).
-function frameShown(){
+function shownBox(){
   const box=new THREE.Box3();pivot.updateMatrixWorld(true);
   for(const m of meshes){let on=true;for(let x=m;x;x=x.parent)if(!x.visible){on=false;break;}if(on)box.expandByObject(m);}
-  if(box.isEmpty())return;box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;}
+  return box;}
+function frameShown(){
+  const ax=st.axle;st.axle={};placeParts();   // the section plane's centre: without the axles' offsets, which lie across it
+  const box=shownBox();st.axle=ax;placeParts();
+  if(box.isEmpty())return;box.getCenter(center);radius=box.getSize(new THREE.Vector3()).length()/2;viewR=radius;}
 function loadStage(m,s){
   if(stageLoading[s.id])return stageLoading[s.id];
   return stageLoading[s.id]=(async()=>{
@@ -296,7 +310,7 @@ function startStill(m){
   }
   $('load').style.display='none';
   $('hint').textContent='Pre-rendered views: 3D is not available here. Drag to turn, tap a part.';
-  for(const id of ['cut','edges'])$(id).disabled=true;
+  for(const id of ['cut','edges','axFront','axRear'])$(id).disabled=true;
   document.querySelectorAll('#proj button,#planet button').forEach(b=>b.disabled=true);
   showStill();
 }
@@ -332,7 +346,8 @@ function applyAll(){
   $('detailOut').textContent=s2?s2+' mm':'off';
   $('spreadOut').textContent=sp?sp+' mm':'off';
   plane.constant=center.z+st.cut*radius;
-  if(renderer)renderer.clippingPlanes=st.section?[plane]:[];
+  for(const p of parts){const cp=isCut(p.userData.info)?CUT:WHOLE;p.traverse(o=>{if(o.material)o.material.clippingPlanes=cp;});}
+  document.querySelectorAll('[data-axle]').forEach(e=>{const v=st.axle[e.dataset.axle];$(e.id+'Out').textContent=v?v+' %':'off';});
   $('explodeOut').textContent=st.explode+' mm';
   $('cutOut').textContent=st.section?(Math.abs(st.cut)<0.01?'centre':(st.cut*radius*1000).toFixed(0)+' mm'):'off';
   $('cut').disabled=!st.section;
@@ -350,7 +365,8 @@ function applyAll(){
 
 // Where each part sits: its base pose, turned about the case axis by its body's angle (the
 // simulation; SPEC.md "Bodies"), an orbiting body also about its own pivot, plus the explode
-// offsets (dz along the axis, Spread straight out from the centre in the carrier's frame).
+// offsets (dz along the axis, Spread straight out from the centre in the carrier's frame, a
+// differential's parts along its axle).
 const ang={};                              // body id -> absolute angle (rad)
 let axial=null;                            // part id -> axial shift from the simulation (mm), or null
 const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),oTmp=new THREE.Vector3(),aTmp=new THREE.Vector3();
@@ -361,7 +377,7 @@ function placeParts(){
     if(bd&&bd.axis&&!bd.fixed){            // its own axis through `origin` (the axle of a bevel or hypoid gear)
       qTmp.setFromAxisAngle(aTmp.fromArray(bd.axis).normalize(),ang[bd.id]||0);oTmp.fromArray(bd.origin);
       vTmp.set(b.x,b.y,b.z).sub(oTmp).applyQuaternion(qTmp).add(oTmp);
-      p.position.set(vTmp.x,vTmp.y,vTmp.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
+      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
       p.quaternion.copy(qTmp).multiply(p.userData.bq);continue;}
     if(bd&&(!bd.fixed||ang[bd.id])){       // fixed bodies turn only when watched from the carrier
       if(bd.orbits){th=ang[bd.orbits.carrier]||0;phi=(ang[bd.id]||0)-th;
@@ -369,7 +385,7 @@ function placeParts(){
       else th=ang[bd.id]||0;}
     if(r){x+=r[0]*sp/1000;y+=r[1]*sp/1000;}
     const c=Math.cos(th),s=Math.sin(th);
-    p.position.set(c*x-s*y,s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
+    p.position.set(c*x-s*y+axleShift(i),s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
     qTmp.setFromAxisAngle(zAxis,th+phi);p.quaternion.copy(qTmp).multiply(p.userData.bq);}
 }
 
@@ -388,9 +404,10 @@ function glow(){
 
 function view(v){
   if(!controls){if(still.m){still.k={iso:3,side:0,end:6}[v]%still.m.frames.n;showStill();}return;}
-  const ortho_=camera===ortho;
+  const ortho_=camera===ortho,box=shownBox(),c=center.clone();   // everything shown, where it is now
+  if(!box.isEmpty()){box.getCenter(c);viewR=box.getSize(new THREE.Vector3()).length()/2;}
   const vf=THREE.MathUtils.degToRad(persp.fov),hf=2*Math.atan(Math.tan(vf/2)*persp.aspect);
-  const d=ortho_?radius*4:radius*1.08/Math.sin(Math.min(vf,hf)/2),c=center.clone();
+  const d=ortho_?viewR*4:viewR*1.08/Math.sin(Math.min(vf,hf)/2);
   // In orthographic, Iso is a true isometric view: equal angles to all three axes.
   const dir={iso:ortho_?new THREE.Vector3(1,1,1):new THREE.Vector3(0.55,0.5,0.75),side:new THREE.Vector3(0,0.02,1),end:new THREE.Vector3(-1,0.02,0.02)}[v];
   if(ortho_){fitOrtho();ortho.zoom=1;ortho.updateProjectionMatrix();}
@@ -434,10 +451,19 @@ $('tree').addEventListener('change',e=>{
 // Show a loaded stage (Isolate, Show all, or a part picked from the list inside a hidden stage).
 function showStage(id){if(!id||!stageNodes[id])return;stageNodes[id].visible=true;const c=document.querySelector('.stg[data-s="'+id+'"] input');if(c)c.checked=true;}
 $('isolate').onclick=()=>{if(!selected)return;for(const o of parts)o.visible=o===selected;for(const k in groups)groups[k].node.visible=true;showStage(stageOf(selected));document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
-$('showall').onclick=()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;for(const k in stageNodes)showStage(k);document.querySelectorAll('.grow input').forEach(c=>c.checked=true);};
+// Every section, its heading ticked too; those not loaded yet are fetched.
+$('showall').onclick=async()=>{for(const o of parts)o.visible=true;for(const k in groups)groups[k].node.visible=true;
+  document.querySelectorAll('.grow input,.stg input').forEach(c=>c.checked=true);
+  if(cur)await Promise.all(cur.stages.map(s=>setStage(s.id,true)));};
 $('explode').oninput=e=>{st.explode=+e.target.value;applyAll();};
 $('detail').oninput=e=>{st.detail=+e.target.value;applyAll();};
 $('spread').oninput=e=>{st.spread=+e.target.value;applyAll();};
+// A differential's slider also shows its stage (fetched the first time), then frames it with the rest.
+document.querySelectorAll('[data-axle]').forEach(e=>e.oninput=async()=>{
+  const id=e.dataset.axle;st.axle[id]=+e.value;applyAll();
+  if(!st.axle[id]||stageNodes[id]?.visible||stageLoading[id]&&!stageNodes[id])return;
+  const box=document.querySelector('.stg[data-s="'+id+'"] input');if(box)box.checked=true;
+  await setStage(id,true);if(stageNodes[id])view('iso');});
 $('proj').onclick=e=>{const b=e.target.closest('button');if(b)setProjection(b.dataset.p);};
 $('planet').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.planet=b.dataset.pl;
   $('planet').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -455,7 +481,7 @@ if(renderer)renderer.domElement.addEventListener('pointerup',e=>{
   const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
   const shown=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true;};
-  const hits=ray.intersectObjects(meshes.filter(shown),false).filter(h=>!st.section||plane.distanceToPoint(h.point)>=0);
+  const hits=ray.intersectObjects(meshes.filter(shown),false).filter(h=>!isCut(h.object.userData.owner.userData.info)||plane.distanceToPoint(h.point)>=0);
   showSel(hits[0]?.object.userData.owner||null);
 });
 

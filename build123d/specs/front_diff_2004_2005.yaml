@@ -48,7 +48,7 @@ hypoid:
     face_z_heel_mm: -21.5        # estimate: the pitch surface at the pinion's mean pitch radius (its head is
                                  # smaller than the rear's)
     back_z_mm: -50               # estimate
-    bore_d_mm: 110.0             # figure: on the APTRAC's left hub's pilot (109.8, MT-00928), bolted to its flange
+    bore_d_mm: 110.0             # figure: on the APTRAC cage's pilot (109.8, MT-00928), bolted to its flange
     mean_spiral_deg: 30          # estimate
     cutter_r_mm: 95              # estimate
     pressure_deg: 20             # estimate
@@ -95,28 +95,34 @@ differential:
     flange_x_pt: 261.0           # the flange's right face: hypoid.gear.back_z_mm along the axle
   # Outlines are traced off the drawing's paths, in its points: [x, r] with r the height above the axle
   # (the drawing's upper half; the parts are solids of revolution). front_diff.py scales them.
-  hub_left:                      # (12): the left side bearing's journal, the crown gear's flange and pilot, a
-                                 # ring groove in its left face, the cavity for the left thrust stack, and a
-                                 # spigot into the cage
-    outline_pt: [[228.0, 19.15], [228.0, 22.35], [248.1, 22.35], [249.8, 24.55], [250.0, 26.75], [252.9, 26.75],
-                 [255.5, 28.35], [258.2, 30.55], [262.3, 34.05], [262.3, 43.15], [258.9, 46.95], [252.9, 47.35],
-                 [252.9, 56.95], [250.0, 59.95], [250.0, 87.45], [261.0, 87.45], [261.0, 63.05], [263.1, 60.35],
-                 [270.2, 60.35], [270.2, 49.65], [284.2, 49.65], [284.2, 43.1], [277.7, 43.1], [277.7, 44.4],
-                 [269.1, 44.4], [269.1, 26.55], [263.1, 26.55], [262.2, 25.65], [262.2, 23.65], [260.3, 22.05],
+  # The double lines at both ends of the cage (r 53.2 and 54.25 pt) are screw threads: the hubs screw into the
+  # cage, which carries the crown gear's flange (MT-00929 also draws the gear on the cage). Threads are drawn
+  # plain, at their major diameter.
+  hub_left:                      # (12): screwed into the cage's left end; the left side bearing's journal, a ring
+                                 # groove in its left face, the cavity for the left thrust stack
+    outline_pt: [[228.0, 19.15], [228.0, 22.35], [248.1, 22.35], [249.8, 24.55], [250.0, 26.75], [254.2, 26.75],
+                 [255.5, 28.35], [255.5, 30.35], [258.2, 30.55], [262.3, 34.05], [262.3, 43.15], [258.9, 46.95],
+                 [252.9, 47.35], [252.9, 51.35], [255.4, 54.15], [269.2, 54.15], [270.4, 52.6], [282.9, 52.6],
+                 [284.2, 51.5], [284.2, 44.4], [271.3, 44.4], [271.3, 31.05], [271.7, 30.65], [279.5, 28.55],
+                 [280.0, 27.95], [280.0, 26.55], [263.1, 26.55], [262.2, 25.65], [262.2, 23.65], [260.3, 22.05],
                  [260.3, 16.85], [230.1, 16.85]]
-  cage:                          # (5): its left end over the hub's spigot, the followers' slots, the right end
-                                 # holding the right hub's flange
-    outline_pt: [[270.25, 49.75], [270.25, 60.35], [278.5, 60.35], [279.8, 59.65], [281.3, 59.25], [346.0, 59.25],
-                 [351.9, 57.55], [351.9, 50.25], [352.8, 49.15], [354.7, 49.15], [355.7, 47.45], [355.7, 35.95],
-                 [354.25, 35.95], [354.25, 46.0], [348.85, 46.0], [348.85, 48.55], [334.1, 48.55], [334.1, 51.75],
-                 [284.25, 51.75], [284.25, 49.75]]
-    lugs_d_mm: 81.4              # between the slots, just over the followers (cams.follower_r_out_mm)
-  hub_right:                     # (1): its flange inside the cage's end, the right side bearing's journal
-    outline_pt: [[344.2, 26.1], [344.2, 29.85], [346.8, 31.85], [347.9, 31.85], [348.9, 32.75], [348.9, 45.95],
-                 [354.2, 45.95], [354.2, 35.15], [355.9, 34.35], [370.0, 34.35], [371.3, 33.05], [371.3, 31.35],
+    holes: {x_pt: [262.2, 269.1], r_pt: 40.25, d_pt: 10.0, count: 3}   # figure: MT-00928 cuts one above the axle
+                                 # and none below it, so an odd number; three estimated
+  cage:                          # (5): the crown gear's flange and pilot, the followers' slots, a thread each end
+    outline_pt: [[250.0, 59.95], [250.0, 87.45], [261.0, 87.45], [261.0, 63.05], [263.1, 60.35], [278.5, 60.35],
+                 [279.8, 59.65], [281.3, 59.25], [346.0, 59.25], [351.9, 57.55], [351.9, 55.35], [350.9, 54.25],
+                 [340.4, 54.25], [338.9, 52.7], [334.0, 52.7], [334.0, 51.75], [284.3, 51.75], [284.3, 52.7],
+                 [270.5, 52.7], [269.3, 54.25], [254.4, 54.25], [252.9, 55.65], [252.9, 56.95]]
+    lugs: {x_pt: [284.3, 334.0], r_pt: 45.9}   # between the slots, the length of the bore
+  hub_right:                     # (1): screwed into the cage's right end; the right side bearing's journal
+    outline_pt: [[344.2, 26.1], [344.2, 29.85], [346.5, 31.6], [346.5, 44.35], [340.5, 44.35],
+                 [340.5, 45.05], [339.2, 46.35], [334.1, 46.35], [334.1, 51.7], [335.2, 52.6], [339.0, 52.6],
+                 [340.5, 54.15], [349.9, 54.15], [351.9, 52.25], [351.9, 50.25], [352.8, 49.15], [354.7, 49.15],
+                 [355.7, 47.45], [355.7, 35.95], [357.5, 34.35], [370.0, 34.35], [371.3, 33.05], [371.3, 31.35],
                  [373.0, 30.25], [389.1, 30.25], [389.1, 27.25], [389.4, 26.85], [393.5, 26.85], [393.6, 23.85],
                  [395.7, 22.15], [412.9, 22.15], [414.6, 21.15], [414.6, 18.15], [412.7, 16.85], [375.7, 17.05],
                  [372.1, 21.85], [365.3, 21.85], [362.2, 23.75], [361.6, 26.1]]
+    holes: {x_pt: [348.9, 355.8], r_pt: 40.55, d_pt: 10.8, count: 3}   # as the left hub's
   cams:                          # (4), (7) and (6): see drivetrain/aptrac.py
     followers: 16                # figure: MT-00929 A-A
     cone_deg: 26.6               # figure: the valley and peak lines lean 0.50 along per unit of radius
@@ -146,11 +152,11 @@ differential:
     right: {x_pt: [344.3, 361.5], r_pt: [22.2, 26.05]}
   thrust:                        # behind each cam: (8) and (9) left, (3) and (2) right; x where MT-00928 draws them
     id_mm: 58.0                  # figure: 31.35 pt, opened 0.5 mm to clear the right hub's nose
-    od_mm: 78.0                  # figure: 44.25 pt less 1.3 mm, inside the left hub's spigot
-    left: {floor_x_pt: 269.1, shim_mm: 2.0, washer_mm: 2.37, bearing_mm: 3.0}   # (11), (10), (9), (8) from the hub
+    od_mm: 80.4                  # figure: 44.25 pt
+    left: {floor_x_pt: 271.3, shim_mm: 0.8, washer_mm: 2.37, bearing_mm: 3.0}   # (11), (10), (9), (8) from the hub
     right: {bearing_mm: 3.0, washer_mm: 2.1}                                     # (3), (2) from the cam
     belleville: {thickness_mm: 1.0}   # (10): the preload (6MT-36); drawn at its installed height, the space the
-                                 # left stack leaves (MT-00928 draws 3.1 mm)
+                                 # left stack leaves beside the shim
   side_bearings:                 # estimate: taper roller bearings on the hubs' journals (not in MT-00928: they sit
                                  # in the case's side retainers), cones' backs against the shoulders
     left: {bore_mm: 40.7, od_mm: 80, width_mm: 18, contact_deg: 15, x_mm: -79.7}

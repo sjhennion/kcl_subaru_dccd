@@ -1,0 +1,68 @@
+"""How the differentials come apart along their axles: the viewer's "Front diff" and "Rear diff" sliders.
+
+ORDER lists each differential's parts from the car's left to its right in the order they come off, so
+that every part moves away from its neighbours the way it is taken off (nothing is drawn through
+anything else on the axle). The crown gear is the anchor: it stays in mesh with its pinion, and the rest
+moves out to either side of it. Parts not listed (the pinion and its bearings, the rear carrier and its
+cover) are not on the axle and stay put.
+
+A part's offset is its shift along X (mm, + to the car's right) at the slider's far end, where each step
+of the order stands clear of the next by GAP; the viewer scales it (viewer/3d.html, placeParts).
+"""
+import re
+
+GAP = 10.0                                         # mm between neighbours at the slider's far end
+ANCHOR = "crown_gear"
+
+# Each step: a regular expression for the labels (after the prefix) that move together.
+ORDER = {
+    "front_diff": [
+        # the left hub unscrews from the cage with its bearing; the left stack, cam and the followers after it
+        "side_bearing_left_cup", "side_bearing_left_(cone|rollers)", "hub_left", "shim", "belleville_spring",
+        "thrust_washer_left", "thrust_bearing_left", r"cam_bearing_left_\w+", "face_cam_left", r"cam_follower_\d+",
+        # the cage out of the crown gear's bore to the left, its bolts first
+        r"crown_gear_bolt_\d+", "cage", ANCHOR,
+        "centre_spacer", "face_cam_right", r"cam_bearing_right_\w+", "thrust_bearing_right", "thrust_washer_right",
+        "hub_right", "side_bearing_right_(cone|rollers)", "side_bearing_right_cup",
+    ],
+    "rear_diff": [
+        r"retainer_bolt_left_\d+", "side_oil_seal_left", "side_retainer_left", "side_bearing_left_cup",
+        "side_bearing_left_(cone|rollers)", r"crown_gear_bolt_\d+", "case_lh", "thrust_washer_left",
+        # the RH case is open to the left: everything inside comes out that way, outermost first
+        "spring_plate_left_1", "spring_disk_left_1", "friction_disk_left_2", "friction_plate_left_2",
+        "friction_disk_left_1", "friction_plate_left_1", "pressure_ring_left", "side_gear_left",
+        r"pinion_shaft|pinion_mate_\d+", "side_gear_right", "pressure_ring_right", "friction_plate_right_1",
+        "friction_disk_right_1", "friction_plate_right_2", "friction_disk_right_2", "spring_disk_right_1",
+        "spring_plate_right_1", "thrust_washer_right", "case_rh", r"case_screw_\d+", ANCHOR,
+        "side_bearing_right_(cone|rollers)", "side_bearing_right_cup", "side_retainer_right", "side_oil_seal_right",
+        r"retainer_bolt_right_\d+",
+    ],
+}
+NAMES = {"front_diff": "Front diff", "rear_diff": "Rear diff"}
+
+
+def steps(diff: str, parts: list) -> list[list]:
+    """The differential's parts by step of its order; every step must find its parts."""
+    out = []
+    for pattern in ORDER[diff]:
+        got = [p for p in parts if re.fullmatch(f"{diff}_(?:{pattern})", p.label)]
+        if not got:
+            raise ValueError(f"axle explode: no part of {diff} matches {pattern}")
+        out.append(got)
+    return out
+
+
+def offsets(diff: str, parts: list) -> dict[str, float]:
+    """Part label -> its shift along X (mm) at the slider's far end."""
+    st = steps(diff, parts)
+    ext = []
+    for ps in st:
+        bb = [p.bounding_box() for p in ps]
+        ext.append((min(b.min.X for b in bb), max(b.max.X for b in bb)))
+    a = ORDER[diff].index(ANCHOR)
+    shift = [0.0] * len(st)
+    for k in range(a + 1, len(st)):                # never less than its inner neighbour's: they only part
+        shift[k] = max(shift[k - 1], ext[k - 1][1] + shift[k - 1] + GAP - ext[k][0])
+    for k in range(a - 1, -1, -1):
+        shift[k] = min(shift[k + 1], ext[k + 1][0] + shift[k + 1] - GAP - ext[k][1])
+    return {p.label: round(s, 2) for ps, s in zip(st, shift) for p in ps}
