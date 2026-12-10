@@ -85,6 +85,20 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   round the main shaft's end, the pump's rotors, its driven gear (meshing with the DCCD's oil pump
   drive gear, 44 teeth estimated) and plate. Shapes and layout from the manual's figures, which carry
   no dimensions; sizes estimated. Static parts (the pump gear does not turn yet).
+- **Transmission skeleton, step 2: the front output** (`specs/front_diff_2004_2005.yaml`, `drivetrain/front_diff.py`;
+  the driven shaft in `transmission_case`): read off the 6MT cross section MT-00981 (6MT-3), a vector drawing,
+  at 1.893 mm/pt (the transfer gears' 85 mm; the DCCD's case then reads 115 against 117). The drive pinion
+  shaft continues the DCCD spec's piece forward inside the hollow driven shaft (50 x 32 mm; its rear end
+  splined into the DCCD's case with teeth matching the oil pump drive gear's, through a ball bearing in the
+  bulkhead), with a blind centre bore, on a back-to-back pair of taper bearings in the adapter plate, to the
+  front hypoid pinion pointing forward. The front axle is 420 mm ahead of the DCCD and 26 mm below its axis
+  (MT-00981; the videos read 410-450, the wheelbase alone 469); the crown gear about 178 mm across with 8
+  bolts, on the car's left (the drawing shows its bolt heads), the pair the rear's form (hypoid.py) mirrored
+  front to back, 39/10 for the documented 3.900. Simulation: a front differential component (pinion with
+  the sun, crown gear the output, +3.9) replaces the 1:1 stub, so both axles turn the same way at the same
+  speed when the centre differential is locked. The APTRAC internals come in step 3. hypoid.py now
+  generates from the gear's own tooth spaces narrowed by the backlash: raising its tilted cutter by the
+  clearance had also turned the spaces round the gear (0.16 degrees), using up one flank's backlash.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres; stages not yet built are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -115,10 +129,12 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    (weak scales, but they agree). Just behind the flange the case narrows to a finned lobe round the DCCD,
    about half the flange's width: the likely source of the 165-175 mm readings (side photos, MT-00973).
    The flange shows 12 tapped holes and 2 dowels in sWKKvqmp4TA 21:32, against 10 bolts from MT-00476
-   (open). The same frames and side photos agree with the front axle's place from the wheelbase
-   (z about -394 then; -469 with the rear axle from the section view DI-00330) and put the bellhousing face
-   about 180-210 mm ahead of it.
-4. Others are listed in the viewer's "Known so far / open" panel (from `build_viewer.py`) and in
+   (open). The front axle's place now comes from MT-00981 (z -420; the frames and side photos read
+   -410 to -450, the wheelbase -469), the bellhousing face about 187 mm ahead of it (the videos 180-210).
+4. **The drive pinion shaft's diameter.** MT-00981 draws it about 28 mm across inside the driven shaft with
+   a 9 mm blind bore; the DCCD spec's piece (splined into the sun gear) is 16 mm, from the sun's bore in the
+   DCCD drawing at module 1.5. Both rest on scale estimates (question 1): a caliper reading of either sets it.
+5. Others are listed in the viewer's "Known so far / open" panel (from `build_viewer.py`) and in
    `docs/video_evidence/summary.md`.
 
 ## Next, as agreed
@@ -141,13 +157,13 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
 4. **Transmission skeleton** (agreed 2026-12-09; the gear sets, main shaft and shifter parts stay out):
-   ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); step 2, the drive
-   pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearing in the
-   adapter plate, as the front output's simulation body; step 3, the rest of the case, the adapter plate
-   and the clutch housing in outline, with the front differential (spec table: "AP TRAC"; hypoid 3.900)
-   placed from the wheelbase (front axle about 469 mm ahead of the DCCD, with the rear differential from
-   DI-00330; the gearbox videos read 410-450). Photos or measurements of a
-   6MT case would set its sizes.
+   ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); ~~step 2, the drive
+   pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
+   adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3,
+   the rest of the case, the adapter plate and the clutch housing in outline (MT-00981: bellhousing face
+   z -607, clutch housing joint -326, adapter plate to -288), with the front differential's case, side
+   bearings and the APTRAC internals (6MT-36 to 6MT-41: cage, face cams, cam followers). Photos or
+   measurements of a 6MT case would set its sizes.
 
 ## Conventions
 

@@ -29,9 +29,8 @@
   },
   {
    "id": "front_diff",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "front differential in the transmission case, driven by the front drive pinion shaft"
+   "file": "components/front_diff.json",
+   "status": "modelled"
   },
   {
    "id": "front_axles",
@@ -95,17 +94,17 @@
   },
   {
    "type": "ratio",
-   "a": "front_diff.shaft",
+   "a": "front_diff.pinion",
    "b": "sun",
    "ratio": 1,
-   "note": "stub: shaft to sun, 1:1 until front_diff is built"
+   "note": "the drive pinion shaft splined into the sun gear (its rear end: the DCCD spec's front_drive_pinion_shaft)"
   },
   {
    "type": "ratio",
    "a": "front_axles.shaft",
-   "b": "front_diff.shaft",
+   "b": "front_diff.case",
    "ratio": 1,
-   "note": "stub: spline to front_diff.shaft, 1:1 until front_axles is built"
+   "note": "stub: spline to front_diff.case, 1:1 until front_axles is built"
   },
   {
    "type": "ratio",
@@ -203,7 +202,6 @@
   "root": "dccd",
   "stubs": [
    "transmission",
-   "front_diff",
    "front_axles",
    "front_wheels",
    "rear_axle_left",

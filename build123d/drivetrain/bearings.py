@@ -13,7 +13,7 @@ follow usual catalogue proportions: estimates.
 """
 from math import cos, degrees, floor, pi, radians, sin, tan
 
-from build123d import Align, Axis, Cone, Cylinder, Polyline, Pos, Rot, Solid, make_face, revolve
+from build123d import Align, Axis, Cone, Cylinder, Polyline, Pos, Rot, Solid, Sphere, make_face, revolve
 
 MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 CLEAR = 0.05                                       # rollers to raceways
@@ -83,6 +83,31 @@ def cylindrical(bore: float, od: float, width: float) -> dict[str, Solid]:
     for k in range(n):
         rollers += roller.rotate(Axis.Z, 360 * k / n)
     return {"outer": _one(outer), "inner": _one(inner), "rollers": _one(rollers)}
+
+
+def ball(bore: float, od: float, width: float) -> dict[str, Solid]:
+    """A deep groove ball bearing: {'outer', 'inner', 'balls'} (the balls in their cage)."""
+    rm = (bore + od) / 4
+    dw = 0.30 * (od - bore)                        # ball diameter
+    groove = dw / 2 + CLEAR                        # the raceways' groove radius, just over the ball's
+    depth = 0.22 * dw
+    ring = lambda r0, r1: _rev([(r0, 0), (r1, 0), (r1, width), (r0, width)])
+    outer = ring(rm + dw / 2 - depth, od / 2) - Pos(0, 0, width / 2) * _torus(rm, groove)
+    inner = ring(bore / 2, rm - dw / 2 + depth) - Pos(0, 0, width / 2) * _torus(rm, groove)
+    n = floor(2 * pi * rm / (dw * 1.35))
+    t = 0.35 * dw
+    balls = _rev([(rm - t / 2, width / 2 - 0.3 * dw), (rm + t / 2, width / 2 - 0.3 * dw),
+                  (rm + t / 2, width / 2 + 0.3 * dw), (rm - t / 2, width / 2 + 0.3 * dw)])
+    for k in range(n):
+        a = 2 * pi * k / n
+        balls += Pos(rm * cos(a), rm * sin(a), width / 2) * Sphere(dw / 2)
+    return {"outer": _one(outer), "inner": _one(inner), "balls": _one(balls)}
+
+
+def _torus(r_major: float, r_minor: float) -> Solid:
+    """A ring of circular section about Z, in the plane z = 0 (the raceways' grooves)."""
+    from build123d import Circle, Plane
+    return revolve(Plane.XZ * Pos(r_major, 0) * Circle(r_minor), Axis.Z, 360)
 
 
 def flipped(parts: dict[str, Solid], width: float) -> dict[str, Solid]:

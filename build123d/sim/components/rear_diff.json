@@ -24,8 +24,8 @@
  "bodies": [
   {
    "id": "pinion",
-   "inertia": 0.002381084717392689,
-   "mass": 5.467961918237413,
+   "inertia": 0.0023803761140789733,
+   "mass": 5.466862531351934,
    "orbits": {
     "carrier": "ground",
     "pivot": [

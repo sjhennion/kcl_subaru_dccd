@@ -1,0 +1,87 @@
+# Front differential of the 2004-2005 USDM WRX STi 6MT (TY856), and the drive pinion shaft that turns it:
+# step 2 of the transmission skeleton. The drive pinion shaft runs from the centre differential's sun gear
+# forward inside the gearbox's hollow driven shaft, on a pair of taper bearings in the adapter plate, to a
+# hypoid pinion that turns the front differential's crown gear (service manual 6MT-3 cross section
+# MT-00981; the front differential APTRAC type, 6MT-36 to 6MT-41). The APTRAC internals (cage, face cams,
+# cam followers), the differential case and its side bearings come in step 3, with the clutch housing and
+# the adapter plate; until then the crown gear is the front differential's output.
+#
+# Units mm; the DCCD's CAD frame (case axis +Z rearward, front of the DCCD case at z = 0, +Y up, +X the
+# car's right). Status: documented (a source states it), figure (read off a drawing, which carries no
+# dimensions), estimate (chosen to fit, with the reason).
+#
+# MT-00981 is a vector drawing; positions were read in PDF points (x rearward, y down) and scaled by the
+# transfer gears' 85 mm centre distance (the main shaft's and the centre differential's axes, 44.9 pt
+# apart: 1.893 mm/pt; the DCCD's case then reads 115 mm against its 117). Read off the drawing: the DCCD
+# case's front face x 408.3, its axis y 521.2; the front axle (the crown gear's centre) x 186.4, y 535.0;
+# the pinion head x 216.3-236.4; its bearings x 236.3-256.3; the bellhousing face x 87.5. The case joints
+# agree with the gearbox videos (refs/transmission/NOTES.md: bellhousing 0.455 and the clutch housing
+# joint 0.25 of the axle-to-rear-face length ahead of and behind the axle).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [user_manuals_2026_12, fsm_2004]
+
+placement:
+  axle_z_mm: -420.1              # figure: MT-00981, the crown gear's centre 221.9 pt ahead of the DCCD's front face
+                                 # (the gearbox videos read 410-450; the wheelbase alone gave 469, but the front
+                                 # wheels' axis need not be the differential's: the drive shafts can angle)
+  axle_y_mm: -26.1               # figure: MT-00981, 13.8 pt below the drive pinion shaft (the DCCD's axis): the
+                                 # front hypoid offset, the pinion above the axle
+  status: figure
+
+hypoid:
+  crown_teeth: 39                # estimate: 3.900 (documented, the spec table) as 39/10, as the rear
+  pinion_teeth: 10
+  ring_side: left                # figure: MT-00981 is drawn from the car's left and shows the crown gear's bolt
+                                 # heads (its back toward the viewer); it also makes the front axle turn the way
+                                 # the rear does (wheels forward), with the pinion behind the axle
+  # The pair is built by drivetrain/hypoid.py as the rear's (a Formate crown gear, the pinion generated from
+  # it), in that module's frame (the pinion ahead of the axle), then mirrored front to back: the front pinion
+  # points forward, its head behind the axle. Positions along the axle from the pinion's axis.
+  gear:
+    heel_r_mm: 89                # figure: MT-00981, the crown gear's outer arc 47 pt from the axle
+    toe_r_mm: 63                 # estimate: face width about 26 across the radius
+    face_angle_deg: 74           # estimate (as the rear)
+    root_angle_deg: 68           # estimate (as the rear)
+    heel_depth_mm: 10            # estimate (as the rear)
+    addendum_mm: 4.5             # estimate (as the rear)
+    face_z_heel_mm: -21.5        # estimate: the pitch surface at the pinion's mean pitch radius (its head is
+                                 # smaller than the rear's)
+    back_z_mm: -50               # estimate
+    bore_d_mm: 112               # estimate: round the differential case's hub (step 3)
+    mean_spiral_deg: 30          # estimate
+    cutter_r_mm: 95              # estimate
+    pressure_deg: 20             # estimate
+    hand: right                  # estimate, in hypoid.py's frame (the mirror makes the built gear left-hand)
+    bolts: {count: 8, circle_d_mm: 130, d_mm: 10, depth_mm: 14}   # figure: MT-00981 draws eight, 34.4 pt from the axle
+  pinion_blank: {big_r_mm: 28.4, small_r_mm: 21.8, small_end_from_center_mm: 56.6}
+                                 # figure: MT-00981, the head's outline 30 pt across at its big end, 23 at its small
+                                 # end, 38 mm long (the generation lowers the tips to the gear's root)
+  head_from_center_mm: 94.7      # figure: the head's big end (by its bearings) behind the axle
+  generation: {backlash_mm: 0.25, clearance_mm: 1.0, sections: 24, profile_points: 10, min_top_land_mm: 0.4}
+  pinion_offset_mm: -26.1        # the axle below the pinion's axis (placement.axle_y_mm), in hypoid.py's frame
+  status: documented (ratio) / figure (sizes and places off MT-00981) / estimate (tooth form, teeth split)
+
+drive_pinion_shaft:              # the front output (MT-00981): splined into the sun gear (the DCCD spec models its
+                                 # rear end, front_drive_pinion_shaft, from about z -30.4; front_diff.py meets it
+                                 # exactly), forward inside the driven shaft
+  rear_d_mm: 16                  # as the DCCD spec's piece (its journals), to the step
+  step_z_mm: -45                 # estimate: where it widens, ahead of the DCCD
+  stem_d_mm: 28                  # figure: MT-00981, 15 pt across inside the driven shaft
+  bore: {d_mm: 9, to_z_mm: -225.1}   # figure: MT-00981 draws a blind bore (its drill point at x 289.4)
+  seat_d_mm: 51.5                # figure: the bearings' bore (13.6 pt radius)
+  bearings:                      # figure: MT-00981, a pair of taper roller bearings back to back in the adapter plate
+    z_mm: [-325.4, -306.5]       # each one's front face (x 236.4 and 246.4 pt): the first against the head's back
+    width_mm: 18.9
+    od_mm: 96.9                  # figure: 25.6 pt radius
+    contact_deg: 20              # estimate (as the rear pinion's)
+  lock_nut: {od_mm: 66, length_mm: 8, slots: 4}   # estimate: a slotted ring nut holds the cones against the head
+                                 # (MT-00981 draws a ring behind them)
+  status: figure (MT-00981) / estimate (where noted)
+
+simulation:
+  component: front_diff
+  density_kg_m3: 7850            # steel, as every part until materials are known
+  status: >
+    the drive pinion shaft (with the sun gear) and the crown gear as two bodies tied by the hypoid ratio; the
+    APTRAC differential (step 3) will split the output into left and right

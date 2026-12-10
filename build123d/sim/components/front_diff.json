@@ -1,0 +1,107 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "front_diff",
+ "name": "Front differential: drive pinion shaft and hypoid 3.900 (2004-2005 STi 6MT); the APTRAC to come",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the pinion turns about its axis, the crown gear about the front axle (its `axis` through `origin`)"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "pinion"
+ ],
+ "bodies": [
+  {
+   "id": "pinion",
+   "inertia": 0.0008611568475094175,
+   "mass": 2.6687618540513527,
+   "parts": [
+    "front_diff_drive_pinion",
+    "front_diff_pinion_lock_nut",
+    "front_diff_pinion_bearing_front_cone",
+    "front_diff_pinion_bearing_rear_cone"
+   ]
+  },
+  {
+   "id": "case",
+   "inertia": 0.017224397381378723,
+   "mass": 3.1559863616536084,
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "origin": [
+    0,
+    -0.0261,
+    -0.42010000000000003
+   ],
+   "parts": [
+    "front_diff_crown_gear"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "front_diff_pinion_bearing_front_cup",
+    "front_diff_pinion_bearing_front_rollers",
+    "front_diff_pinion_bearing_rear_cup",
+    "front_diff_pinion_bearing_rear_rollers"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "pinion",
+   "b": "case",
+   "ratio": 3.9
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "pinion",
+   "role": "the drive pinion shaft, splined into the sun gear",
+   "via": {
+    "kind": "spline",
+    "part": "front_diff_drive_pinion",
+    "outside": "DCCD sun gear"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "case",
+   "role": "the crown gear, to the front axles (the APTRAC: step 3)",
+   "via": {
+    "kind": "flange",
+    "part": "front_diff_crown_gear",
+    "outside": "front differential case (step 3): bolted"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/front_diff_2004_2005.yaml",
+  "documented": "hypoid 3.900 (the spec table); the drive pinion shaft and the front differential's layout (service manual 6MT-3, MT-00981)",
+  "estimate": "39/10, the tooth form; inertia from the CAD parts (steel)",
+  "relations": "hypoid 39/10, positive: the pair mirrored from the rear's form, crown gear on the pinion's left, the pinion behind the axle; the front axle turns as the rear one does",
+  "axle_mm": [
+   0,
+   -26.1,
+   -420.1
+  ]
+ }
+}

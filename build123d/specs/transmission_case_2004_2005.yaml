@@ -48,4 +48,16 @@ oil_pump:
     clear_of_dccd_mm: 1.3      # trimmed where it faces the DCCD (the bearing clears the DCCD's case by 1.5 mm)
     bore_below_mm: 40          # round the main shaft's rear end and nut
   status: documented (parts, torques) / figure (layout, counts) / estimate (sizes, teeth)
+driven_shaft:                    # step 2: the gearbox's output (its driven gears stay out of the skeleton); hollow,
+                                 # the drive pinion shaft inside; its rear end splined into the DCCD's case (the oil pump
+                                 # drive gear's internal spline, the DCCD spec), its rear bearing in the case's bulkhead
+  od_mm: 50                      # figure: MT-00981 (6MT-3), 26.5 pt across at 1.893 mm/pt (front_diff_2004_2005.yaml)
+  bore_mm: 32                    # figure: 16.9 pt
+  front_z_mm: -277               # figure: just behind the adapter plate (x 262 pt)
+  bearing: {z_mm: [-40, -22], bore_mm: 40, od_mm: 68}   # a ball bearing (MT-00443 item 24) in the bulkhead's seat
+                                 # (shaft_bores.driven)
+  spline: {z_mm: [-11.2, -3.0]}  # into the DCCD's oil pump drive gear: its teeth match that gear's internal spline
+                                 # (43, the DCCD spec), phased into its spaces
+  status: figure / estimate
+
 bolt_head: {across_flats_mm: 10, height_mm: 4.5}   # M6 heads (estimate), drawn as heads

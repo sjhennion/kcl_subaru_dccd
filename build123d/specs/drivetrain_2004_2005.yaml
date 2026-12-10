@@ -31,17 +31,26 @@ stages:
 
   # ---- front path ------------------------------------------------------------------------
   front_diff:
-    status: stub
+    status: modelled
+    spec: specs/front_diff_2004_2005.yaml
+    component: sim/components/front_diff.json
     stands_for: front differential in the transmission case, driven by the front drive pinion shaft
-    connects: {to: dccd.sun, kind: shaft, via: "front drive pinion shaft (modelled in the DCCD spec, turns with the sun)"}
-    recalled: >
-      Hypoid ring and pinion; final drive about 3.9:1; a helical (torque-sensing) LSD on the STi.
-      All unverified.
-    evidence_needed: [final drive tooth counts, diff type and its torque bias ratio, case and gear dimensions]
+    connects: {to: dccd.sun, kind: spline, body: pinion,
+               via: "the drive pinion shaft splined into the sun gear (its rear end: the DCCD spec's front_drive_pinion_shaft)"}
+    documented: >
+      Service manual 2004 6MT-3 (MT-00981): the drive pinion shaft runs from the centre differential forward inside
+      the hollow driven shaft, on a pair of taper bearings in the adapter plate, to the front differential's hypoid
+      pinion; the front differential is APTRAC type (6MT-36 to 6MT-41: a cage, face cams and cam followers);
+      final drive 3.900 (the spec table).
+    note: >
+      Step 2 of the transmission skeleton (drivetrain/front_diff.py): the drive pinion shaft and the hypoid pair, read
+      off MT-00981 (front axle 420 mm ahead of the DCCD, 26 mm below its axis). The crown gear is the output body
+      until the APTRAC internals (step 3) split it into left and right.
+    evidence_needed: [APTRAC cam profile and preload, tooth counts as 39/10 (3.900 documented)]
   front_axles:
     status: stub
     stands_for: front half shafts with inner and outer CV joints (left and right)
-    connects: {to: front_diff.shaft, kind: spline}
+    connects: {to: front_diff.case, kind: spline}
     evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
   front_wheels:
     status: stub
@@ -161,6 +170,7 @@ dccd_ecu:                       # the controller that drives coil_port (drivetra
     are what the stages out to the tyres will provide once built.
 note: >
   Left and right sides share one stub per axle until its differential is built; the rear has split
-  into left and right (rear_axle_*, rear_wheel_*), the front waits for the front differential. Stub connections are 1:1 and keep the direction of rotation. The transfer gears
+  into left and right (rear_axle_*, rear_wheel_*), the front waits for the front differential's APTRAC (its
+  crown gear drives one front axle stub until then). Stub connections are 1:1 and keep the direction of rotation. The transfer gears
   reverse it: from the propeller shaft on, the rear path turns opposite to the DCCD carrier.
   The DCCD is the system's root component: its ids keep no prefix (sim/SPEC.md section 9).

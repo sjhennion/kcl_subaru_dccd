@@ -78,10 +78,11 @@ GROUP_NAMES = {
     "propshaft": "Propeller shaft",
     "rear_diff": "Rear differential (internals)",
     "rear_diff_housing": "Rear differential carrier and cover",
-    "transmission": "Transmission case (rear) and oil pump",
+    "transmission": "Transmission case (rear), oil pump and driven shaft",
+    "front_diff": "Drive pinion shaft and front hypoid gears",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
-                     "rear_diff_housing": 24.0, "transmission": -8.0}
+                     "rear_diff_housing": 24.0, "transmission": -8.0, "front_diff": -16.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -95,6 +96,7 @@ STAGES = [
     {"id": "propshaft", "name": "Propeller shaft", "load": False, "sections": False, "groups": ["propshaft"]},
     {"id": "rear_diff", "name": "Rear differential", "load": False, "sections": False,
      "groups": ["rear_diff", "rear_diff_housing"]},
+    {"id": "front_diff", "name": "Front differential", "load": False, "sections": False, "groups": ["front_diff"]},
 ]
 # The DCCD's own groups: their parts take their simulation bodies from the DCCD component; the
 # drivetrain's from their stage's component (transfer gears, propeller shaft).
@@ -111,7 +113,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, transmission_case, extension_case):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, transmission_case, extension_case):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -230,6 +232,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
+from drivetrain import front_diff  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js"]   # served next to the page
@@ -409,6 +412,7 @@ def main(jobs: int = 4):
     transfer.write_component(list(driven.values()), next(p for p in solids if p.label == "transfer_drive_gear"))
     propshaft.write_component(groups_parts["propshaft"])
     rear_diff.write_component(groups_parts["rear_diff"])
+    front_diff.write_component(groups_parts["front_diff"])
     log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))

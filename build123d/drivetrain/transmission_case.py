@@ -18,7 +18,7 @@ from build123d import Align, Circle, Cylinder, Pos, RegularPolygon, Rot, Solid, 
 from dccd.dccd_0405.details import annulus
 from dccd.dccd_0405.layout import Px
 from dccd.dccd_0405.layout import load as load_dccd
-from drivetrain import extension_case, transfer
+from drivetrain import bearings, extension_case, transfer
 from drivetrain.rear_diff import _slots
 from drivetrain.extension_case import _face, _inset_points, _prism
 
@@ -35,6 +35,9 @@ COLOURS = {
     "oil_pump_driven_gear": (0.90, 0.75, 0.35),
     "oil_pump_plate": (0.55, 0.57, 0.60),
     "oil_pump_plate_bolt_": (0.35, 0.36, 0.38),
+    "transmission_driven_shaft": (0.62, 0.64, 0.68),
+    "transmission_driven_shaft_bearing_": (0.16, 0.16, 0.17),
+    "transmission_driven_shaft_bearing_balls": (0.55, 0.56, 0.58),
 }
 _M = "service manual 6MT"
 EVIDENCE = {
@@ -52,6 +55,12 @@ EVIDENCE = {
                                            "differential's oil pump drive gear (6MT-60 C); 44 teeth and sizes estimated; drawn still (no simulation body yet)"),
     "oil_pump_plate": ("documented", "Plate holding the oil pump shaft assembly, 2 bolts at 25 N.m (MT-00438 item 9, MT-00521, 6MT-62); shape estimated"),
     "oil_pump_plate_bolt_": ("documented", "Oil pump plate bolt, 25 N.m (6MT-62); drawn as heads, M6 estimated"),
+    "transmission_driven_shaft": ("figure", f"Driven shaft, the gearbox's output ({_M}-3 MT-00981): hollow, the drive pinion shaft inside; "
+                                            "its rear end splined into the DCCD's case (the oil pump drive gear's internal spline: \"driven off "
+                                            "of the output shaft of the transmission\", the DCCD spec); read off MT-00981 at 1.893 mm/pt; its "
+                                            "gears are left out of the skeleton; turns with the DCCD's case (no simulation body: the gearbox is a source)"),
+    "transmission_driven_shaft_bearing_": ("documented", "Driven shaft's rear ball bearing in the case's bulkhead (MT-00443 item 24); "
+                                                         "outer ring, inner ring, balls in their cage; 40 x 68 estimated"),
 }
 
 
@@ -90,6 +99,26 @@ def _cover_face(spec, G):
     circles = [Circle(r["centre"]).edges()[0], Pos(px_, py_) * Circle(r["pump"]).edges()[0],
                Pos(cx, cy) * Circle(r["cup"]).edges()[0]]
     return make_hull(circles).faces()[0]
+
+
+def _driven_shaft(spec, dccd):
+    """Step 2: the gearbox's hollow driven shaft (its output; MT-00981), the drive pinion shaft inside
+    (front_diff.py): from just behind the adapter plate back through its ball bearing in the bulkhead
+    to the external spline that drives the DCCD's case, its teeth matching the oil pump drive gear's
+    internal spline (the DCCD spec) and phased into its spaces."""
+    from dccd.gears import SPLINE, external
+    ds = spec["driven_shaft"]
+    px, sp = Px(dccd), dccd["rings"]["oil_pump_drive_gear"]["internal_spline"]
+    ms = 2 * px.r(sp["tip_r_px"]) / (sp["teeth"] - 2 * SPLINE.addendum)        # as details.oil_pump_drive_gear
+    r_root = ms * sp["teeth"] / 2 - SPLINE.dedendum * ms
+    rb, (zb0, zb1), (zs0, zs1) = ds["bore_mm"] / 2, ds["bearing"]["z_mm"], ds["spline"]["z_mm"]
+    shaft = annulus(ds["front_z_mm"], zb0, rb, ds["od_mm"] / 2)
+    shaft += annulus(zb0 - 0.01, zb1 + 0.01, rb, ds["bearing"]["bore_mm"] / 2)
+    shaft += annulus(zb1, zs0 + 0.01, rb, r_root)
+    shaft += external(sp["teeth"], ms, zs0, zs1, SPLINE, backlash=0.1 * ms) - annulus(zs0 - 1, zs1 + 1, 0, rb)
+    ball = bearings.ball(ds["bearing"]["bore_mm"] + 0.1, ds["bearing"]["od_mm"], zb1 - zb0)
+    return [(shaft, "transmission_driven_shaft")] + [(Pos(0, 0, zb0) * v, f"transmission_driven_shaft_bearing_{k}")
+                                                    for k, v in ball.items()]
 
 
 def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
@@ -202,6 +231,7 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     for i, (x, y) in enumerate(picked[:n], 1):
         out.append((_head(bh["across_flats_mm"], bh["height_mm"], x, y, zc1), f"oil_pump_cover_bolt_{i}"))
 
+    out += _driven_shaft(spec, dccd)
     res = []
     for shape, label in out:
         shape = shape.solids()[0] if len(shape.solids()) == 1 else shape

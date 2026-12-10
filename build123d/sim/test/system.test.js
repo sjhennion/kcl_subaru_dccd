@@ -53,7 +53,8 @@ test("run through the system, the DCCD gives its own steady results (settings in
   const a = set(new DCCD(DCCD_DOC)).step(3), b = set(new DCCD(merged)).step(3);
   const f = new DCCD(merged).factor;
   near(f.rear, 1 / 3.9, 1e-12, "a rear wheel turns 1/3.9 of the carrier (transfer -1, hypoid -1/3.9)");
-  assert.equal(f.front, 1); assert.equal(f.input, 1);
+  near(f.front, 1 / 3.9, 1e-12, "a front wheel turns 1/3.9 of the sun (the front hypoid, +3.9)");
+  assert.equal(f.input, 1);
   for (const [k, tol] of [["input", 0.05], ["front", 0.05], ["rear", 0.05]]) {
     near(b.speed[k], a.speed[k], tol, `speed ${k}`);
     near(b.torque[k], a.torque[k], 2e-3 * Math.abs(a.torque[k]) + 0.5, `torque ${k}`);
@@ -83,6 +84,6 @@ test("merging refuses a connection to a body that does not exist, and two bodies
   assert.throws(() => mergeSystem(bad, docsOf(bad)), /unknown body nothing/);
   const dup = JSON.parse(JSON.stringify(sys));
   dup.components.find((c) => c.id === "propshaft").prefix = "";
-  dup.components.find((c) => c.id === "front_diff").prefix = "";
+  dup.components.find((c) => c.id === "front_axles").prefix = "";
   assert.throws(() => mergeSystem(dup, docsOf(dup)), /two components define body shaft/);
 });

@@ -73,7 +73,8 @@ def test_stubs_carry_no_numbers_from_recall():
             assert c["type"] == "ratio" and c["ratio"] == 1
             assert (c["a"], c["b"]) in {("transfer_gears.drive_gear", "carrier"),
                                         ("propshaft.shaft", "transfer_gears.driven_gear"),
-                                        ("rear_diff.pinion", "propshaft.shaft")}, c
+                                        ("rear_diff.pinion", "propshaft.shaft"),
+                                        ("front_diff.pinion", "sun")}, c
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -595,3 +596,73 @@ def test_every_component_file_meets_the_schema():
     assert len(files) >= 5
     for f in files:
         jsonschema.validate(json.loads(f.read_text(encoding="utf-8")), schema)
+
+
+# ---- front differential, step 2: the drive pinion shaft and the front hypoid pair ----------------------
+
+def test_front_diff_placement_follows_the_cross_section():
+    """MT-00981 (service manual 6MT-3) read at 1.893 mm/pt: the front axle 420 mm ahead of the DCCD's front
+    face and 26 mm below its axis, the pinion's head just ahead of its bearings, the crown gear about
+    178 mm across on the car's left."""
+    from drivetrain import front_diff
+    spec = front_diff.load()
+    P, h = spec["placement"], spec["hypoid"]
+    assert P["axle_z_mm"] == pytest.approx((186.4 - 408.3) * 85 / 44.9, abs=0.5)
+    assert P["axle_y_mm"] == pytest.approx(-(535.0 - 521.2) * 85 / 44.9, abs=0.3)
+    assert P["axle_z_mm"] + h["head_from_center_mm"] == pytest.approx(spec["drive_pinion_shaft"]["bearings"]["z_mm"][0], abs=0.2)
+    by = {p.label: p for p in front_diff.parts(spec)}
+    crown = by["front_diff_crown_gear"].bounding_box()
+    assert crown.max.X < 0 and 170 < crown.size.Z < 185 and crown.center().Z == pytest.approx(P["axle_z_mm"], abs=1)
+
+
+def test_front_diff_parts_are_valid_and_clear_of_their_neighbours():
+    """The drive pinion shaft meets the DCCD spec's piece of it; the hollow driven shaft (transmission) runs
+    round it and splines into the DCCD's case; nothing overlaps."""
+    from itertools import combinations
+    from conftest import drivetrain_group
+    new = drivetrain_group("front_diff") + [p for p in drivetrain_group("transmission") if "driven_shaft" in p.label]
+    assert all(p.is_valid and len(p.solids()) == 1 for p in new)
+    near = drivetrain_group("front_output") + drivetrain_group("case") + drivetrain_group("transmission")
+    for a, b in list(combinations(new, 2)) + [(a, b) for a in new for b in near if a.label != b.label]:
+        ba, bb = a.bounding_box(), b.bounding_box()
+        if any(tuple(ba.min)[i] > tuple(bb.max)[i] or tuple(bb.min)[i] > tuple(ba.max)[i] for i in range(3)):
+            continue
+        assert (a & b).volume < 0.5, f"{a.label} overlaps {b.label}"
+
+
+def test_front_hypoid_gears_mesh_as_they_turn():
+    """The front pair is the rear's form mirrored front to back (drivetrain/front_diff.py): turning the
+    crown gear about the front axle and the pinion about the DCCD's axis at +3.9, they stay in mesh
+    without interfering."""
+    from build123d import Axis
+    from conftest import drivetrain_group
+    from drivetrain import front_diff
+    spec = front_diff.load()
+    P = spec["placement"]
+    by = {p.label: p for p in drivetrain_group("front_diff")}
+    head = by["front_diff_drive_pinion"]
+    crown = by["front_diff_crown_gear"]
+    ratio = spec["hypoid"]["crown_teeth"] / spec["hypoid"]["pinion_teeth"]
+    for phi in (0.29, 3.3, 5.1):
+        g = crown.rotate(Axis((0, P["axle_y_mm"], P["axle_z_mm"]), (1, 0, 0)), phi)
+        q = head.rotate(Axis.Z, ratio * phi)
+        assert (g & q).volume < 1.0, f"the gears interfere at {phi} deg"
+        assert g.distance_to(q) < 0.6, f"the gears are not in mesh at {phi} deg"
+
+
+def test_front_and_rear_axles_turn_the_same_way():
+    """With the centre differential locked (sun = carrier), the front crown gear and the rear one turn the
+    same way about the car's X axis at the same speed: the transfer gears reverse the rear path, the rear
+    pinion points rearward with its crown gear on its left (-3.9), the front pinion forward (+3.9)."""
+    comp = lambda n: json.loads((ROOT / "sim" / "components" / f"{n}.json").read_text(encoding="utf-8"))
+    tg, rd, fd = comp("transfer_gears"), comp("rear_diff"), comp("front_diff")
+    mesh = tg["relations"][0]
+    w_carrier = 1.0
+    w_prop = -w_carrier * mesh["teeth_a"] / mesh["teeth_b"]          # external mesh: driven turns the other way
+    w_rear = w_prop / rd["relations"][0]["ratio"]
+    w_front = w_carrier / fd["relations"][0]["ratio"]                 # the drive pinion shaft turns with the sun
+    assert w_rear == pytest.approx(w_front) and w_front > 0
+    system = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
+    assert any(c["id"] == "front_diff" and c["status"] == "modelled" for c in system["components"])
+    assert {"type": "ratio", "a": "front_diff.pinion", "b": "sun", "ratio": 1} == {k: v for k, v in next(
+        c for c in system["connections"] if c["a"] == "front_diff.pinion").items() if k != "note"}

@@ -52,8 +52,10 @@ def _cutter(h: dict, cutting: bool) -> dict:
     """The face-mill cutter that forms one crown gear tooth space, centred on gear-local +X at the
     mean radius: a blade ring of trapezoid section (the pressure angle each side) whose tip plane runs
     through the root at the mean point, tilted to follow the root cone. `cutting`: the fuller gear the
-    pinion is generated from (spaces narrower by the backlash, roots shallower and tips higher by the
-    clearance)."""
+    pinion is generated from: the same cutter in the same place, its point narrower by the backlash
+    (every flank of the spaces moved in by half of it); the clearance is applied where the pinion's
+    root and tips are found (`c`). Moving the cutter itself along the gear's axis would also turn the
+    spaces round the gear, the cutter being tilted and the spaces curved."""
     g, gen = h["gear"], h["generation"]
     n = h["crown_teeth"]
     c = gen["clearance_mm"] if cutting else 0.0
@@ -63,7 +65,7 @@ def _cutter(h: dict, cutting: bool) -> dict:
     alpha = radians(g["pressure_deg"])
     pitch_z = zf(rm) - g["addendum_mm"]
     space_w = pi * rm / n - (gen["backlash_mm"] if cutting else 0.0)        # at the pitch line, mean radius
-    ded = pitch_z - (zr(rm) + c)
+    ded = pitch_z - zr(rm)
     w_tip = space_w - 2 * ded * tan(alpha)
     if w_tip <= 0.2:
         raise ValueError(f"hypoid spec: the cutter's point width {w_tip:.2f} mm is too small")
@@ -71,8 +73,8 @@ def _cutter(h: dict, cutting: bool) -> dict:
     s = 1 if g["hand"] == "right" else -1
     return {"c": c, "rm": rm, "alpha": alpha, "w": w_tip, "rc": rc,
             "cx": rm - s * rc * sin(psi), "cy": rc * cos(psi),                # the cutter's centre (gear-local XY)
-            "z0": zr(rm) + c, "tilt": 90 - g["root_angle_deg"],                # tip plane along the root cone
-            "H": (zf(rt) + 3) - (zr(rm) + c) + 6}                              # blade height, well above the tips
+            "z0": zr(rm), "tilt": 90 - g["root_angle_deg"],                    # tip plane along the root cone
+            "H": (zf(rt) + 3) - zr(rm) + 6}                                    # blade height, well above the tips
 
 
 def crown_gear(h: dict) -> Solid:
@@ -123,6 +125,20 @@ def _flank_samples(h: dict, side: int, nb: int = 2000, nt: int = 100):
         hi, lo = np.where(above, mid, hi), np.where(above, lo, mid)
     t = lo[:, None] * np.linspace(0, 1, nt)[None, :]
     return at(beta[:, None], t)
+
+
+def _bottom_samples(h: dict, nb: int = 2000, nr: int = 12):
+    """Gear-local points over the bottom of the cutting gear's tooth space at +X: the cutter's tip plane
+    between its two blades (the space's floor is that plane, tilted to the root cone, not the root
+    cone itself, except at the mean point), raised by the clearance."""
+    import numpy as np
+    k = _cutter(h, True)
+    a = radians(k["tilt"])
+    b0 = atan2(-k["cy"], k["rm"] - k["cx"])
+    beta = (b0 + np.radians(np.linspace(-32, 32, nb)))[:, None]
+    rho = k["rc"] + np.linspace(-k["w"] / 2, k["w"] / 2, nr)[None, :]
+    dx, y = k["cx"] + rho * np.cos(beta) - k["rm"], k["cy"] + rho * np.sin(beta)
+    return dx * cos(a) + k["rm"], y, -dx * sin(a) + k["z0"] + k["c"]       # the clearance above the floor
 
 
 def _sweep_section(pts, h: dict, Z: float):
@@ -182,7 +198,8 @@ def pinion_sections(h: dict, z0: float, z1: float):
     through. In each plane across the pinion's axis that is the region the flank points sweep, so the
     tooth's flank is that region's edge: the meshing flank where the gear's flank touches it, and below
     that the fillet the gear's tooth tip edge leaves. The tip is the blank's cone, lowered where the
-    gear's root (less the clearance) would reach it, and cut back to a small land where the flanks meet."""
+    gear's root (less the clearance) would reach it, and below the floor of the gear's tooth spaces as
+    they pass (a plane, tilted to the root cone), and cut back to a small land where the flanks meet."""
     import numpy as np
     zf, zr = _cones(h["gear"])
     c = h["generation"]["clearance_mm"]
@@ -190,12 +207,16 @@ def pinion_sections(h: dict, z0: float, z1: float):
     T = 2 * pi / n_p
     land = h["generation"]["min_top_land_mm"]
     samples = [_flank_samples(h, side) for side in (-1, 1)]
+    bottom = _bottom_samples(h)
     m = h["generation"]["profile_points"]
     out, prev = [], None
     for Z in np.linspace(z0, z1, h["generation"]["sections"]):
         r_root = _cone_dist(h, Z, lambda r: zf(r) + c)
         r_blank = pb["big_r_mm"] + (pb["small_r_mm"] - pb["big_r_mm"]) * (Z - z0) / (z1 - z0)
         r_tip = min(r_blank, _cone_dist(h, Z, lambda r: zr(r) + c))
+        floor = _sweep_section(bottom, h, Z)[0]                            # the spaces' floors as they pass
+        if len(floor):
+            r_tip = min(r_tip, float(floor.min()))
         edges = np.linspace(r_root, r_tip + 0.5, 4 * m)
         mids = (edges[:-1] + edges[1:]) / 2
         left, right = (_flank_angles(*_sweep_section(s, h, Z), edges, T, side) for s, side in zip(samples, (-1, 1)))
