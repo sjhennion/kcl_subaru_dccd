@@ -22,8 +22,8 @@
  "bodies": [
   {
    "id": "shaft",
-   "inertia": 0.006587281861765005,
-   "mass": 8.24190752449967,
+   "inertia": 0.006523432232368002,
+   "mass": 8.276139819456784,
    "orbits": {
     "carrier": "ground",
     "pivot": [
@@ -39,7 +39,11 @@
     "propshaft_center_cross",
     "propshaft_rear_shaft",
     "propshaft_rear_cross",
-    "propshaft_flange_yoke"
+    "propshaft_flange_yoke",
+    "propshaft_coupling_bolt_1",
+    "propshaft_coupling_bolt_2",
+    "propshaft_coupling_bolt_3",
+    "propshaft_coupling_bolt_4"
    ]
   },
   {

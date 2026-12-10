@@ -247,7 +247,11 @@ def test_propshaft_parts_are_valid_and_clear_of_each_other_and_the_case():
     from itertools import combinations
     from conftest import drivetrain_group
     ps = drivetrain_group("propshaft")
-    assert [p.label for p in ps] == list(propshaft.COLOURS) and all(p.is_valid and len(p.solids()) == 1 for p in ps)
+    keys = list(propshaft.COLOURS)                       # a key ending in "_" stands for numbered parts
+    labels = [p.label for p in ps]
+    assert all(any(lab == k or (k.endswith("_") and lab.startswith(k)) for k in keys) for lab in labels)
+    assert all(any(lab == k or (k.endswith("_") and lab.startswith(k)) for lab in labels) for k in keys)
+    assert all(p.is_valid and len(p.solids()) == 1 for p in ps)
     near = drivetrain_group("extension") + drivetrain_group("transfer_driven")
     for a, b in list(combinations(ps, 2)) + [(a, b) for a in ps for b in near]:
         ba, bb = a.bounding_box(), b.bounding_box()
@@ -402,6 +406,33 @@ def test_rear_diff_lsd_is_built_as_the_manual_draws_it():
         assert (ring & by["rear_diff_case_rh"]).volume < 0.01
 
 
+def test_rear_diff_bearings_are_drawn_as_their_parts():
+    """Every bearing is a ring, a ring and its rollers in a cage (drivetrain/bearings.py): the pilot a
+    cylindrical roller bearing (DI-00330), the rest taper; the pinion's two taper bearings back to back
+    (the cones' backs, the rollers' large ends, toward the flange and toward the head), the side
+    bearings' cones against the case. The rollers run just clear of both races; the inner rings turn
+    with their shaft in the simulation, the outer rings and rollers are held."""
+    from conftest import drivetrain_group
+    spec = rear_diff.load()
+    by = {p.label: p for p in drivetrain_group("rear_diff")}
+    sets = {"pilot_bearing": ("outer", "inner"), "front_bearing": ("cup", "cone"), "rear_bearing": ("cup", "cone"),
+            "side_bearing_left": ("cup", "cone"), "side_bearing_right": ("cup", "cone")}
+    for b, (outer, inner) in sets.items():
+        o, i, r = (by[f"rear_diff_{b}_{k}"] for k in (outer, inner, "rollers"))
+        for ring in (o, i):
+            assert (ring & r).volume < 0.01, b
+            assert ring.distance_to(r) < 0.1, b
+    # back to back: each taper cone's back rib (its widest part) faces away from the other bearing
+    z = lambda lab: by[lab].bounding_box()
+    front, rear = z("rear_diff_front_bearing_cone"), z("rear_diff_rear_bearing_cone")
+    assert front.min.Z < z("rear_diff_front_bearing_cup").min.Z and rear.max.Z > z("rear_diff_rear_bearing_cup").max.Z
+    left, right = z("rear_diff_side_bearing_left_cone"), z("rear_diff_side_bearing_right_cone")
+    assert left.max.X > z("rear_diff_side_bearing_left_cup").max.X and right.min.X < z("rear_diff_side_bearing_right_cup").min.X
+    groups = rear_diff.body_parts(spec)
+    assert "rear_diff_rear_bearing_cone" in groups["pinion"] and "rear_diff_side_bearing_left_cone" in groups["case"]
+    assert "rear_diff_rear_bearing_cup" in rear_diff.STATIC and "rear_diff_rear_bearing_rollers" in rear_diff.STATIC
+
+
 def test_rear_diff_every_part_has_a_body_colour_and_evidence():
     from conftest import drivetrain_group
     spec = rear_diff.load()
@@ -472,7 +503,7 @@ def test_rear_diff_housing_holds_the_internals():
     inside = lambda inner, outer: all(tuple(outer.min)[i] - 0.1 <= tuple(inner.min)[i] and tuple(inner.max)[i] <= tuple(outer.max)[i] + 0.1
                                       for i in range(3))
     carrier = box("rear_diff_carrier")
-    for lab in ("rear_diff_pilot_bearing", "rear_diff_front_bearing", "rear_diff_rear_bearing", "rear_diff_collar"):
+    for lab in ("rear_diff_pilot_bearing_outer", "rear_diff_front_bearing_cup", "rear_diff_rear_bearing_cup", "rear_diff_collar"):
         assert inside(box(lab), carrier), lab
     closed = carrier
     for lab in ("rear_diff_rear_cover", "rear_diff_side_retainer_left", "rear_diff_side_retainer_right"):
@@ -480,7 +511,7 @@ def test_rear_diff_housing_holds_the_internals():
     for lab in ("rear_diff_crown_gear", "rear_diff_case_rh", "rear_diff_case_lh"):   # the crown's rear edge in the cover, the case's journals in the retainers
         assert inside(box(lab), closed), lab
     for side in ("left", "right"):
-        assert inside(box(f"rear_diff_side_bearing_{side}"), box(f"rear_diff_side_retainer_{side}")), side
+        assert inside(box(f"rear_diff_side_bearing_{side}_cup"), box(f"rear_diff_side_retainer_{side}")), side
     # the cover closes the box behind the crown gear; the flange sits just ahead of the nose
     assert box("rear_diff_rear_cover").max.Z > box("rear_diff_crown_gear").max.Z + 10
     back = box("rear_diff_companion_flange").min.Z + rear_diff.load()["pinion"]["flange"]["thickness_mm"]   # its hub runs on, inside

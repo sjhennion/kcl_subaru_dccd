@@ -59,7 +59,10 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   pressure rings, friction plates and spring plates with four lugs in the case (DI-10), friction and
   spring disks with six tabs into the side gears' rims (DI-10: 4 or 6), the spring pieces dished
   (Belleville), the pack in DI-11's order (plate, disk, plate, disk, spring disk, spring plate), thrust
-  washers; side bearings 20 mm wide (documented). Simulation (SPEC.md section 9.1): the hypoid as a ratio,
+  washers; the bearings drawn as their parts (`drivetrain/bearings.py`: rings, rollers in a cage; the pilot
+  cylindrical, the pinion's two taper bearings and the side bearings taper, back to back), side bearings
+  20 mm wide (documented); the hex pinion nut, and four M8 bolts to the propeller shaft's flange yoke
+  (holes about 90 degrees apart in a photo). Simulation (SPEC.md section 9.1): the hypoid as a ratio,
   the bevel differential as a rolling relation, the pressure rings as a cam clamping both packs, plus the
   spring preload; four faces slip a side (plate against disk), the cam at DI-12's 45 degrees (schematic; a
   video reads about 37), a drive torque bias of about 2.75. The system's rear now ends in a
@@ -131,7 +134,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    (2026-12-09, above). Under way: the differential's parts to the drawings, in steps: ~~layout from
    DI-00330~~, ~~hypoid teeth that mesh~~, ~~bevel gears (four pinions on a cross, side gears with grooved rims)~~, ~~the LSD
    and case (case halves, pressure rings with lugs and V cams, plates and disks with their tabs, Belleville
-   springs; the simulation's cam angle and counts with them)~~, bearings as cups, cones and rollers. Then:
+   springs; the simulation's cam angle and counts with them)~~, ~~bearings as cups, cones and rollers, the
+   flange's bolts, the hex nut~~. Then:
    the rear drive shafts (the photos show them: a DOJ at the differential,
    its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical

@@ -58,13 +58,19 @@ coupling:                        # the intermediate joint: the front shaft's fla
   thickness_mm: 8                # estimate, each flange
   ahead_of_center_joint_mm: 50   # estimate: clears the yoke ears' reach (34) plus the flange (8)
   bolts: 4                       # estimate
+  bolt_circle_d_mm: 70           # estimate
+
+flange_bolt: {d_mm: 8, head_af_mm: 13, head_h_mm: 5.3, nut_af_mm: 13, nut_h_mm: 6.5}   # estimate: M8 (the
+                                 # flanges' 38 N.m suits M8); heads on one flange, nuts on the other
 
 rear_flange_yoke:                # bolts to the rear differential's companion flange
   od_mm: 103                     # figure: the rear differential's companion flange in the manual's section view
                                  # DI-00330 (rear_diff_2004_2005.yaml); the STi's is larger than other models' (DI-3)
   thickness_mm: 10
   behind_rear_joint_mm: 55       # estimate: clears the yoke ears' reach (34) plus the flange (10)
-  bolts: 4                       # estimate
+  bolts: 4                       # figure: the differential's companion flange shows holes about 90 degrees apart
+                                 # (rear diff photo 05)
+  bolt_circle_d_mm: 82           # estimate
   bolt_torque_nm: 38             # documented: DS-5 T1, DS-15 (flange yoke to rear differential)
 
 simulation:

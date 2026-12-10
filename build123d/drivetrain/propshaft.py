@@ -8,14 +8,17 @@ at the middle joint (fsm_2004 DS-4). Joint-to-joint lengths 574 and 706 mm are d
 Each part is built on its own axis (local +Z, rearward), then placed on the driven gear's axis.
 """
 import json
+from math import cos, radians, sin, sqrt
 from pathlib import Path
 
 import yaml
-from build123d import Box, Cylinder, Pos, Rot, Solid
+from build123d import Align, Box, Cylinder, Pos, RegularPolygon, Rot, Solid, extrude
 
 from dccd.dccd_0405.details import annulus
 from dccd.dccd_0405.layout import load as load_dccd
 from drivetrain import transfer
+
+MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "propshaft_2004_2005.yaml"
@@ -32,6 +35,7 @@ COLOURS = {                                  # sRGB
     "propshaft_rear_shaft": (0.35, 0.37, 0.40),
     "propshaft_rear_cross": (0.85, 0.60, 0.25),
     "propshaft_flange_yoke": (0.70, 0.72, 0.75),
+    "propshaft_coupling_bolt_": (0.30, 0.31, 0.33),
 }
 _SIZES = "sizes estimated (only the joint-to-joint lengths and tube diameters are published)"
 EVIDENCE = {
@@ -43,7 +47,8 @@ EVIDENCE = {
     "propshaft_center_cross": ("documented", "Centre cross joint (UJ) (service manual 2004 DS-4); " + _SIZES),
     "propshaft_rear_shaft": ("documented", "Rear shaft: 706 mm joint to joint, 57.0 mm tube (service manual 2004 DS-2); the tube wall and yoke sizes are estimates"),
     "propshaft_rear_cross": ("documented", "Rear cross joint (UJ) (service manual 2004 DS-4); " + _SIZES),
-    "propshaft_flange_yoke": ("estimate", "Flange yoke, bolted to the rear differential's companion flange at 38 N.m (service manual 2004 DS-15); the STi's flange is larger than other models' (DI-3), size not published"),
+    "propshaft_flange_yoke": ("estimate", "Flange yoke, bolted to the rear differential's companion flange at 38 N.m (service manual 2004 DS-15), four holes (the companion flange's, photo 05); the STi's flange is larger than other models' (DI-3), size not published"),
+    "propshaft_coupling_bolt_": ("estimate", "Bolt and nut of the intermediate flange coupling (service manual 2004 DS-4 shows the coupling); four, M8 and the bolt circle estimated"),
 }
 STATIC = {"propshaft_center_bearing"}         # held by the body; everything else turns with the shaft
 
@@ -137,13 +142,32 @@ def parts(spec: dict | None = None, tspec: dict | None = None, dccd: dict | None
     flange = _ears(spec, j3, 1, False) + annulus(j3 + reach - 0.01, zf - fy["thickness_mm"], 0, hub_r)
     flange += annulus(zf - fy["thickness_mm"] - 0.01, zf, 0, fy["od_mm"] / 2)
 
+    # Bolt holes: the coupling's two flanges and the flange yoke (its bolts are the differential's:
+    # rear_diff.py); the coupling's bolts, heads on the front shaft's flange, nuts behind the yoke's.
+    fb = spec["flange_bolt"]
+    hole = lambda at, z0, z1: Pos(*at, z0 - 1) * Cylinder(fb["d_mm"] / 2 + 0.25, z1 - z0 + 2, align=MIN)
+    bolts = []
+    for k in range(cp["bolts"]):
+        a = radians(45 + 360 * k / cp["bolts"])
+        at = (cp["bolt_circle_d_mm"] / 2 * cos(a), cp["bolt_circle_d_mm"] / 2 * sin(a))
+        front -= hole(at, z_cf - cp["thickness_mm"], z_cf)
+        coupling -= hole(at, z_cf, z_cf + cp["thickness_mm"])
+        z_head, z_nut = z_cf - cp["thickness_mm"] - 0.02, z_cf + cp["thickness_mm"] + 0.02
+        bolt = Pos(*at, z_head) * Cylinder(fb["d_mm"] / 2 - 0.1, z_nut - z_head + fb["nut_h_mm"] + 1.5, align=MIN)
+        bolt += Pos(*at, z_head - fb["head_h_mm"]) * extrude(RegularPolygon(fb["head_af_mm"] / sqrt(3), 6), fb["head_h_mm"] + 0.01)
+        bolt += Pos(*at, z_nut) * extrude(RegularPolygon(fb["nut_af_mm"] / sqrt(3), 6), fb["nut_h_mm"])
+        bolts.append(bolt)
+    for k in range(fy["bolts"]):
+        a = radians(45 + 360 * k / fy["bolts"])
+        flange -= hole((fy["bolt_circle_d_mm"] / 2 * cos(a), fy["bolt_circle_d_mm"] / 2 * sin(a)), zf - fy["thickness_mm"], zf)
+
     x, y = L["axis"]
     out = []
     for shape, label in [(sleeve, "propshaft_sleeve_yoke"), (_cross(spec, j1), "propshaft_front_cross"),
                          (front, "propshaft_front_shaft"), (bearing, "propshaft_center_bearing"),
                          (coupling, "propshaft_coupling_yoke"), (_cross(spec, j2), "propshaft_center_cross"),
                          (rear, "propshaft_rear_shaft"), (_cross(spec, j3), "propshaft_rear_cross"),
-                         (flange, "propshaft_flange_yoke")]:
+                         (flange, "propshaft_flange_yoke")] + [(b, f"propshaft_coupling_bolt_{i}") for i, b in enumerate(bolts, start=1)]:
         shape = Pos(x, y, 0) * shape
         shape = shape.solids()[0] if len(shape.solids()) == 1 else shape
         shape.label = label

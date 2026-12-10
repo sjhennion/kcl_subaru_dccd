@@ -24,8 +24,8 @@
  "bodies": [
   {
    "id": "pinion",
-   "inertia": 0.0022450652938661563,
-   "mass": 5.053852873268425,
+   "inertia": 0.002381084717392689,
+   "mass": 5.467961918237413,
    "orbits": {
     "carrier": "ground",
     "pivot": [
@@ -40,13 +40,20 @@
     "rear_diff_collar",
     "rear_diff_preload_spacer",
     "rear_diff_preload_washer",
-    "rear_diff_pinion_height_shim"
+    "rear_diff_pinion_height_shim",
+    "rear_diff_pilot_bearing_inner",
+    "rear_diff_front_bearing_cone",
+    "rear_diff_rear_bearing_cone",
+    "rear_diff_flange_bolt_1",
+    "rear_diff_flange_bolt_2",
+    "rear_diff_flange_bolt_3",
+    "rear_diff_flange_bolt_4"
    ]
   },
   {
    "id": "case",
-   "inertia": 0.03400231418711778,
-   "mass": 10.100718599149669,
+   "inertia": 0.03412922641374783,
+   "mass": 10.260605102842133,
    "axis": [
     1,
     0,
@@ -65,6 +72,8 @@
     "rear_diff_pressure_ring_right",
     "rear_diff_thrust_washer_left",
     "rear_diff_thrust_washer_right",
+    "rear_diff_side_bearing_left_cone",
+    "rear_diff_side_bearing_right_cone",
     "rear_diff_crown_gear_bolt_1",
     "rear_diff_crown_gear_bolt_2",
     "rear_diff_crown_gear_bolt_3",
@@ -151,11 +160,16 @@
    "id": "ground",
    "fixed": true,
    "parts": [
-    "rear_diff_pilot_bearing",
-    "rear_diff_front_bearing",
-    "rear_diff_rear_bearing",
-    "rear_diff_side_bearing_left",
-    "rear_diff_side_bearing_right"
+    "rear_diff_pilot_bearing_outer",
+    "rear_diff_pilot_bearing_rollers",
+    "rear_diff_front_bearing_cup",
+    "rear_diff_front_bearing_rollers",
+    "rear_diff_rear_bearing_cup",
+    "rear_diff_rear_bearing_rollers",
+    "rear_diff_side_bearing_left_cup",
+    "rear_diff_side_bearing_left_rollers",
+    "rear_diff_side_bearing_right_cup",
+    "rear_diff_side_bearing_right_rollers"
    ]
   }
  ],

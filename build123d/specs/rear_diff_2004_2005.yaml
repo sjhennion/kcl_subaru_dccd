@@ -81,15 +81,19 @@ pinion:                          # front to rear, from the companion flange's fa
   flange: {od_mm: 103, thickness_mm: 12, recess_d_mm: 40, recess_depth_mm: 10, hub_od_mm: 56, hub_length_mm: 40}
                                  # figure: DI-00330, 82 pt = 103 mm across (the photos read about 117); the propeller
                                  # shaft's flange yoke matches it. DI-3: the STi's flange is larger than other models'
-  nut: {od_mm: 39, length_mm: 9, thread_d_mm: 22, torque_nm: 181}  # torque documented (DI-7 T5, DI-30)
+  nut: {af_mm: 32, length_mm: 9, thread_d_mm: 22, torque_nm: 181}  # torque documented (DI-7 T5, DI-30); a hex nut,
+                                 # M22 and 32 across flats estimated
   spline_d_mm: 29                # estimate: the pinion's front end, in the flange
-  pilot_bearing: {bore_mm: 29, od_mm: 62, width_mm: 16}
+  # Bearings (drivetrain/bearings.py): the pilot a cylindrical roller bearing (figure: DI-00330 draws rollers; a video
+  # caption: "not taper, it's a roller bearing"); the front and rear taper (DI-00330), back to back.
+  pilot_bearing: {bore_mm: 29, od_mm: 62, width_mm: 16, type: cylindrical}
   collar: {od_mm: 44}            # its length fills the nose to the axle's place (placement); about 216 mm
-  front_bearing: {bore_mm: 35, od_mm: 72, width_mm: 24}   # width: DI-00330 (x 308-327 pt)
+  front_bearing: {bore_mm: 35, od_mm: 72, width_mm: 24, type: taper, contact_deg: 20}   # width: DI-00330 (x 308-327 pt);
+                                 # contact angle estimated (pinion bearings run steep, for the thrust)
   preload_spacer_mm: 52.7        # documented: STi spacers 52.2-53.2 mm (DI-4); the middle one
   preload_washer_mm: 2.45        # documented: washers 2.31-2.59 mm (DI-5); the middle one
   spacer_od_mm: 46               # estimate
-  rear_bearing: {bore_mm: 40, od_mm: 76, width_mm: 27.5}  # width: DI-00330 (x 369-391 pt)
+  rear_bearing: {bore_mm: 40, od_mm: 76, width_mm: 27.5, type: taper, contact_deg: 20}  # width: DI-00330 (x 369-391 pt)
   height_shim_mm: 3.42           # documented: shims 3.09-3.66 mm (DI-5); the manual's worked example (DI-31)
   height_shim_od_mm: 56
   status: documented (order, spacer, washer and shim sizes, nut torque) / estimate (diameters, widths)
@@ -121,6 +125,8 @@ case:                            # the differential case, mechanical LSD type: t
 
 side_bearings:
   width_mm: 20.0                 # documented: side bearing standard width (DI-3, DI-5)
+  type: taper                    # figure: DI-00330 plan view (tapered rollers); back to back, cones against the case
+  contact_deg: 15                # estimate
   bore_mm: 50                    # estimate
   od_mm: 85                      # estimate
   x_mm: [[-79, -59], [59, 79]]   # figure: DI-00330 plan view, symmetric about the case's centre (left, right)
