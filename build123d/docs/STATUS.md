@@ -232,6 +232,10 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   lifts while a shift is under way. In neutral the wheels' side still turns with the road (the car rolling) and the
   main shaft's side with the idling engine, as in the car. Not yet: drag in the gearbox (with the pedal down in
   neutral the free side keeps turning), the engine's torque curve and its own inertia.
+- **Clutch slider** (2026-12-11; `drivetrain/axle_explode.py`, `viewer/3d.html`): spreads the clutch along the main
+  shaft as it comes apart: the flywheel stays on the crankshaft, its ring gear and pilot bearing go forward; behind it
+  the crankshaft bolts, the disc, the cover with its pressure plate and diaphragm (riveted, one step), the cover bolts,
+  the release collar, bearing and guide sleeve.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,

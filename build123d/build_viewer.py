@@ -422,7 +422,7 @@ def main(jobs: int = 4):
     axle = {}                               # part -> [differential, its shift along the axle fully exploded, mm]
     for d in axle_explode.ORDER:           # the differential's stage, and its drive shafts (the outermost steps)
         on = [p for g in next(st["groups"] for st in STAGES if st["id"] == d) + axle_explode.SHAFTS[d] for p in groups_parts[g]]
-        axle.update({lab: [d, x] for lab, x in axle_explode.offsets(d, on).items()})
+        axle.update({lab: [d, x] + (["z"] if axle_explode.AXIS[d] == "Z" else []) for lab, x in axle_explode.offsets(d, on).items()})
     driven = {p.label: p for p in groups_parts["transfer_driven"]}
     for name, members in groups_parts.items():
         grp = {"id": name, "name": GROUP_NAMES.get(name, name),

@@ -1,4 +1,5 @@
-"""How the differentials come apart along their axles: the viewer's "Front diff" and "Rear diff" sliders.
+"""How the differentials come apart along their axles, and the clutch along the main shaft: the viewer's "Front diff",
+"Rear diff" and "Clutch" sliders.
 
 ORDER lists each differential's parts from the car's left to its right in the order they come off, so
 that every part moves away from its neighbours the way it is taken off (nothing is drawn through
@@ -8,13 +9,20 @@ cover) are not on the axle and stay put. The drive shafts come off first, each w
 into the side gears (rear) and face cams (front); before them the wheel ends (hub, bearing, housing, disc,
 wheel and tyre, with the strut and links on the housing), each whole, as they come off the BJs' stubs. A step starting "/" matches the whole label.
 
-A part's offset is its shift along X (mm, + to the car's right) at the slider's far end, where each step
-of the order stands clear of the next by GAP; the viewer scales it (viewer/3d.html, placeParts).
+The clutch comes apart along Z (+ rearward), from the flywheel, which stays on the crankshaft: ahead of it its ring
+gear and pilot bearing; behind it, in reverse of the order they come off with the gearbox away, the crankshaft
+bolts, the disc, the cover with its pressure plate and diaphragm (riveted: one), the cover bolts, the release
+bearing's collar, the bearing and its guide sleeve (which stays on the gearbox).
+
+A part's offset is its shift along the slider's axis (AXIS; mm, + to the car's right or rearward) at the slider's far
+end, where each step of the order stands clear of the next by GAP; the viewer scales it (viewer/3d.html, placeParts).
 """
 import re
 
 GAP = 10.0                                         # mm between neighbours at the slider's far end
 ANCHOR = "crown_gear"
+ANCHORS = {"front_diff": ANCHOR, "rear_diff": ANCHOR, "clutch": "flywheel"}   # the step that stays put
+AXIS = {"front_diff": "X", "rear_diff": "X", "clutch": "Z"}
 
 # Each step: a regular expression for the labels (after the prefix) that move together.
 ORDER = {
@@ -43,10 +51,15 @@ ORDER = {
         r"retainer_bolt_right_\d+",
         "/rear_drive_shaft_right_.*", "/rear_(wheel|suspension)_right_.*",
     ],
+    "clutch": [
+        r"pilot_bearing_\w+", "ring_gear", "flywheel", "crank_bolts",
+        "facing_flywheel|disc_plate|facing_cover|disc_side_plates|damper_springs|disc_hub",
+        "pressure_plate|diaphragm|cover", "cover_bolts", "release_collar", r"release_bearing_\w+", "release_sleeve",
+    ],
 }
-NAMES = {"front_diff": "Front diff", "rear_diff": "Rear diff"}
+NAMES = {"front_diff": "Front diff", "rear_diff": "Rear diff", "clutch": "Clutch"}
 SHAFTS = {"front_diff": ["front_drive_shafts", "front_wheels", "front_suspension"],
-          "rear_diff": ["rear_drive_shafts", "rear_wheels", "rear_suspension"]}   # the groups out on each diff's axle
+          "rear_diff": ["rear_drive_shafts", "rear_wheels", "rear_suspension"], "clutch": []}   # the groups out on each axle
 
 
 def steps(diff: str, parts: list) -> list[list]:
@@ -62,13 +75,14 @@ def steps(diff: str, parts: list) -> list[list]:
 
 
 def offsets(diff: str, parts: list) -> dict[str, float]:
-    """Part label -> its shift along X (mm) at the slider's far end."""
+    """Part label -> its shift along the slider's axis (mm) at the slider's far end."""
     st = steps(diff, parts)
+    ax = AXIS[diff]
     ext = []
     for ps in st:
         bb = [p.bounding_box() for p in ps]
-        ext.append((min(b.min.X for b in bb), max(b.max.X for b in bb)))
-    a = ORDER[diff].index(ANCHOR)
+        ext.append((min(getattr(b.min, ax) for b in bb), max(getattr(b.max, ax) for b in bb)))
+    a = ORDER[diff].index(ANCHORS[diff])
     shift = [0.0] * len(st)
     for k in range(a + 1, len(st)):                # never less than its inner neighbour's: they only part
         shift[k] = max(shift[k - 1], ext[k - 1][1] + shift[k - 1] + GAP - ext[k][0])

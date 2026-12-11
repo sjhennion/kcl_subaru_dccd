@@ -43,6 +43,7 @@
       <div class="ctl"><span>Spread</span><input id="spread" type="range" min="0" max="25" step="0.5" value="0" aria-label="Spread the planetary gears away from the centre"><output id="spreadOut">off</output></div>
       <div class="ctl"><span>Front diff</span><input id="axFront" data-axle="front_diff" type="range" min="0" max="100" step="1" value="0" aria-label="Explode the front differential along its axle"><output id="axFrontOut">off</output></div>
       <div class="ctl"><span>Rear diff</span><input id="axRear" data-axle="rear_diff" type="range" min="0" max="100" step="1" value="0" aria-label="Explode the rear differential along its axle"><output id="axRearOut">off</output></div>
+      <div class="ctl"><span>Clutch</span><input id="axClutch" data-axle="clutch" type="range" min="0" max="100" step="1" value="0" aria-label="Spread the clutch and flywheel along the main shaft"><output id="axClutchOut">off</output></div>
       <label class="ctl"><input id="section" type="checkbox" checked> Section</label>
       <div class="ctl"><input id="cut" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Section plane position"><output id="cutOut">centre</output></div>
       <div class="ctl"><span>Planetary</span><div class="seg" id="planet" role="group" aria-label="Planetary set: show the housing, the gears, or both"><button data-pl="all" aria-pressed="true">All</button><button data-pl="gears" aria-pressed="false">Gears</button><button data-pl="housing" aria-pressed="false">Housing</button></div></div>
@@ -137,7 +138,9 @@ let data,cur=null,model,meshes=[],parts=[],groups={},selected=null,radius=0.06,v
 const st={explode:0,detail:0,spread:0,section:true,cut:0,edges:true,planet:'all',axle:{front_diff:0,rear_diff:0}};
 // Front diff / Rear diff: a differential's parts move out along its axle (the CAD frame's X) to the offsets
 // in model.json (drivetrain/axle_explode.py), here in metres.
-function axleShift(i){return i.axle?i.axle[1]*(st.axle[i.axle[0]]||0)/100/1000:0;}
+// A part's shift by its slider (m): along X for a differential's axle, along Z (the main shaft) for the clutch.
+function axleShift(i){return i.axle&&i.axle[2]!=='z'?i.axle[1]*(st.axle[i.axle[0]]||0)/100/1000:0;}
+function axleShiftZ(i){return i.axle&&i.axle[2]==='z'?i.axle[1]*(st.axle[i.axle[0]]||0)/100/1000:0;}
 // The section plane lies across the axles, so it would hide the half that moves past it: a differential
 // being exploded is drawn whole (its housing stays cut).
 function isCut(i){return st.section&&!(i.axle&&st.axle[i.axle[0]]>0);}
@@ -398,7 +401,7 @@ function placeParts(){
     if(bd&&bd.axis&&!bd.fixed){            // its own axis through `origin` (the axle of a bevel or hypoid gear)
       qTmp.setFromAxisAngle(aTmp.fromArray(bd.axis).normalize(),ang[bd.id]||0);oTmp.fromArray(bd.origin);
       vTmp.set(b.x,b.y,b.z).sub(oTmp).applyQuaternion(qTmp).add(oTmp);
-      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
+      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z+axleShiftZ(i)+(p.userData.dz+(axial?axial(i.id):0))/1000);
       p.quaternion.copy(qTmp).multiply(p.userData.bq);continue;}
     if(bd&&(!bd.fixed||ang[bd.id])){       // fixed bodies turn only when watched from the carrier
       if(bd.orbits){th=ang[bd.orbits.carrier]||0;phi=(ang[bd.id]||0)-th;
@@ -410,9 +413,9 @@ function placeParts(){
     if(tl&&!(bd&&!bd.fixed)){               // turned about its axes (moved first): a part that does not turn with a body
       vTmp.set(x,y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);qTmp.copy(p.userData.bq);
       for(const t of tl){qT.setFromAxisAngle(aTmp.fromArray(t.axis).normalize(),t.a);oTmp.fromArray(t.c);vTmp.sub(oTmp).applyQuaternion(qT).add(oTmp);qTmp.premultiply(qT);}
-      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z);p.quaternion.copy(qTmp);continue;}
+      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z+axleShiftZ(i));p.quaternion.copy(qTmp);continue;}
     const c=Math.cos(th),s=Math.sin(th);
-    p.position.set(c*x-s*y+axleShift(i),s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
+    p.position.set(c*x-s*y+axleShift(i),s*x+c*y,b.z+axleShiftZ(i)+(p.userData.dz+(axial?axial(i.id):0))/1000);
     qTmp.setFromAxisAngle(zAxis,th+phi);p.quaternion.copy(qTmp).multiply(p.userData.bq);}
 }
 
