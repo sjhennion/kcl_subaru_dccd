@@ -218,6 +218,13 @@ function gltfJsonToGlb(buf){
   return out.buffer;
 }
 
+async function inlineGlb(el){
+  if(el.dataset.enc!=='glb.gz.b64')return gltfJsonToGlb(new TextEncoder().encode(el.textContent).buffer);
+  const raw=atob(el.textContent.trim()),gz=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)gz[i]=raw.charCodeAt(i);
+  return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
 // A plain round shaft looks still while it turns: paint a white index stripe along it (a viewer
 // mark, not a part; it is a child of the shaft's node, so it turns with the shaft).
 function addIndexStripe(part){
@@ -251,10 +258,10 @@ function frameShown(){
 function loadStage(m,s){
   if(stageLoading[s.id])return stageLoading[s.id];
   return stageLoading[s.id]=(async()=>{
-    // The single-file build inlines each stage (a <script type="application/json" id="gltf-<model>-<stage>">).
+    // The single-file build inlines each stage (a <script id="gltf-<model>-<stage>">): a gzipped GLB in base64.
     const el=document.getElementById('gltf-'+m.id+'-'+s.id);
-    const buf=el?new TextEncoder().encode(el.textContent).buffer:await fetchBytes(s.file,s.bytes);
-    const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(gltfJsonToGlb(buf),'',res,rej));
+    const glb=el?await inlineGlb(el):gltfJsonToGlb(await fetchBytes(s.file,s.bytes));
+    const gltf=await new Promise((res,rej)=>new GLTFLoader().parse(glb,'',res,rej));
     if(cur!==m)return;                    // another model was picked while this one loaded
     const root=gltf.scene;root.userData.stage=s.id;model.add(root);stageNodes[s.id]=root;
     collect(root,m);
