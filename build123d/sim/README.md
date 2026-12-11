@@ -62,8 +62,7 @@ The viewer's Simulate tab has a power-flow chart (`viewer/flow_chart.js`) with l
 - **Clutches:** the LSD clutch, and the control chain that clamps it (coil, armature, pilot clutch, ball cam).
 
 **When do the pinions turn on their pins?** Only when the two outputs turn at different speeds. When
-the front and rear turn together, the whole planetary turns as one block with the case. "Watch from
-the carrier" holds the carrier still on screen, so the gears are seen rolling against each other. The
+the front and rear turn together, the whole planetary turns as one block with the case. The
 "Bench: carrier held, sun driven" scenario reproduces the classic textbook case: the planets spin in
 place and turn the case at Zs/Zr of the sun's speed (300 rpm → 106 rpm).
 

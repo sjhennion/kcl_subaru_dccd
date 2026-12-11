@@ -20,7 +20,7 @@ FORMAT = 2                      # bump when the stored layout or the keys change
 
 # Code that does not shape any part: editing it must not throw the part cache away. (drivetrain/
 # model.py registers the groups; the one piece of it that shapes parts, its colouring, is keyed itself.)
-NOT_CAD = {"dccd/cache.py", "drivetrain/model.py", "dccd/dccd_0405/sections.py", "dccd/dccd_0405/sim_data.py",
+NOT_CAD = {"dccd/cache.py", "drivetrain/model.py", "dccd/dccd_0405/sim_data.py",
            "dccd/dccd_0405/explode.py", "drivetrain/system.py", "drivetrain/ecu.py"}
 
 

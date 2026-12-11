@@ -2,13 +2,12 @@
 
     python build_viewer.py [--jobs N]
 
-The heavy steps (each group's parts, each stage's model files, the 2D sections) are cached in
+The heavy steps (each group's parts, each stage's model files) are cached in
 out/cache/ (dccd/cache.py) and run N processes at a time: a stopped build resumes where it was,
 and a re-run rebuilds only what its inputs changed.
 
-The viewer opens on a 2D page (viewer/index.html: sections of the parts drawn on a canvas,
-no WebGL); viewer/3d.html explodes and sections the 3D model in the browser,
-so only the assembled models are exported. Part metadata (group, volume, mass,
+The viewer is viewer/3d.html (viewer/index.html only sends the site's root there): it explodes and
+sections the 3D model in the browser, so only the assembled models are exported. Part metadata (group, volume, mass,
 evidence level, source) is written to data/model.json from the specs.
 
 The 3D model is split by drivetrain stage (STAGES): one glTF file per stage, all in the same
@@ -99,28 +98,27 @@ DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.
                      "shifter": -10.0, "gear_lever": 10.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
-# otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
-# False keeps a stage out of the 2D page's sections (the propeller shaft would shrink the DCCD to a line).
+# otherwise only when the stage is switched on (for stages most visitors do not need).
 STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
-    {"id": "transmission", "name": "Transmission housings", "load": False, "sections": False, "groups": ["transmission", "front_housing"]},
-    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox", "shifter", "gear_lever"],
+    {"id": "transmission", "name": "Transmission housings", "load": False, "groups": ["transmission", "front_housing"]},
+    {"id": "gearbox", "name": "Gearbox", "load": True, "groups": ["gearbox", "shifter", "gear_lever"],
      "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
-    {"id": "propshaft", "name": "Propeller shaft", "load": False, "sections": False, "groups": ["propshaft"]},
-    {"id": "rear_diff", "name": "Rear differential", "load": False, "sections": False,
+    {"id": "propshaft", "name": "Propeller shaft", "load": False, "groups": ["propshaft"]},
+    {"id": "rear_diff", "name": "Rear differential", "load": False,
      "groups": ["rear_diff", "rear_diff_housing"]},
-    {"id": "front_diff", "name": "Front differential", "load": False, "sections": False, "groups": ["front_diff"]},
-    {"id": "drive_shafts", "name": "Drive shafts", "load": False, "sections": False,
+    {"id": "front_diff", "name": "Front differential", "load": False, "groups": ["front_diff"]},
+    {"id": "drive_shafts", "name": "Drive shafts", "load": False,
      "groups": ["front_drive_shafts", "rear_drive_shafts"],
      "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
-    {"id": "wheels", "name": "Hubs, wheels and tyres", "load": False, "sections": False,
+    {"id": "wheels", "name": "Hubs, wheels and tyres", "load": False,
      "groups": ["front_wheels", "rear_wheels"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
-    {"id": "clutch", "name": "Clutch and flywheel", "load": False, "sections": False, "groups": ["clutch"]},
-    {"id": "suspension", "name": "Suspension", "load": False, "sections": False,
+    {"id": "clutch", "name": "Clutch and flywheel", "load": False, "groups": ["clutch"]},
+    {"id": "suspension", "name": "Suspension", "load": False,
      "groups": ["front_suspension", "rear_suspension"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
 ]
@@ -249,7 +247,6 @@ def glb_to_gltf_json(glb: Path) -> Path:
 
 
 from dccd.dccd_0405.explode import EXPLODE_ANCHOR, EXPLODE_CHAIN, chain_of, part_motion  # noqa: E402
-from dccd.dccd_0405.sections import sections  # noqa: E402
 from dccd.dccd_0405.sim_data import body_of, component  # noqa: E402
 from drivetrain.system import write as write_system  # noqa: E402
 from drivetrain import transfer  # noqa: E402
@@ -357,25 +354,6 @@ def export_job(stage_id: str, variant: str, fp: dict) -> Path:
     return target
 
 
-def section_groups() -> list[str]:
-    """The groups the 2D sections cut: every stage's, less those marked sections: False."""
-    off = {g for st in STAGES if st.get("sections") is False for g in st["groups"]}
-    return [g for g in model.names() if g not in off]
-
-
-def sections_key(fp: dict) -> str:
-    return cache.digest("sections", [model.key(g, "full", fp) for g in section_groups()],
-                        cache.files_digest([HERE / "dccd" / "dccd_0405" / "sections.py"]))
-
-
-def sections_job(fp: dict):
-    """In a worker: the 2D sections of every part (the 2D page's data), cached."""
-    def make():
-        groups = model.load(section_groups(), variant="full", log=lambda *_: None)
-        return sections(load_0405(), [p for ps in groups.values() for p in ps])
-    return cache.json_result("sections", sections_key(fp), make)
-
-
 def main(jobs: int = 4):
     t0 = time.time()
     log = lambda msg: print(f"[{time.time() - t0:6.1f}s] {msg}", flush=True)
@@ -392,11 +370,10 @@ def main(jobs: int = 4):
     model.ensure(names, "light", jobs, log)
     log("parts ready")
 
-    # 2. Model files per stage (full and light) and the 2D sections, in parallel, each cached.
+    # 2. Model files per stage (full and light), in parallel, each cached.
     todo = [(sid, v) for v in ("full", "light") for sid in (st["id"] for st in STAGES)]
     with ProcessPoolExecutor(max_workers=max(1, min(jobs, len(todo) + 1))) as ex:
         futs = {ex.submit(export_job, sid, v, fp): f"model {v}/{sid}" for sid, v in todo}
-        futs[ex.submit(sections_job, fp)] = "2D sections"
         results = {}
         for f in as_completed(futs):
             results[futs[f]] = f.result()
@@ -414,7 +391,6 @@ def main(jobs: int = 4):
                 js = dst.with_suffix(".gltf.json")
                 stages.append({"id": st["id"], "name": st["name"], "load": st["load"], "groups": st["groups"],
                                "file": js.relative_to(OUT).as_posix(), "bytes": js.stat().st_size})
-    (OUT / "data" / "sections.json").write_text(json.dumps(results["2D sections"], separators=(",", ":")), encoding="utf-8", newline="\n")
 
     # 3. Part data, simulation files and model.json (quick; from the cached parts).
     groups_parts = model.load(variant="full", log=log)
@@ -504,13 +480,12 @@ def main(jobs: int = 4):
 
 
 def bundle_standalone():
-    """The single-file pages (viewer/standalone.html, viewer/standalone_3d.html with the light
-    model), served next to the full viewer; they link to its pages by relative path."""
+    """The single-file page (viewer/standalone_3d.html, with the light model), served next to the full viewer."""
     import importlib.util
-    spec_ = importlib.util.spec_from_file_location("bundle_2d", OUT / "tools" / "bundle_2d.py")
+    spec_ = importlib.util.spec_from_file_location("bundle", OUT / "tools" / "bundle.py")
     mod = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(mod)
-    return [mod.main(), mod.main_3d()]
+    return [mod.main_3d()]
 
 
 if __name__ == "__main__":

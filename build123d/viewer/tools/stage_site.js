@@ -10,8 +10,8 @@ const root = path.resolve(__dirname, "..");
 const out = path.resolve(root, "..", "out", "site");
 const MAX = 25 * 1024 * 1024;              // Cloudflare static assets: at most 25 MiB a file
 const SKIP = new Set(["tools", "__pycache__", ".DS_Store"]);
-const NEEDED = ["index.html", "3d.html", "data/model.json", "data/sections.json", "sim/engine.js",
-                "sim/dccd_sim.js", "models", "standalone.html", "standalone_3d.html"];
+const NEEDED = ["index.html", "3d.html", "data/model.json", "sim/engine.js",
+                "sim/dccd_sim.js", "models", "standalone_3d.html"];
 
 const missing = NEEDED.filter(f => !fs.existsSync(path.join(root, f)));
 if (missing.length) {

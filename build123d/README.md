@@ -11,11 +11,11 @@ port of the original KCL model; that port has been removed, and the model is now
 | Path | What it is |
 |---|---|
 | `specs/*.yaml` | The source of truth: every value carries a status and a source. |
-| `dccd/dccd_0405/` | The DCCD: layout, parts, carrier, details, sections, simulation data. |
+| `dccd/dccd_0405/` | The DCCD: layout, parts, carrier, details, simulation data. |
 | `dccd/gears.py`, `dccd/gltf.py` | Involute gears and splines; glTF node metadata. |
 | `drivetrain/` | The stages around the DCCD: the drivetrain system, transfer gears, extension case. |
 | `sim/` | The simulation engine, components, systems and conformance vectors. |
-| `viewer/` | The web viewer (2D sections page, 3D page, simulation panel). |
+| `viewer/` | The web viewer (3D page, simulation panel). |
 | `tests/` | Checks: valid solids, meshing gears, no overlaps, specs against the CAD, the simulation. |
 | `build_viewer.py` | Builds the viewer's models and data and the simulation files. |
 | `build_0405.py` | STEP and GLB files of the DCCD (assembled, exploded, cutaway) in `out/`. |
@@ -66,12 +66,7 @@ or the gear module), a clean ring-gear count, pilot plate count, plate thickness
 
 ## Web viewer
 
-`viewer/index.html` opens on a 2D page with no WebGL: sections of the CAD parts (an end view
-through the planetary with the real gear teeth, and a cross-section through the axis) drawn
-on a canvas from `viewer/data/sections.json`, with the parts list and the simulation; the
-end view turns with the simulation. It works where WebGL does not (e.g. inside some app web
-views) and downloads about 0.3 MB instead of the 3D model.
-`viewer/3d.html` is a three.js page to inspect the current model: orbit,
+`viewer/3d.html` (the site's root, `viewer/index.html`, sends you there) is a three.js page to inspect the current model: orbit,
 explode, a movable section plane, click a part for its size, mass and evidence,
 and colour parts by how well each is known. The model is split by drivetrain stage (DCCD,
 transfer gears, extension case; `STAGES` in `build_viewer.py`): one file per stage, which the

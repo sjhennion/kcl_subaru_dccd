@@ -22,7 +22,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
 | DCCD CAD | `dccd/dccd_0405/` (layout, parts, carrier, details, sections, sim_data) |
 | Drivetrain stages around it | `drivetrain/` (`system.py`, `transfer.py`, `extension_case.py`) |
 | Simulation engine (generic), DCCD layer, components, systems, conformance | `sim/` (`SPEC.md` is the engine-neutral spec) |
-| Web viewer (2D sections page, 3D page, simulation panel, flow chart) | `viewer/` |
+| Web viewer (3D page, simulation panel, flow chart) | `viewer/` |
 | Viewer build (CAD -> glTF, sections, components, single-file bundles) | `build_viewer.py` |
 
 ## Built so far
@@ -40,7 +40,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   cross joints, centre bearing, flange coupling at the middle joint, joint to joint 574 and 706 mm, tubes
   63.5 and 57.0 mm (all documented, 2004 service manual DS-2, DS-4); the rear flange 103 mm (the
   differential's companion flange in the manual's section view DI-00330); yoke and cross sizes estimated; joints kept at 0 degrees, so one rigid body (8.2 kg) on the driven gear's axis. A viewer stage
-  that loads when switched on, kept out of the 2D sections.
+  that loads when switched on.
 - **Rear differential, internals** (`specs/rear_diff_2004_2005.yaml`, `drivetrain/rear_diff.py`): drive
   pinion with its companion flange, nut, pilot/front/rear bearings, collar, preload spacer and washer and
   height shim (order and the spacer, washer and shim sizes documented, DI-4 to DI-7), the axle 405.5 mm behind
@@ -242,6 +242,10 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   rev limiter, and a roller resisting more than its wheel gets keeps that wheel still. The Road load mode (the road's
   speed held, the car as if infinitely heavy) stays for the presets that need it; with it a clutch slips once the
   engine is held faster than the road lets the gearbox turn. The car itself (mass, drag) is not modelled.
+- **2D page removed** (2026-12-11): the sections page (`viewer/index.html`, its single-file `standalone.html` and
+  the build's 2D sections, `dccd/dccd_0405/sections.py`) is gone; the 3D page does all it did. `index.html` now
+  only sends the site's root (and old links) to `3d.html`. A per-part 2D view may come back in another form.
+  The Simulate tab's "Watch from the carrier" view went with it (no longer needed).
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -249,7 +253,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   and off; a stage with `load: false` is fetched only when switched on. A new stage (propshaft, rear
   diff) adds an entry there, and the build refuses a group that is in no stage.
 - **Build cache** (`dccd/cache.py`, `drivetrain/model.py`; `LOCAL_SETUP.md`, "The build cache"):
-  the parts per group, the model files per stage and the 2D sections are cached in `out/cache/`
+  the parts per group and the model files per stage are cached in `out/cache/`
   under keys from their inputs, built `--jobs N` at a time; a stopped build resumes, and the tests
   load their parts from the same cache. Each group is keyed on the code its module imports and the
   specs that code reads, so editing one stage rebuilds only that stage.

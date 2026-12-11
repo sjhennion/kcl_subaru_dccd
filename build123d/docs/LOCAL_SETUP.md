@@ -39,11 +39,11 @@ npx playwright install chromium
 | All Python tests, in parallel | `python -m pytest -n auto tests` | 7 min on 4 workers (20 min serial) |
 | One test file / one test | `python -m pytest -q tests/test_drivetrain.py -k mesh` | |
 | Simulation tests (node) | `npm run test:sim` | seconds |
-| Rebuild the viewer (CAD -> glTF, sections, sim components, single-file pages) | `python build_viewer.py --jobs 4` | ~6 min before the cache; see below |
+| Rebuild the viewer (CAD -> glTF, sim components, the single-file page) | `python build_viewer.py --jobs 4` | ~6 min before the cache; see below |
 | Regenerate conformance vectors (after a DCCD component change, review the diff) | `npm run conformance` | seconds |
 | Regenerate the drivetrain system file | `python -m drivetrain.system` | seconds |
 | View the viewer | `python -m http.server -d viewer 8000`, then http://localhost:8000 | |
-| Single-file pages (the light pages for phones, deployed with the rest) | `viewer/standalone.html`, `viewer/standalone_3d.html` (written by the build) | |
+| Single-file page (the light page for phones, deployed with the rest) | `viewer/standalone_3d.html` (written by the build) | |
 
 `-n auto` uses one worker per core. Each worker builds the DCCD model once (about two minutes on the
 cloud machine, less on a desktop CPU) before running its share, so the gain is largest on many cores.
@@ -57,8 +57,7 @@ The heavy steps keep their results in `out/cache/` (not committed; delete it at 
 
 - the parts, one entry per group (case, planetary, ..., transfer_driven, extension, propshaft, rear_diff, rear_diff_housing, transmission) and model
   variant (the light phone model rebuilds only the pilot plates and shares every other group);
-- the model files, one per drivetrain stage and variant;
-- the 2D sections.
+- the model files, one per drivetrain stage and variant.
 
 Each entry's key is a hash of everything it depends on. For a group of parts: the code its module
 imports, directly or through other modules of `dccd/` and `drivetrain/` (found by reading the import
@@ -67,13 +66,13 @@ reads (those whose names appear in it, so editing the drivetrain spec, part numb
 rebuilds no part), and the build123d, bd_warehouse and OCP versions. So editing a stage's own file
 (`drivetrain/rear_diff.py`, its spec) rebuilds that stage only, and stages that import it (the rear
 differential imports the propeller shaft's layout); editing the DCCD's code or spec rebuilds
-everything, since every stage is placed from it. The exports and sections add their own code and
+everything, since every stage is placed from it. The exports add their own code and
 settings. A change to any of them makes a new entry, so a stale result is never used. Entries are written
 atomically, so stopping a build (Ctrl+C, closing the window, a reboot) loses only the steps that
 were running: run it again and it carries on from there.
 
 `--jobs N` (default 4) runs the missing steps N processes at a time: first the groups, then the
-model files (one per stage, full and light) and the sections. Use a higher count when you are not using the machine.
+model files (one per stage, full and light). Use a higher count when you are not using the machine.
 
 `tests/conftest.py` loads the parts through the same cache: after a build the suite rebuilds
 nothing, and on a cold cache each test worker builds what it needs and saves it for the others.
@@ -111,8 +110,9 @@ Old entries are not removed; delete `out/cache/` now and then to reclaim the spa
   `viewer/standalone*.html`, `out/` (see `.gitignore`). The specs, code, components, systems and
   conformance vectors are.
 - The viewer is published to Cloudflare (a Worker serving static assets; see below), no longer
-  as Claude artifacts. The single-file pages (`standalone.html`, `standalone_3d.html`) began for
-  the Claude iOS app; they are still built and served as the light pages for phones.
+  as Claude artifacts. The single-file page (`standalone_3d.html`) began for the Claude iOS app; it
+  is still built and served as the light page for phones. The 2D sections page was removed on
+  2026-12-11 (the 3D page does all it did); `index.html` now only sends the site's root to `3d.html`.
 - Godot work (later) needs the GPU and runs locally; see `sim/GODOT.md`.
 - Video evidence: the tools are in `video/tools/` (`pip install -r video/requirements.txt` into the
   same environment); the videos, frame dumps and proof crops stay in `video/data/` (not committed).

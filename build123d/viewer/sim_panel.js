@@ -1,5 +1,5 @@
 /*
- * Simulation panel shared by the 2D page (index.html) and the 3D page (3d.html): port and coil
+ * Simulation panel of the 3D page (3d.html): port and coil
  * controls, scenarios, readouts, charts and CSV export, running sim/dccd_sim.js.
  * The page supplies the markup (#sim, #tabs, #inspect ...) and hooks:
  *   onInit(component)   a model with a simulation was loaded (component, or null)
@@ -184,25 +184,15 @@ function axialOf(o){
   f.move=id=>mv[id]||null;                  // its move [dx, dy, dz] (mm), or null
   return f;
 }
-function pose(){if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut,axialOf(simOut));}
-// Viewing frame: "Watch from the carrier" subtracts the carrier's angle from every body, so the
-// carrier stands still and the gears are seen rolling against each other (the housing then turns
-// backwards). The simulation itself is unchanged.
-function viewAngles(a){
-  if(!a||!$('simRel')||!$('simRel').checked)return a;
-  const c=a.carrier||0,o={};for(const k in a)o[k]=a[k]-c;if(simModel&&simModel.simDoc)for(const b of simModel.simDoc.bodies)if(b.fixed)o[b.id]=-c;return o;}
+function pose(){if(opts.onPose&&simOut)opts.onPose(lastAngles,simOut,axialOf(simOut));}
 let flow=null,lastAngles=null;
 function ensureExtras(){
   if($('flowCard'))return;
   const head=document.querySelector('#sim .simhead');
-  const rel=document.createElement('label');rel.className='ctl';
-  rel.innerHTML='<input type="checkbox" id="simRel"> Watch from the carrier';
-  head.appendChild(rel);
   const ax=document.createElement('label');ax.className='ctl';
   ax.innerHTML='<input type="checkbox" id="simAx"> Magnify axial motion ×'+MAGNIFY;
   ax.title='The ball cam moves the carrier and the clutch plates by tenths of a millimetre; this draws those moves '+MAGNIFY+' times larger (parts may then overlap). Angles stay true.';
   head.appendChild(ax);
-  $('simRel').onchange=()=>{if(lastAngles)pose();if(flow)flow.spin(viewAngles(lastAngles));};
   $('simAx').onchange=()=>{if(lastAngles)pose();};
   if(opts.onFlow&&window.DrivetrainFlow){
     const fl=document.createElement('label');fl.className='ctl';
@@ -252,7 +242,7 @@ function simStep(dt){
   hist.push(sample(simOut));if(hist.length>60000)hist.splice(0,10000);
   lastAngles=simOut.angles;
   pose();
-  if(flow)flow.spin(viewAngles(lastAngles));
+  if(flow)flow.spin(lastAngles);
 }
 
 // Charts: one measure per chart, the same colour for a shaft in every chart.

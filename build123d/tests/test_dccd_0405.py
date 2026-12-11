@@ -370,24 +370,3 @@ def test_part_to_body_rule_matches_the_spec():
         hits = [(len(e), b["id"]) for b in doc["bodies"] for e in b.get("parts", []) if p.label.startswith(e)]
         assert hits, p.label
         assert max(hits)[1] == body_of(p.label, SPEC), p.label
-
-
-def test_2d_sections_show_the_planetary_and_the_clutch_packs():
-    # The 2D page draws these: the end view must cut every gear of the planetary (with teeth),
-    # the side view both clutch packs and the coil.
-    from dccd.dccd_0405.sections import section
-    end = {p["id"]: p for p in section(ALL, "end", SPEC_END_Z())}
-    for gear in ["sun_gear", *[f"pinion_{k}_{i}" for k in ("inner", "outer") for i in (1, 2, 3)], "differential_case"]:
-        assert gear in end, gear
-    # Teeth: a toothed outline has many more points than a plain circle of the same size would need.
-    assert max(len(r) for r in end["sun_gear"]["rings"]) > 20 * PL.sun_teeth / 2
-    side = {p["id"] for p in section(ALL, "side")}
-    assert {"coil", "armature", "pilot_clutch_hub"} <= side
-    assert sum(i.startswith("lsd_clutch_") for i in side) == 12
-
-
-def SPEC_END_Z():
-    from dccd.dccd_0405.layout import Px
-    px = Px(SPEC)
-    x0, x1 = SPEC["planetary"]["pinion_x_px"]
-    return (px.z(x0) + px.z(x1)) / 2
