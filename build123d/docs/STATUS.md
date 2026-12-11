@@ -212,8 +212,19 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   Shift time slider (0 to 2 s; 0 is instant): out to neutral, across the gate, into the new gear, with the drive in
   neutral until the new sleeve is home. Estimates: all sizes and the exact
   positions; the shafts' separation, the selector's ball slot and the gate angle (18 degrees). Not drawn: spring pins,
-  the slidable ball bearings, the reverse check mechanism (MT-00902), No. 1's leg to its plunger. Next: the gear lever,
-  its rod, stay and joint, and the reverse check cable.
+  the slidable ball bearings.
+- **Reverse check and gear lever** (2026-12-11; same spec and module, group `gear_lever`): the reverse check in a
+  housing on the extension case's top (6MT-14 to 6MT-17, MT-00902 to MT-00905): No. 1's leg meets the plunger at the
+  5th-6th gate; the interlock plunger, held in the plunger's groove by the shaft's cam, stops it going on to reverse
+  until the cable turns the shaft (its spring does so if the cable breaks). The selector arms moved back into the
+  extension case for it (the manual has the reverse check there). Outside (CS-5, CS-00218): the gear lever on its ball
+  in the stay, the rod pinned to the lever above the ball and forward to the joint, a crank spring-pinned on the shifter
+  arm shaft's end (along the gate the rod slides the shaft, across it swings the crank and turns the shaft); the stay's
+  front on a bracket bolted to the extension case, its rear on the cushion rubber; the knob, the slider lifted for
+  reverse, and the reverse check cable from the bracket's cable plate to the lever. In the Simulate tab the lever moves
+  through the gate with each change; reverse lifts the slider, turns the reverse check and pushes its plunger. All
+  places and sizes estimated (the lever above the propeller shaft, behind the extension case); not drawn: the console,
+  the floor boot, the lever's inner bushes.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -268,7 +279,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
 4. **Transmission** (agreed 2026-12-09; the main shaft and gears added 2026-12-10; ~~the shift and select mechanism~~
-   2026-12-11, above; next the gear lever and its linkage):
+   2026-12-11, above; ~~the gear lever, its linkage and the reverse check~~ 2026-12-11, above):
    ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); ~~step 2, the drive
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
    adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3:

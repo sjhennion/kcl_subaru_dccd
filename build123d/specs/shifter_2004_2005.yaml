@@ -1,6 +1,7 @@
 # Shift and select mechanism of the 2004-2005 USDM WRX STi 6MT (TY856): fork rods and forks, shifter arms, the striking
 # rod with its interlock arms and blocks, the selector arms and the shifter arm shaft, the neutral set spring, and the
-# detent plungers. The gear lever and its rod, stay and joint outside the case come next.
+# detent plungers; the reverse check in the extension case; outside, the gear lever with its rod, joint, stay, bracket
+# and the reverse check cable.
 #
 # Units mm, degrees; the DCCD's CAD frame (+Z rearward, its case's front face at z = 0, +Y up, +X the car's right).
 # Status: documented (a source states it), figure (read off a drawing, which carries no dimensions), photo, estimate.
@@ -12,7 +13,12 @@
 # rod carries a fork in its synchroniser sleeve's groove. The interlock blocks turn with the finger but do not slide:
 # they sit in the other arms' notches, so only one rod can move ("double meshing" prevented). A plunger with a ball
 # (shift detent) clicks into one of three grooves on each forward rod; a U-shaped leaf spring (neutral set spring)
-# pinches the No. 1 selector arm back to the 3rd-4th gate.
+# pinches the No. 1 selector arm back to the 3rd-4th gate. Reverse check (6MT-14 to 6MT-17, MT-00902 to MT-00905): the
+# No. 1 selector arm meets the reverse check plunger at the 5th-6th gate; the interlock plunger, held in the plunger's
+# groove by the reverse check shaft's cam, stops it going further, until lifting the slider on the gear lever pulls the
+# cable, turns the shaft and frees the plunger. Outside (CS-5, CS-00218): the lever's ball sits in the stay, the rod is
+# pinned to the lever above it and runs forward to the joint, a crank arm pinned on the shifter arm shaft's end: along
+# the gate the rod slides the shaft, across it the rod swings the crank and turns the shaft.
 
 applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
 sources: [fsm_2004, fsm_2004_shift]
@@ -29,7 +35,7 @@ layout:
     "56": {at: [86, 66], z: [-318, -32]}
     "R": {at: [-64, 146], z: [-318, -238]}
   rod_d: 16                      # estimate
-  striking_rod: {at: [60, 110], d: 16, z: [-305, 25]}
+  striking_rod: {at: [60, 110], d: 16, z: [-305, 97]}
   shifter_arm_shaft: {at: [28, 138], d: 16, bore: 9, z: [-30, 192], pin_z: 184}   # hollow (6MT-7); estimate
   z_interlock: -275              # estimate: the shifter arms' notches, just behind the adapter plate
   status: photo (sides, the column) / figure (the shaft above the main shaft) / estimate (positions)
@@ -69,18 +75,20 @@ selector:
   # rod pinches a lug on No. 1 between its legs: turning No. 1 out of the 3rd-4th gate spreads them. Layers along the
   # shafts (z), behind the case's bulkhead: support and spring with No. 1's lug, No. 2, the ball in No. 1's slot.
   ball_from_striking_rod: 14     # estimate
-  boss_r: 12
+  boss_r: 11
   arm_width: 9
   ball_r: 5
   neck_r: 3
-  no2_z: [15.5, 25]              # its boss; the striking rod ends with it (a whole travel behind the support)
-  no2_arm_z: [18, 24]
-  ball_z: 34
-  no1_z: [0, 40]                 # its boss on the shifter arm shaft
-  no1_arm_z: [32, 40]
-  slot_block: {width: 16, z: [26, 42], wall: 2}
-  lug: {from: 8, to: 22, width: 16, z: [0, 8]}   # along No. 1 from the shaft
-  support: {r: [8.05, 13], z: [0, 8]}
+  # in the extension case (the reverse check acts on No. 1 there, 6MT-14), behind its joint (z 62..72)
+  no2_z: [87.5, 97]              # its boss; the striking rod ends with it (a whole travel behind the support)
+  no2_arm_z: [90, 96]
+  ball_z: 106
+  no1_z: [72, 112]               # its boss on the shifter arm shaft
+  no1_arm_z: [104, 112]
+  slot_block: {width: 16, z: [98, 114], wall: 2}
+  lug: {from: 8, to: 22, width: 16, z: [72, 80]}  # along No. 1 from the shaft
+  leg: {length: 30, width: 9, z: [81, 89]}         # No. 1's leg toward the reverse check plunger (MT-00899, MT-00903)
+  support: {r: [8.05, 13], z: [72, 80]}
   spring: {thickness: 1.6, width: 6, gap: 0.3, reach: 30}
   status: documented (parts, how the spring works) / figure (MT-00899) / estimate (sizes, the ball's slot)
 
@@ -93,3 +101,40 @@ detent:
   spring: {mean_r_mm: 3.2, wire_d_mm: 1.0, coils: 6, dead_coils: 1}
   status: documented (parts, MT-00898) / photo (three plugs on the plate's rim) / estimate (sizes)
 # the shifter arm shaft's oil seal (MT-00945 item 15) is in extension_case_2004_2005.yaml with the boss it sits in
+
+reverse_check:
+  # MT-00902 to MT-00905, MT-00945 items 18 to 31. A housing on the extension case's top (left of the shifter arm
+  # shaft): the reverse check plunger (27) comes down through it onto No. 1's leg, its spring (28) under the plug (30)
+  # and gasket (29); the interlock plunger (31) lies between the plunger's groove and the cam on the reverse check
+  # shaft (22), which runs out of the housing's left side through its bearing (23) and oil seal (24) to the reverse
+  # check lever (25, straight pin 26); its spring (21) turns it to free the plunger if the cable breaks (fail-safe).
+  plunger: {x: -2, z: 86, d: 10, clear: 0.3, groove_y: 162, groove_r: 2.5}
+  interlock_plunger: {d: 5, length: 12}
+  shaft: {d: 8, cam_r: 7, to_x: -50, turn_deg: 90}    # the cable turns it this far for reverse (the cam's lobe clear)
+  housing: {x: [-36, 6], y: [152, 172], z: [80, 118], plug_to_y: 182}
+  plug: {d: 16, head_d: 20, head_h: 6}
+  lever: {length: 22, width: 8, thickness: 4}
+  status: documented (parts, how it works) / figure (MT-00902, MT-00903) / estimate (place, sizes)
+
+lever:
+  # CS-5 (CS-00218): the gear shift lever (9) with its knob (1) and slider (4); its ball in the stay (18); the rod (28)
+  # and its boss (31) with bushes (10) and spacer (11) on the lever; the joint (26) with its spring pin (27) on the
+  # shifter arm shaft; the stay's front bush (20) on the bracket (24), which carries the cable plate (25); the cushion
+  # rubber (19) at the stay's rear end, to the body. All places and sizes estimated: the lever above the propeller shaft
+  # behind the extension case.
+  pivot: [35, 148, 420]          # the lever's ball
+  ball_r: 12
+  rod_on_lever: 37               # the rod's pin above the ball
+  knob_y: 470
+  lever_r: 7
+  knob: {r: 24, height: 44}
+  slider: {r: [7.2, 11], length: 22, below_knob: 8, lift: 8}   # lifted for reverse
+  joint: {z: [176, 192], arm: 45, r: 13, tip_r: 9}
+  rod: {r: 6, eye_r: 9}
+  pin_d: 8
+  stay: {r: 7, front: [-33, 150, 200], rear_z: 480, socket_r: 18}
+  bracket: {foot: {x: [-65, -35], y: [100, 125]}, web_x: [-44, -40], top_y: 156, ear_z: 200, thickness: 5}
+  cushion: {r: 14, height: 18}
+  cable: {r: 3.5}
+  status: documented (parts, CS-5) / estimate (all places and sizes)
+

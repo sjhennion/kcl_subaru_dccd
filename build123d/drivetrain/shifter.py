@@ -6,7 +6,7 @@ neutral; `shifts` gives, for each gear, what slides (the selected rod with its f
 rod with what it carries) and what turns (the striking rod's parts about its axis, the shifter arm shaft's about its
 own), for the viewer. Nothing here turns with the drivetrain: the simulation does not see these parts.
 """
-from math import atan2, cos, degrees, hypot, radians, sin
+from math import asin, atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
 import yaml
@@ -39,6 +39,22 @@ COLOURS = {
     "shifter_plunger_ball_": (0.80, 0.81, 0.83),
     "shifter_plunger_spring_": (0.25, 0.25, 0.27),
     "shifter_plunger_plug_": (0.35, 0.36, 0.38),
+    "shifter_reverse_check_": (0.55, 0.56, 0.58),
+    "shifter_reverse_check_seal": (0.12, 0.12, 0.13),
+    "shifter_reverse_check_spring": (0.25, 0.25, 0.27),
+    "shifter_reverse_check_fail_safe_spring": (0.25, 0.25, 0.27),
+    "shifter_reverse_check_lever": (0.42, 0.44, 0.47),
+    "shift_lever": (0.30, 0.31, 0.33),
+    "shift_lever_knob": (0.08, 0.08, 0.09),
+    "shift_lever_slider": (0.55, 0.56, 0.58),
+    "shift_lever_joint": (0.42, 0.44, 0.47),
+    "shift_lever_rod": (0.30, 0.31, 0.33),
+    "shift_lever_stay": (0.25, 0.26, 0.28),
+    "shift_lever_cushion_rubber": (0.12, 0.12, 0.13),
+    "shift_lever_bracket": (0.42, 0.44, 0.47),
+    "shift_lever_reverse_check_cable": (0.10, 0.10, 0.11),
+    "shift_lever_reverse_check_inner_cable": (0.70, 0.72, 0.75),
+    "shift_lever_": (0.55, 0.56, 0.58),
 }
 _HOW = "service manual 6MT-7 to 6MT-13 (MT-00897 to MT-00901), parts MT-00980"
 _WHERE = ("placed beside the gears (the plate's three bosses, sWKKvqmp4TA 05:34; the three detent plugs on its rim, photo 02); "
@@ -62,6 +78,24 @@ EVIDENCE = {
     "shifter_support": ("estimate", "Support for the neutral set spring (MT-00980 9, held by a snap ring); shape estimated"),
     "shifter_neutral_set_spring": ("documented", "Neutral set spring, a U-shaped leaf pinching the No. 1 selector arm back to the 3rd-4th gate (6MT-7, 6MT-10, MT-00899); "
                                                  "sizes estimated"),
+    "shifter_reverse_check_": ("documented", "Reverse check (6MT-14 to 6MT-17, MT-00902 to MT-00905; parts MT-00945 18 to 31): No. 1's leg meets the plunger at "
+                                            "the 5th-6th gate; the interlock plunger, held by the shaft's cam, stops it going on until the cable turns the shaft; "
+                                            "its spring frees it if the cable breaks. Place and sizes estimated"),
+    "shift_lever": ("documented", "Gear shift lever (CS-5, CS-00218 item 9): its ball in the stay, the rod pinned to it above; knob (1) and slider (4), lifted for "
+                                  "reverse. Place and sizes estimated (above the propeller shaft, behind the extension case)"),
+    "shift_lever_joint": ("documented", "Joint (CS-00218 item 26), spring-pinned (27) on the shifter arm shaft's end (CS-33): a crank, so the rod swinging across "
+                                        "turns the shaft. Shape and sizes estimated"),
+    "shift_lever_rod": ("documented", "Rod (CS-00218 item 28) from the lever to the joint (11.8 N*m, CS-41). Shape and sizes estimated"),
+    "shift_lever_boss": ("documented", "Boss (CS-00218 item 31) on the rod's rear end, with its bushes and spacer on the lever. Shape and sizes estimated"),
+    "shift_lever_stay": ("documented", "Stay (CS-00218 item 18): the lever's ball sits in it; its front bush (20) on the transmission's bracket (24), its rear "
+                                       "on the cushion rubber (19) to the body (18 N*m). Shape and sizes estimated"),
+    "shift_lever_cushion_rubber": ("documented", "Cushion rubber (CS-00218 item 19), to the body. Shape and sizes estimated"),
+    "shift_lever_bracket": ("documented", "Bracket (CS-00218 item 24) bolted to the transmission (32 N*m), carrying the stay's front and the cable plate. Place "
+                                          "estimated"),
+    "shift_lever_cable_plate": ("documented", "Cable plate (CS-00218 item 25). Shape estimated"),
+    "shift_lever_reverse_check_": ("documented", "Reverse check cable (CS-00218 item 21) from the lever's slider to the reverse check lever (snap pin 23, washer "
+                                                 "22). Route estimated"),
+    "shift_lever_": ("estimate", "Bolts and pins of the gear lever's linkage (CS-00218); sizes estimated"),
     "shifter_plunger_": ("documented", "Shift detent (MT-00898): plunger, check ball, spring and plug in the adapter plate's rim, into three grooves on each "
                                       "forward rod (photo 02 shows the three plugs); sizes estimated"),
 }
@@ -293,6 +327,8 @@ def _selector(spec, g):
     no1 -= _block(A, a_as, s0, s1, 2 * br + 0.4, zb - br - 0.2, zb + br + 0.2)         # the slot
     no1 -= _block(A, a_as, s0, s1, 2 * nr + 0.8, sb["z"][0] - 1, zb)                  # the post's way through its floor
     no1 += _block(A, a_as, lg["from"] - 4, lg["to"], lg["width"], *lg["z"])
+    leg = C["leg"]                                                                  # to the reverse check plunger
+    no1 += _bar(A, _at(A, leg["length"], 180), leg["width"], *leg["z"])
     out.append((no1 - _cyl(*A, z0 - 1, z1 + 1, r_a + 0.05), "shifter_selector_arm_1"))
     (si, so), (sz0, sz1) = C["support"]["r"], C["support"]["z"]
     out.append((_tube(*S, sz0, sz1, si, so), "shifter_support"))
@@ -336,10 +372,200 @@ def _detents(spec, g):
     return out
 
 
-def parts(spec: dict | None = None) -> list[Solid]:
+def _cyl_y(x, y0, y1, z, r):
+    return Pos(x, y0, z) * Rot(-90, 0, 0) * Cylinder(r, y1 - y0, align=MIN)
+
+
+def _rod3(p, q, r):
+    """A round bar from p to q (3D)."""
+    from build123d import Plane
+    d = [q[i] - p[i] for i in range(3)]
+    L = sum(v * v for v in d) ** 0.5
+    return Solid.make_cylinder(r, L, Plane(origin=tuple(map(float, p)), z_dir=tuple(v / L for v in d)))
+
+
+def _tube_along(pts, r):
+    """A round cable swept along a smooth curve through pts."""
+    from build123d import Circle, Plane, Spline, sweep
+    path = Spline(*[tuple(map(float, q)) for q in pts])
+    prof = Plane(origin=path.position_at(0), z_dir=path.tangent_at(0)) * Circle(r)
+    return sweep(prof, path=path)
+
+
+def reverse_check_geometry(spec: dict | None = None) -> dict:
+    """Where the reverse check's parts are: the plunger's axis (x, z), its tip's height (resting on No. 1's leg at
+    the 5th-6th gate), how far the leg pushes it in reverse, the shaft's axis (y, z)."""
+    spec = spec or load()
+    R, C = spec["reverse_check"], spec["selector"]
+    A = tuple(spec["layout"]["shifter_arm_shaft"]["at"])
+    sel = selector_turns(spec)
+    top = lambda key: A[1] + C["leg"]["length"] * sin(radians(-sel[key]["deg"])) + C["leg"]["width"] / 2
+    from drivetrain import shifter_bores
+    ax = shifter_bores.reverse_check_axes(spec)
+    tip = top("56") + R["plunger"]["clear"]
+    return {**ax, "tip": tip, "push": top("R") + R["plunger"]["clear"] - tip, "retreat": R["shaft"]["cam_r"] - R["shaft"]["d"] / 2}
+
+
+def _reverse_check(spec, g):
+    R = spec["reverse_check"]
+    G = reverse_check_geometry(spec)
+    P, I, Sh, H, Pl = R["plunger"], R["interlock_plunger"], R["shaft"], R["housing"], R["plug"]
+    x, z, gy = G["x"], G["z"], G["gy"]
+    sy, sz = G["shaft_yz"]
+    out = []
+    pr = P["d"] / 2
+    top = H["y"][1] + 2
+    plunger = _cyl_y(x, G["tip"], top, z, pr)                         # its flat nose on No. 1's leg
+    plunger -= Pos(x, gy, z) * Rot(-90, 0, 0) * Rot(0, 0, 41) * Torus(pr, I["d"] / 2 + 0.1)
+    out.append((plunger, "shifter_reverse_check_plunger"))
+    z0, z1 = G["ip_z"]
+    ip = Pos(x, gy, z0) * Cylinder(I["d"] / 2, z1 - z0, align=MIN) + Pos(x, gy, z0) * Rot(31, 0, 0) * Sphere(I["d"] / 2)
+    out.append((ip, "shifter_reverse_check_interlock_plunger"))
+    spring = Pos(x, top + 0.2, z) * Rot(0, 0, 90) * _coil(0, H["plug_to_y"] - 4 - top - 0.4, 0, 0, 3.2, 1.0)   # along +Y
+    out.append((spring, "shifter_reverse_check_spring"))
+    yb = H["plug_to_y"] - 4                                             # the plug's inner face
+    plug = _cyl_y(x, yb, H["plug_to_y"] + 1.3, z, Pl["d"] / 2) + _cyl_y(x, H["plug_to_y"] + 1.2, H["plug_to_y"] + 1.2 + Pl["head_h"], z, Pl["head_d"] / 2)
+    plug -= Pos(x, H["plug_to_y"] + 1.2 + Pl["head_h"] - 3.5, z) * Rot(-90, 0, 0) * extrude(
+        make_face(Polyline(*[_at((0, 0), 6 / 3 ** 0.5, 30 + 60 * i) for i in range(6)], close=True)), amount=4)
+    out.append((plug, "shifter_reverse_check_plug"))
+    out.append((_cyl_y(x, H["plug_to_y"], H["plug_to_y"] + 1.2, z, Pl["head_d"] / 2) - _cyl_y(x, H["plug_to_y"] - 1, H["plug_to_y"] + 2, z, Pl["d"] / 2 + 0.05),
+                "shifter_reverse_check_gasket"))
+    # the shaft along X with its cam toward the interlock plunger, bearing and seal in its bore, the lever outside
+    r = Sh["d"] / 2
+    x_in, x_out = H["x"][1] - 3, Sh["to_x"]
+    shaft = _along_x(x_out, x_in, sy, sz, r)
+    shaft += Pos(x, sy, sz - (Sh["cam_r"] - 0.2) / 2) * Box(6, 2 * r, Sh["cam_r"] - 0.2)   # the cam's lobe, toward -Z
+    shaft += _along_x(x - 3, x + 3, sy, sz, r)
+    out.append((shaft, "shifter_reverse_check_shaft"))
+    xw = H["x"][0]
+    rb = Sh["cam_r"] + 1.4                                              # the bore (room for the cam to turn)
+    out.append((_along_x(xw + 6, xw + 12, sy, sz, rb) - _along_x(xw + 5, xw + 13, sy, sz, r + 0.05), "shifter_reverse_check_bearing"))
+    out.append((_along_x(xw, xw + 4, sy, sz, rb) - _along_x(xw - 1, xw + 5, sy, sz, r + 0.05), "shifter_reverse_check_seal"))
+    L = R["lever"]
+    xl0, xl1 = x_out + 1, x_out + 1 + L["thickness"]
+    lever = _along_x(xl0, xl1, sy, sz, r + 4) + Pos((xl0 + xl1) / 2, sy + L["length"] / 2, sz) * Box(L["thickness"], L["length"], L["width"])
+    lever += _along_x(xl0, xl1, sy + L["length"], sz, L["width"] / 2)
+    lever -= _along_x(xl0 - 1, xl1 + 1, sy, sz, r + 0.05) + _along_x(xl0 - 1, xl1 + 1, sy + L["length"], sz, 1.6)
+    out.append((lever, "shifter_reverse_check_lever"))
+    out.append((_coil(xl1 + 0.3, xw - 0.4, sy, sz, r + 1.6, 1.2), "shifter_reverse_check_fail_safe_spring"))
+    return out
+
+
+def _lever_parts(spec, g):
+    """Outside the case: the joint on the shifter arm shaft, the rod, the gear lever with its knob and slider, the stay
+    with its socket and cushion rubber, the bracket and cable plate, the reverse check cable."""
+    V, L = spec["lever"], spec["layout"]
+    A = g["A"]
+    sh = L["shifter_arm_shaft"]
+    (jz0, jz1), J = V["joint"]["z"], V["joint"]
+    jzc = (jz0 + jz1) / 2
+    ra = sh["d"] / 2
+    tip = (A[0], A[1] + J["arm"])
+    P = tuple(V["pivot"])
+    C = (P[0], P[1] + V["rod_on_lever"], P[2])
+    out = []
+    # joint: a sleeve on the shaft's end pinned through it, a crank arm up to a clevis; the rod's eye between its ears
+    # on a bolt along X (its rubber bush lets the rod swing as the crank turns)
+    ew, ei = 4, 7                                                       # ear thickness, half gap between the ears
+    joint = _cyl(*A, jz0, jz1, J["r"]) + Pos(A[0], (A[1] + tip[1] - 10) / 2, jzc) * Box(2 * (ei + ew), tip[1] - 10 - A[1], jz1 - jz0 - 4)
+    for sgn in (-1, 1):
+        xe = tip[0] + sgn * (ei + ew / 2)
+        joint += Pos(xe, tip[1] - 2, jzc) * Box(ew, 20, jz1 - jz0 - 4) + _along_x(xe - ew / 2, xe + ew / 2, tip[1], jzc, J["tip_r"])
+    joint -= _cyl(*A, jz0 - 1, jz1 + 1, ra + 0.05)
+    joint -= _along_x(A[0] - 20, A[0] + 20, A[1], sh["pin_z"], 2.5)
+    joint -= _along_x(tip[0] - 20, tip[0] + 20, tip[1], jzc, V["pin_d"] / 2 + 0.05)
+    out.append((joint, "shift_lever_joint"))
+    out.append((_along_x(A[0] - J["r"] + 0.5, A[0] + J["r"] - 0.5, A[1], sh["pin_z"], 2.45), "shift_lever_joint_pin"))
+    # the rod: its eye in the clevis, a tube back to the yoke on the lever
+    rr, er = V["rod"]["r"], V["rod"]["eye_r"]
+    yoke_z = C[2] - 18
+    rod = _along_x(tip[0] - 4, tip[0] + 4, tip[1], jzc, er) + _rod3((tip[0], tip[1], jzc + er - 2), (C[0], C[1], yoke_z - 0.4), rr)
+    rod -= _along_x(tip[0] - 20, tip[0] + 20, tip[1], jzc, V["pin_d"] / 2 + 0.05)
+    out.append((rod, "shift_lever_rod"))
+    out.append((_along_x(tip[0] - ei - ew - 2, tip[0] + ei + ew + 2, tip[1], jzc, V["pin_d"] / 2) + _along_x(tip[0] + ei + ew, tip[0] + ei + ew + 5, tip[1], jzc, 6.5),
+                "shift_lever_rod_bolt"))
+    # the rod's boss (31): a yoke whose ears straddle the lever's cross boss, pinned through along X
+    lr = V["lever_r"]
+    cb = lr + 0.6                                                       # the lever's cross boss's half length beyond its shaft
+    ear_in, ear_t = cb + 2.4, 4                                         # room for the lever to lean across the gate
+    yoke = Pos(C[0], C[1], yoke_z + 4) * Box(2 * (ear_in + ear_t), 16, 8)
+    for sgn in (-1, 1):
+        xe = C[0] + sgn * (ear_in + ear_t / 2)
+        yoke += Pos(xe, C[1], (yoke_z + 8 + C[2]) / 2) * Box(ear_t, 16, C[2] - yoke_z - 8) + _along_x(xe - ear_t / 2, xe + ear_t / 2, C[1], C[2], 8)
+    yoke -= _along_x(C[0] - 30, C[0] + 30, C[1], C[2], V["pin_d"] / 2 + 0.05)
+    out.append((yoke, "shift_lever_boss"))
+    out.append((_along_x(C[0] - ear_in - ear_t - 3, C[0] + ear_in + ear_t + 3, C[1], C[2], V["pin_d"] / 2), "shift_lever_pin"))
+    # the lever: ball, shaft, cross boss for the rod, the slider and the knob
+    ky = V["knob_y"]
+    lever = Pos(*P) * Rot(17, 29, 0) * Sphere(V["ball_r"]) + _cyl_y(P[0], P[1], ky, P[2], lr)
+    lever += _along_x(C[0] - cb, C[0] + cb, C[1], C[2], 7.5)
+    lever -= _along_x(C[0] - 30, C[0] + 30, C[1], C[2], V["pin_d"] / 2 + 0.05)
+    out.append((lever, "shift_lever"))
+    K = V["knob"]
+    knob = Pos(P[0], ky + K["height"] - K["r"], P[2]) * Rot(13, 0, 21) * Sphere(K["r"]) + _cyl_y(P[0], ky - 6, ky + 6, P[2], 13)
+    knob -= _cyl_y(P[0], ky - 7, ky + 4, P[2], lr + 0.05)
+    out.append((knob, "shift_lever_knob"))
+    Sl = V["slider"]
+    ys1 = ky - 6 - Sl["below_knob"]
+    out.append((_cyl_y(P[0], ys1 - Sl["length"], ys1, P[2], Sl["r"][1]) - _cyl_y(P[0], ys1 - Sl["length"] - 1, ys1 + 1, P[2], Sl["r"][0]), "shift_lever_slider"))
+    # the stay: front eye on the bracket's bolt, bars to the socket round the lever's ball, back to the cushion rubber
+    St, Bk = V["stay"], V["bracket"]
+    F = tuple(St["front"])
+    sr = St["socket_r"]
+    socket = _cyl_y(P[0], P[1] - 14, P[1] + 12, P[2], sr)
+    socket -= Pos(*P) * Rot(17, 29, 0) * Sphere(V["ball_r"] + 0.1)
+    from build123d import Cone
+    socket -= Pos(P[0], P[1] + 4, P[2]) * Rot(-90, 0, 0) * Cone(lr + 3.5, lr + 7, 9, align=MIN)          # the lever's way out, room to tilt
+    eye_x = (Bk["web_x"][1] + 0.5, Bk["web_x"][1] + 12)
+    stay = socket + _along_x(*eye_x, F[1], F[2], 9) + _rod3((eye_x[1] - 0.5, F[1], F[2]), (P[0], P[1], P[2] - sr + 2), St["r"])
+    stay += _rod3((P[0], P[1], P[2] + sr - 2), (P[0], P[1], St["rear_z"]), St["r"])
+    stay -= _along_x(eye_x[0] - 1, eye_x[1] + 1, F[1], F[2], 4.05)
+    out.append((stay, "shift_lever_stay"))
+    Cu = V["cushion"]
+    out.append((_cyl_y(P[0], P[1] + St["r"] + 0.05, P[1] + St["r"] + 0.05 + Cu["height"], St["rear_z"], Cu["r"]) - _cyl_y(P[0], P[1], P[1] + 40, St["rear_z"], 4),
+                "shift_lever_cushion_rubber"))
+    # bracket: a foot bolted to the extension case's rear wall, a web up to the stay's bolt, the cable plate on top
+    zr = 164.0                                                          # the extension case's rear face
+    t = Bk["thickness"]
+    (fx0, fx1), (fy0, fy1), (wx0, wx1) = Bk["foot"]["x"], Bk["foot"]["y"], Bk["web_x"]
+    bracket = Pos((fx0 + fx1) / 2, (fy0 + fy1) / 2, zr + t / 2) * Box(fx1 - fx0, fy1 - fy0, t)
+    bracket += Pos((wx0 + wx1) / 2, (fy0 + Bk["top_y"]) / 2, (zr + Bk["ear_z"] + 8) / 2) * Box(wx1 - wx0, Bk["top_y"] - fy0, Bk["ear_z"] + 8 - zr)
+    bracket -= _along_x(wx0 - 1, wx1 + 1, F[1], F[2], 4.05)
+    for yb in (fy0 + 6, fy1 - 6):
+        bracket -= _cyl((fx0 + fx1) / 2 - 3, yb, zr - 1, zr + t + 1, 4.25)
+    out.append((bracket, "shift_lever_bracket"))
+    out.append((_along_x(wx0 - 4, eye_x[1] - 1, F[1], F[2], 4.0) + _along_x(wx0 - 9, wx0 - 4, F[1], F[2], 6.5), "shift_lever_stay_bolt"))
+    for i, yb in enumerate((fy0 + 6, fy1 - 6)):
+        out.append((_cyl((fx0 + fx1) / 2 - 3, yb, zr + t, zr + t + 5.5, 6.5) + _cyl((fx0 + fx1) / 2 - 3, yb, zr - 12, zr + t, 4.0), f"shift_lever_bracket_bolt_{i + 1}"))
+    cp = (wx0 - 6, Bk["top_y"] + 4, 176.0)
+    plate = Pos(cp[0] + 3, cp[1], cp[2]) * Box(wx1 - wx0 + 6, 8, 18) - Pos(cp[0], cp[1], cp[2]) * Box(4, 2 * V["cable"]["r"] + 0.4, 30)
+    out.append((plate, "shift_lever_cable_plate"))
+    # the reverse check cable: its sheath from the cable plate back to the lever, the inner cable forward to the reverse
+    # check lever's end
+    G = reverse_check_geometry(spec)
+    sy, sz = G["shaft_yz"]
+    R = spec["reverse_check"]
+    xl = R["shaft"]["to_x"] + 1 + R["lever"]["thickness"] / 2
+    end = (xl, sy + R["lever"]["length"], sz)
+    cr = V["cable"]["r"]
+    sheath = _tube_along([(cp[0], cp[1], cp[2] + 9), (cp[0] + 4, cp[1] + 14, 240), (P[0] - 20, C[1] + 22, 330),
+                          (P[0] - 1, C[1] + 30, P[2] - 24), (P[0], C[1] + 40, P[2] - lr - cr - 0.3)], cr)
+    out.append((sheath, "shift_lever_reverse_check_cable"))
+    w2 = R["lever"]["width"] / 2
+    inner = _rod3((cp[0], cp[1], cp[2] - 9), (end[0], end[1], end[2] + w2 + 4), 1.0) + Pos(end[0], end[1], end[2] + w2 + 0.3 + 2.5) * Box(3, 5, 5)
+    inner -= _along_x(end[0] - 5, end[0] + 5, end[1], end[2], 1.6)
+    out.append((inner, "shift_lever_reverse_check_inner_cable"))
+    out.append((_along_x(end[0] - 4, end[0] + 4, end[1], end[2], 1.5), "shift_lever_snap_pin"))
+    return out
+
+
+def parts(arg: str | None = None, spec: dict | None = None) -> list[Solid]:
+    """The mechanism in the case (default), or with arg "lever" the gear lever and its linkage outside it."""
     spec = spec or load()
     g = geometry(spec)
     L = spec["layout"]
+    if arg == "lever":
+        return [_one(s, lab) for s, lab in _lever_parts(spec, g)]
     out = []
     for key in KEYS:
         k = key.lower()
@@ -360,6 +586,7 @@ def parts(spec: dict | None = None) -> list[Solid]:
     out.append((_tube(ax, ay, zb - se["width_mm"], zb, se["id_mm"] / 2 + 0.05, se["od_mm"] / 2), "shifter_arm_shaft_seal"))
     out += _selector(spec, g)
     out += _detents(spec, g)
+    out += _reverse_check(spec, g)
     return [_one(s, lab) for s, lab in out]
 
 
@@ -368,24 +595,69 @@ def parts(spec: dict | None = None) -> list[Solid]:
 # ---- motion for the viewer --------------------------------------------------------------------------------------------
 
 ON_STRIKING_ROD = ["shifter_striking_rod", "shifter_interlock_arm", "shifter_reverse_interlock_arm", "shifter_selector_arm_2"]
-ON_ARM_SHAFT = ["shifter_arm_shaft", "shifter_selector_arm_1"]
+ON_ARM_SHAFT = ["shifter_arm_shaft", "shifter_selector_arm_1", "shift_lever_joint", "shift_lever_joint_pin"]
 BLOCKS = ["shifter_interlock_block", "shifter_reverse_interlock_block"]
+ROD = ["shift_lever_rod", "shift_lever_rod_bolt"]
+ROD_BOSS = ["shift_lever_boss", "shift_lever_pin"]
+LEVER = ["shift_lever", "shift_lever_knob", "shift_lever_slider"]
+RC_SHAFT = ["shifter_reverse_check_shaft", "shifter_reverse_check_lever", "shifter_reverse_check_fail_safe_spring"]
+RC_CABLE_END = ["shift_lever_reverse_check_inner_cable", "shift_lever_snap_pin"]
 
 
 def shifts(spec: dict | None = None) -> dict:
-    """Gear -> {"slide": {part: mm along +Z}, "turn": [{"at": [x, y], "deg": turn about +Z, "parts": [...]}]}: the lever
-    moved across to the gear's gate (both shafts turn, the blocks with the striking rod), then along it (the selected
-    rod with its fork, arm and sleeve, and the striking rod and shifter arm shaft with what they carry). The neutral set
-    spring stays as drawn (it would open out of the 3rd-4th gate)."""
+    """Gear -> {"gate": [...], "engage": [...]}: what moving the lever across to the gear's gate does (from the 3rd-4th
+    gate, where neutral is), and what moving it along into the gear does. Each item: {"id", "kind": "turn", "at": [x, y,
+    z], "axis": [...], "deg", "parts"} or {"id", "kind": "move", "d": [dx, dy, dz] (mm), "parts"}; on a part, moves come
+    first, then the turns in order (gate, then engage). Across: the striking rod turns (the interlock blocks with it),
+    the shifter arm shaft turns by the selector arms' geometry, the joint's crank swings the rod sideways and the lever
+    over on its ball; for reverse the slider is lifted, the cable turns the reverse check shaft, its interlock plunger
+    backs off and No. 1's leg pushes the plunger up. Along: the selected rod, fork, arm and sleeve slide with the striking
+    rod, the shifter arm shaft, the joint and the rod, and the lever tilts on its ball. The neutral set spring stays as
+    drawn (it would open out of the 3rd-4th gate)."""
     spec = spec or load()
     g, sel = geometry(spec), selector_turns(spec)
+    V, R = spec["lever"], spec["reverse_check"]
+    S, A, P, h, J = g["S"], g["A"], tuple(V["pivot"]), V["rod_on_lever"], V["joint"]["arm"]
+    rc = reverse_check_geometry(spec)
+    sy, sz = rc["shaft_yz"]
+    turn = lambda i, at, axis, deg, parts: {"id": i, "kind": "turn", "at": [round(v, 3) for v in at], "axis": axis, "deg": round(deg, 4), "parts": parts}
+    move = lambda i, d, parts: {"id": i, "kind": "move", "d": [round(v, 4) for v in d], "parts": parts}
     out = {}
     for gear, (sleeve, dz) in gearbox.shifts(gearbox.load()).items():
         key = GEAR_KEY[gear]
         k = key.lower()
-        moving = [sleeve, f"shifter_fork_rod_{k}", f"shifter_fork_{k}", f"shifter_arm_{k}"] + ON_STRIKING_ROD + ON_ARM_SHAFT
         t, ta = g["turn"][key], sel[key]["deg"]
-        out[gear] = {"slide": {p: dz for p in moving},
-                     "turn": [{"at": list(g["S"]), "deg": t, "parts": ON_STRIKING_ROD + BLOCKS},
-                              {"at": list(g["A"]), "deg": round(ta, 3), "parts": ON_ARM_SHAFT}]}
+        dxj, dyj = -J * sin(radians(ta)), J * (cos(radians(ta)) - 1)        # the crank's tip (it points up)
+        phi = degrees(asin(-dxj / h))                                       # the lever over, so its rod pin follows
+        gate = [turn("striking_rod", (*S, 0), [0, 0, 1], t, ON_STRIKING_ROD + BLOCKS),
+                turn("arm_shaft", (*A, 0), [0, 0, 1], ta, ON_ARM_SHAFT),
+                move("rod", (dxj, dyj, 0), ROD), move("rod_boss", (dxj, h * (cos(radians(phi)) - 1), 0), ROD_BOSS),
+                turn("lever_across", P, [0, 0, 1], phi, LEVER)]
+        if key == "R":
+            th, L = R["shaft"]["turn_deg"], R["lever"]["length"]
+            gate += [move("slider", (0, V["slider"]["lift"], 0), ["shift_lever_slider"]),
+                     turn("reverse_check_shaft", (0, sy, sz), [1, 0, 0], th, RC_SHAFT),
+                     move("cable_end", (0, L * (cos(radians(th)) - 1), L * sin(radians(th))), RC_CABLE_END),
+                     move("interlock_plunger", (0, 0, rc["retreat"] - 0.2), ["shifter_reverse_check_interlock_plunger"]),
+                     move("plunger", (0, rc["push"], 0), ["shifter_reverse_check_plunger"])]
+        slide = [sleeve, f"shifter_fork_rod_{k}", f"shifter_fork_{k}", f"shifter_arm_{k}"] + ON_STRIKING_ROD + ON_ARM_SHAFT + ROD + ROD_BOSS
+        engage = [move("slide", (0, 0, dz), slide), turn("lever_along", P, [1, 0, 0], degrees(asin(dz / h)), LEVER)]
+        out[gear] = {"gate": gate, "engage": engage}
+    return out
+
+
+def posed(by: dict, gear: str) -> dict:
+    """The parts (label -> solid) that move, placed as in `gear` (shifts)."""
+    from build123d import Axis
+    m = shifts()[gear]
+    items = m["gate"] + m["engage"]
+    out = {}
+    for lab in {p for it in items for p in it["parts"]} & set(by):
+        s = by[lab]
+        d = [sum(it["d"][i] for it in items if it["kind"] == "move" and lab in it["parts"]) for i in range(3)]
+        s = Pos(*d) * s
+        for it in items:
+            if it["kind"] == "turn" and lab in it["parts"]:
+                s = s.rotate(Axis(tuple(it["at"]), tuple(it["axis"])), it["deg"])
+        out[lab] = s
     return out

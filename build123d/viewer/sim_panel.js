@@ -4,7 +4,8 @@
  * The page supplies the markup (#sim, #tabs, #inspect ...) and hooks:
  *   onInit(component)   a model with a simulation was loaded (component, or null)
  *   onPose(angles, out, axial) after each step and on reset (angles: body id -> rad; null on reset;
- *   axial(id): a part's shift along Z (mm); axial.turn(id): its turn about an axis along Z, or null;
+ *   axial(id): a part's shift along Z (mm); axial.move(id): its move [dx, dy, dz] (mm) or null; axial.turn(id): its
+ *   turns [{c, axis, a}] (m, rad) or null, applied after the move;
  *                       axial: part id -> axial shift in mm along the case axis, or null)
  *   note                text appended to the panel's note
  */
@@ -42,11 +43,11 @@ const PRESETS=[
 // directly as a duty for bench work. coil: the direct PWM duty in %.
 const UI={gear:'3',pedal:0,coil:0,pwm:{sw:false,f:300},control:'ecu',ecu:{mode:'manual',dial:0,parking_brake:false}};
 let ecuDoc=null;                           // the model's controller document, if it has one
-// Gear changes move the shift mechanism (shifter.shifts) over UI.shiftTime seconds: the engaged gear's sleeve slides
-// out to neutral, the lever crosses to the new gate (the striking rod and shifter arm shaft turn), and the new sleeve
-// slides in. The drive is in neutral from the start until the new sleeve is home. MECH: what is slid and how far
-// (0..1), the two shafts' turns (deg), and the gear the simulation drives in.
-const MECH={slid:'n',s:0,aS:0,aA:0,engaged:'n'};let shiftTween=null;UI.shiftTime=0.6;
+// Gear changes move the shift mechanism (shifter.shifts) over UI.shiftTime seconds: the engaged gear is drawn out to
+// neutral, the lever crosses to the new gate, and the new gear goes in. The drive is in neutral from the start until the
+// new sleeve is home. MECH: each gate item's value (deg, or a move [dx, dy, dz] mm) where the lever is across the gate,
+// the gear whose engage items apply and how far in it is (0..1), and the gear the simulation drives in.
+const MECH={gate:{},slid:'n',s:0,engaged:'n'};let shiftTween=null,gateItems=null;UI.shiftTime=0.6;
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
 function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000};UI.coil=0;UI.pedal=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
@@ -85,15 +86,22 @@ function renderPorts(){
 }
 function pedalText(){return UI.pedal?UI.pedal+' % down':'up (engaged)';}
 function shiftText(){return UI.shiftTime>0?UI.shiftTime.toFixed(1)+' s':'instant';}
-function gateOf(g){const sh=simModel&&simModel.shifts&&simModel.shifts[g.toUpperCase()];return sh&&sh.turn?[sh.turn[0].deg,sh.turn[1].deg]:[0,0];}
-function setMech(g){const a=gateOf(g);Object.assign(MECH,{slid:g,s:g==='n'?0:1,aS:a[0],aA:a[1],engaged:g});shiftTween=null;}
-// The legs of a shift from where the mechanism is now: out (if a sleeve is in), across (if the gate changes), in (unless
+function shiftsOf(){return simModel&&simModel.shifts;}
+function items(){                          // every gate item (by id) any gear has: where it turns or which way it moves
+  if(gateItems||!shiftsOf())return gateItems||{};
+  gateItems={};for(const g in shiftsOf())for(const it of shiftsOf()[g].gate)if(!gateItems[it.id])gateItems[it.id]=it;return gateItems;}
+const zero=it=>it.kind==='turn'?0:[0,0,0];
+function gateOf(g){const sh=shiftsOf()&&shiftsOf()[g.toUpperCase()],o={};for(const id in items())o[id]=zero(items()[id]);
+  if(sh)for(const it of sh.gate)o[it.id]=it.kind==='turn'?it.deg:it.d.slice();return o;}
+const same=(a,b)=>Object.keys(a).every(k=>Array.isArray(a[k])?a[k].every((v,i)=>Math.abs(v-b[k][i])<1e-6):Math.abs(a[k]-b[k])<1e-6);
+function setMech(g){Object.assign(MECH,{gate:gateOf(g),slid:g,s:g==='n'?0:1,engaged:g});shiftTween=null;}
+// The legs of a shift from where the mechanism is now: out (if a gear is in), across (if the gate changes), in (unless
 // to neutral); the shift time is shared out by how far each goes (a whole slide or a crossing counts 1).
 function startShift(to){
-  if(!(UI.shiftTime>0)||!simModel||!simModel.shifts){setMech(to);return;}
+  if(!(UI.shiftTime>0)||!shiftsOf()){setMech(to);return;}
   const b=gateOf(to),legs=[];
   if(MECH.s>0&&MECH.slid!==to)legs.push({k:'out',w:MECH.s});
-  if(Math.abs(MECH.aS-b[0])>1e-6||Math.abs(MECH.aA-b[1])>1e-6)legs.push({k:'turn',w:1});
+  if(!same(MECH.gate,b))legs.push({k:'turn',w:1});
   if(to!=='n')legs.push({k:'in',w:MECH.slid===to?1-MECH.s:1});
   const W=legs.reduce((a,l)=>a+l.w,0);
   if(!(W>0)){setMech(to);return;}
@@ -103,11 +111,12 @@ function startShift(to){
 function advanceShift(dt){
   const T=shiftTween;if(!T)return;
   while(T&&dt>0&&T.i<T.legs.length){
-    const l=T.legs[T.i];if(!l.start)l.start={s:MECH.s,aS:MECH.aS,aA:MECH.aA};
+    const l=T.legs[T.i];if(!l.start)l.start={s:MECH.s,gate:JSON.parse(JSON.stringify(MECH.gate))};
     const step=Math.min(dt,l.d-l.t);l.t+=step;dt-=step;
     const u=l.d>0?Math.min(1,l.t/l.d):1,e=u*u*(3-2*u);          // eased
     if(l.k==='out'){MECH.s=l.start.s*(1-e);if(u>=1)MECH.slid='n';}
-    else if(l.k==='turn'){MECH.aS=l.start.aS+(T.b[0]-l.start.aS)*e;MECH.aA=l.start.aA+(T.b[1]-l.start.aA)*e;}
+    else if(l.k==='turn'){for(const id in T.b){const a=l.start.gate[id],b=T.b[id];
+      MECH.gate[id]=Array.isArray(b)?b.map((v,i)=>a[i]+(v-a[i])*e):a+(b-a)*e;}}
     else{MECH.slid=T.to;MECH.s=l.start.s+(1-l.start.s)*e;}
     if(u>=1)T.i++;}
   if(T.i>=T.legs.length){setMech(T.to);pushPorts();if(!simRunning&&sim){simOut=sim.outputs();drawSim(true);}}
@@ -125,7 +134,7 @@ function pushPorts(){
 function roll(){return sim&&sim.hasGears&&UI.gear==='r'?-1:1;}
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?roll()*f.speed:f.mode==='load'?roll()*f.road:i.mode==='speed'&&sim.ratio()?i.speed/sim.ratio():0)*RPM;}
 function resetSim(){
-  if(!sim)return;sim.reset();setMech(UI.gear);pushPorts();sim.setSpeed(startSpeed());
+  if(!sim)return;sim.reset();gateItems=null;setMech(UI.gear);pushPorts();sim.setSpeed(startSpeed());
   hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut,sim.hasGears?axialOf(simOut):null);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();UI.gear=p.ui.gear;
@@ -153,18 +162,23 @@ function axialOf(o){
   const m=$('simAx')&&$('simAx').checked?MAGNIFY:1,L=o.cam.lift*1000*m,F=o.coil.magnetForce||0,A=ARMATURE_GAP_MM*m*F/(F+500);
   // the selected gear (shifter.shifts): what slides (the sleeve that locks it, its fork, rod and shifter arm, the striking
   // rod and the shifter arm shaft with their arms), and what turns into its gate (about the two shafts' axes)
-  const S=simModel&&simModel.shifts,sh=S&&S[MECH.slid.toUpperCase()],slide=(sh&&sh.slide)||{},turns={};
-  const groups=S&&S['1']&&S['1'].turn;               // the same two shafts for every gear
-  if(groups)groups.forEach((t,i)=>{const a=(i?MECH.aA:MECH.aS)*Math.PI/180;for(const p of t.parts)turns[p]={x:t.at[0]/1000,y:t.at[1]/1000,a};});
+  // the shift mechanism, as MECH has it: each part's move (mm) and turns (about an axis through a point, m and rad)
+  const mv={},tr={},add=(it,v)=>{for(const p of it.parts){
+    if(it.kind==='turn'){if(v)(tr[p]=tr[p]||[]).push({c:it.at.map(x=>x/1000),axis:it.axis,a:v*Math.PI/180});}
+    else{const m=mv[p]=mv[p]||[0,0,0];for(let i=0;i<3;i++)m[i]+=v[i];}}};
+  for(const id in items())add(items()[id],MECH.gate[id]);
+  const eng=shiftsOf()&&MECH.slid!=='n'&&shiftsOf()[MECH.slid.toUpperCase()];
+  if(eng&&MECH.s>0)for(const it of eng.engage)add(it,it.kind==='turn'?it.deg*MECH.s:it.d.map(v=>v*MECH.s));
   const f=id=>{
-    if(id in slide)return slide[id]*MECH.s;
+    if(mv[id])return mv[id][2];
     if(AX_CARRIER.some(x=>id.startsWith(x)))return -L;
     let k=/^lsd_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return -L*k[1]/12;
     if(id.startsWith('cam_ball'))return -L/2;
     if(id==='armature')return A;
     k=/^pilot_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return A*(8-k[1])/8;
     return 0;};
-  f.turn=id=>turns[id]||null;               // a part turned about an axis along Z: {x, y (m), a (rad)}, or null
+  f.turn=id=>tr[id]||null;                  // its turns in order: [{c: [x, y, z] (m), axis, a (rad)}], or null
+  f.move=id=>mv[id]||null;                  // its move [dx, dy, dz] (mm), or null
   return f;
 }
 function pose(){if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut,axialOf(simOut));}

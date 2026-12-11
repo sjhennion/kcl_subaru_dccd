@@ -1210,12 +1210,13 @@ def test_interlock_lets_one_rod_move_at_a_time():
             assert in_finger == (other == key) and in_block == (other != key), (key, other, in_finger, in_block)
     moves = shifter.shifts()
     assert set(moves) == set("123456R")
+    named = set(by) | {p.label for p in drivetrain_group("gear_lever")}
     for gear, m in moves.items():
         k = shifter.GEAR_KEY[gear].lower()
-        assert {f"shifter_fork_rod_{k}", f"shifter_fork_{k}", f"shifter_arm_{k}", f"gearbox_synchro_sleeve_{k}"} <= set(m["slide"])
-        assert len(set(m["slide"].values())) == 1 and not set(m["slide"]) & set(shifter.BLOCKS)
-        named = set(by) | {f"gearbox_synchro_sleeve_{k}"}
-        assert set(m["slide"]) <= named and all(set(t["parts"]) <= named for t in m["turn"])
+        slide = next(it for it in m["engage"] if it["id"] == "slide")
+        assert {f"shifter_fork_rod_{k}", f"shifter_fork_{k}", f"shifter_arm_{k}", f"gearbox_synchro_sleeve_{k}"} <= set(slide["parts"])
+        assert not set(slide["parts"]) & set(shifter.BLOCKS)
+        assert all(set(it["parts"]) <= named | {f"gearbox_synchro_sleeve_{k}"} for it in m["gate"] + m["engage"])
 
 
 def test_shift_detents_hold_each_rod_in_three_places():
@@ -1261,18 +1262,49 @@ def test_shift_mechanism_moves_clear_in_every_gear():
             tip = gear["m"] * (gear["z"] / 2 + 1 + gear["x"])
             if math.dist(gear["at"], sl["at"]) < 1 and tip > sl["ro"] + 0.5:
                 assert gear["face"][1] < lo or gear["face"][0] > hi, (k, gear["face"])
-    by = {p.label: p for p in drivetrain_group("shifter")}
-    S, A = g["S"], g["A"]
-    for gear, m in shifter.shifts().items():
-        posed = {}
-        for tr in m["turn"]:
-            x, y = tr["at"]
-            for lab in tr["parts"]:
-                posed[lab] = Pos(x, y, 0) * Rot(0, 0, tr["deg"]) * Pos(-x, -y, 0) * by[lab]
-        for lab, dz in m["slide"].items():
-            if lab in by:
-                posed[lab] = Pos(0, 0, dz) * posed.get(lab, by[lab])
+    by = {p.label: p for g_ in ("shifter", "gear_lever") for p in drivetrain_group(g_)}
+    for gear in shifter.shifts():
+        posed = {**by, **shifter.posed(by, gear)}
         k = shifter.GEAR_KEY[gear].lower()
         block = "shifter_reverse_interlock_block" if k == "r" else "shifter_interlock_block"
-        assert (posed[f"shifter_arm_{k}"] & posed[block]).volume < 0.05, gear
-        assert (posed["shifter_selector_arm_1"] & posed["shifter_selector_arm_2"]).volume < 0.05, gear
+        pairs = [(f"shifter_arm_{k}", block), ("shifter_selector_arm_1", "shifter_selector_arm_2"),
+                 ("shifter_selector_arm_1", "shifter_reverse_check_plunger"), ("shift_lever_joint", "shift_lever_rod"),
+                 ("shift_lever", "shift_lever_stay"), ("shift_lever", "shift_lever_boss"), ("shift_lever_rod", "shift_lever_stay"),
+                 ("shift_lever_rod", "shift_lever_reverse_check_cable"), ("shift_lever_knob", "shift_lever_slider"),
+                 ("shifter_reverse_check_shaft", "shifter_reverse_check_interlock_plunger"),
+                 ("shifter_reverse_check_interlock_plunger", "shifter_reverse_check_plunger")]
+        for a_, b_ in pairs:
+            assert (posed[a_] & posed[b_]).volume < 0.05, (gear, a_, b_)
+
+
+def test_shift_lever_parts_are_valid_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import shifter
+    parts = drivetrain_group("gear_lever")
+    assert all(p.is_valid and len(p.solids()) == 1 for p in parts)
+    for p in parts:
+        assert any(p.label.startswith(k) for k in shifter.COLOURS) and any(p.label.startswith(k) for k in shifter.EVIDENCE), p.label
+    assert overlaps(["gear_lever"], ["shifter", "extension", "transfer_driven", "propshaft"]) == []
+
+
+def test_reverse_check_lets_reverse_in_only_with_the_cable_pulled():
+    """At the 5th-6th gate No. 1's leg meets the plunger; going on to reverse pushes it up, which the interlock plunger
+    (in the plunger's groove, held by the cam) stops unless the shaft has turned (the cable): then the interlock plunger
+    backs off out of the groove (6MT-15, 6MT-16)."""
+    from conftest import drivetrain_group
+    from build123d import Pos
+    from drivetrain import shifter
+    spec, rc = shifter.load(), shifter.reverse_check_geometry()
+    by = {p.label: p for p in drivetrain_group("shifter")}
+    P = spec["reverse_check"]["plunger"]
+    assert rc["push"] > P["groove_r"] + 0.3 and rc["retreat"] > P["groove_r"] + 0.3    # the plunger must leave, and can
+    ip, plunger = by["shifter_reverse_check_interlock_plunger"], by["shifter_reverse_check_plunger"]
+    assert (Pos(0, rc["push"], 0) * plunger & ip).volume > 1                          # pushed without the cable: blocked
+    assert (Pos(0, rc["push"], 0) * plunger & Pos(0, 0, rc["retreat"]) * ip).volume < 0.05
+    leg_56 = shifter.posed(by, "5")["shifter_selector_arm_1"]
+    assert (leg_56 & plunger).volume < 0.05 and (Pos(0, -2 * P["clear"], 0) * plunger & leg_56).volume > 0   # touching, about
+    extension = {p.label: p for p in drivetrain_group("extension")}["extension_case"]
+    for gear in "R5":                                       # posed, the leg and plunger stay clear of the case
+        posed = shifter.posed(by, gear)
+        for lab in ("shifter_selector_arm_1", "shifter_reverse_check_plunger", "shifter_reverse_check_shaft"):
+            assert (posed.get(lab, by[lab]) & extension).volume < 0.5, (gear, lab)

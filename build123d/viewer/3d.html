@@ -390,7 +390,7 @@ function applyAll(){
 // differential's parts along its axle).
 const ang={};                              // body id -> absolute angle (rad)
 let axial=null;                            // part id -> axial shift from the simulation (mm), or null
-const zAxis=new THREE.Vector3(0,0,1),qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),oTmp=new THREE.Vector3(),aTmp=new THREE.Vector3();
+const zAxis=new THREE.Vector3(0,0,1),qT=new THREE.Quaternion(),qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),oTmp=new THREE.Vector3(),aTmp=new THREE.Vector3();
 function placeParts(){
   const sp=st.spread;
   for(const p of parts){const i=p.userData.info,b=p.userData.base;if(!b)continue;
@@ -405,8 +405,12 @@ function placeParts(){
         const cx=bd.orbits.pivot[0],cy=bd.orbits.pivot[1],dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}
       else th=ang[bd.id]||0;}
     if(r){x+=r[0]*sp/1000;y+=r[1]*sp/1000;}
-    const tn=axial&&axial.turn?axial.turn(i.id):null;   // the shift mechanism: turned into the selected gate
-    if(tn){const c=Math.cos(tn.a),s=Math.sin(tn.a),dx=x-tn.x,dy=y-tn.y;x=tn.x+c*dx-s*dy;y=tn.y+s*dx+c*dy;phi+=tn.a;}
+    const mv=axial&&axial.move?axial.move(i.id):null,tl=axial&&axial.turn?axial.turn(i.id):null;   // the shift mechanism
+    if(mv){x+=mv[0]/1000;y+=mv[1]/1000;}
+    if(tl&&!(bd&&!bd.fixed)){               // turned about its axes (moved first): a part that does not turn with a body
+      vTmp.set(x,y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);qTmp.copy(p.userData.bq);
+      for(const t of tl){qT.setFromAxisAngle(aTmp.fromArray(t.axis).normalize(),t.a);oTmp.fromArray(t.c);vTmp.sub(oTmp).applyQuaternion(qT).add(oTmp);qTmp.premultiply(qT);}
+      p.position.set(vTmp.x+axleShift(i),vTmp.y,vTmp.z);p.quaternion.copy(qTmp);continue;}
     const c=Math.cos(th),s=Math.sin(th);
     p.position.set(c*x-s*y+axleShift(i),s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
     qTmp.setFromAxisAngle(zAxis,th+phi);p.quaternion.copy(qTmp).multiply(p.userData.bq);}

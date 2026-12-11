@@ -89,13 +89,14 @@ GROUP_NAMES = {
     "front_suspension": "Front struts and transverse links",
     "rear_suspension": "Rear struts, lateral and trailing links",
     "clutch": "Clutch and flywheel (pull type, 240 mm)",
-    "shifter": "Shift and select mechanism (forks, rods, interlock)",
+    "shifter": "Shift and select mechanism (forks, rods, interlock, reverse check)",
+    "gear_lever": "Gear lever, rod, joint, stay and reverse check cable",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
                      "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0,
                      "front_drive_shafts": -16.0, "rear_drive_shafts": 18.0, "front_wheels": -16.0, "rear_wheels": 18.0,
                      "front_suspension": -16.0, "rear_suspension": 18.0, "clutch": -30.0,
-                     "shifter": -10.0}
+                     "shifter": -10.0, "gear_lever": 10.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -104,7 +105,7 @@ STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
     {"id": "transmission", "name": "Transmission housings", "load": False, "sections": False, "groups": ["transmission", "front_housing"]},
-    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox", "shifter"],
+    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox", "shifter", "gear_lever"],
      "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},

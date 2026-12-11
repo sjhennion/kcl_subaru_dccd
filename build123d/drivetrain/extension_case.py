@@ -134,9 +134,17 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     case += Pos(0, 0, zb1) * Cylinder(62, zr - zb1, align=A)                      # pad for the bearing flange
     neck = c["neck"]
     case += Pos(ax, ay, zr) * Cylinder(neck["od_mm"] / 2, neck["end_z_mm"] - zr, align=A)
+    from drivetrain import shifter_bores
+    for cut in shifter_bores.extension_cuts():                                   # the gear lever bracket's bolts
+        case -= cut
     for name, b in c["bosses"].items():
+        if b.get("axis") == "reverse_check":
+            body, cuts = shifter_bores.reverse_check_housing()
+            case += body
+            for cut in cuts:
+                case -= cut
+            continue
         if b.get("axis") == "shifter_arm_shaft":
-            from drivetrain import shifter_bores
             bx, by = shifter_bores.arm_shaft_xy()
         else:
             a = radians(b["angle_deg"])
