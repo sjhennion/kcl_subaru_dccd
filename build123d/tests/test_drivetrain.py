@@ -1312,3 +1312,53 @@ def test_reverse_check_lets_reverse_in_only_with_the_cable_pulled():
         posed = shifter.posed(by, gear)
         for lab in ("shifter_selector_arm_1", "shifter_reverse_check_plunger", "shifter_reverse_check_shaft"):
             assert (posed.get(lab, by[lab]) & extension).volume < 0.5, (gear, lab)
+
+
+# ---- chassis, first pass (specs/chassis_2004_2005.yaml) ------------------------------------------------------------------
+
+def test_chassis_datum_points_reproduce_the_documented_diagonals():
+    """BS-13: the points solved from their spacing across, heights and spacing along give every documented diagonal."""
+    import numpy as np
+    from drivetrain import chassis
+    spec = chassis.load()
+    D = chassis.datum(spec)
+    for a, sa, b, sb, d in spec["datum"]["diagonals"]:
+        assert float(np.linalg.norm(chassis.point(D, a, sa) - chassis.point(D, b, sb))) == pytest.approx(d, abs=3), (a, b)
+
+
+def test_chassis_parts_are_valid_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import chassis
+    for g in ("body", "chassis_mounts"):
+        for p in drivetrain_group(g):
+            assert p.is_valid and (len(p.solids()) == 1 or any(k in p.label for k in ("bolt", "nuts"))), p.label
+            assert any(p.label.startswith(k) for k in chassis.COLOURS) and any(p.label.startswith(k) for k in chassis.EVIDENCE), p.label
+    near = ["gearbox", "shifter", "gear_lever", "transmission", "front_housing", "extension", "transfer_driven", "propshaft", "rear_diff",
+            "rear_diff_housing", "front_diff", "front_drive_shafts", "rear_drive_shafts", "front_wheels", "rear_wheels",
+            "front_suspension", "rear_suspension", "clutch", "case", "front_output", "rear_output"]
+    assert overlaps(["body", "chassis_mounts"], near) == []
+
+
+def test_chassis_sits_where_the_suspension_and_the_documented_heights_put_it():
+    """By calculation: the struts' tops (now the towers' plates) at the documented tower heights; (83) and (88) over the
+    links' mounts along the car; the front arch lip (FS-7, 386 above the wheel's centre) under the documented tower."""
+    from drivetrain import chassis, suspension, wheels
+    spec, sus, wsp = chassis.load(), suspension.load(), wheels.load()
+    F, D = chassis.frame(spec), chassis.datum(spec)
+    for axle, k in (("front", "90"), ("rear", "91")):
+        m = sus["strut"][axle]["mount"]
+        for side in ("left", "right"):
+            C = wheels.corner(axle, side, wsp)
+            K, T, a, fb = wheels.strut_axis(C, wsp)
+            top = chassis.to_body(F, T + (m["height_mm"] / 2 + 0.2 + spec["body"]["towers"][axle]["plate"]) * a)
+            assert top[1] == pytest.approx(D[k]["h"], abs=25), (axle, side, top[1])
+    rp = sus["front_link"]["rear_pivot"]
+    for side in ("left", "right"):
+        Rp = chassis.to_body(F, wheels.corner("front", side, wsp)["pt"](*rp["at"]))
+        assert Rp[2] == pytest.approx(D["83"]["l"], abs=20)
+    lt = sus["rear_links"]["lateral"]
+    C = wheels.corner("rear", "left", wsp)
+    eyes = [chassis.to_body(F, C["pt"](lt["inner_t_mm"], lt["inner_u_mm"], f)) for f in (lt["front_f_mm"][1], lt["rear_f_mm"][1])]
+    assert (eyes[0][2] + eyes[1][2]) / 2 == pytest.approx(D["88"]["l"], abs=20)
+    W = chassis.to_body(F, wheels.corner("front", "left", wsp)["pt"](0, 0, 0))
+    assert W[1] + 386 < D["90"]["h"] - 50              # the arch lip well under the tower's top

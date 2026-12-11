@@ -251,7 +251,7 @@ def _front_links(C, wspec, S) -> list:
     out.append((link, "transverse_link"))
     bush = _tube(-fp["eye_mm"] / 2, fp["eye_mm"] / 2, fp["sleeve_r_mm"] + 0.05, fp["bush_r_mm"], Fp, C["f"])
     bush += _tube(-fp["eye_mm"] / 2 - 2, fp["eye_mm"] / 2 + 2, fp["bolt_d_mm"] / 2 + 0.05, fp["sleeve_r_mm"], Fp, C["f"])
-    bush += _bolt(Fp, C["f"], fp["eye_mm"] + 4.2, fp["bolt_d_mm"], 22)
+    bush += _bolt(Fp, C["f"], fp["eye_mm"] + 4.2 + 2 * fp["clevis_mm"], fp["bolt_d_mm"], 22)   # through the crossmember's clevis
     out.append((bush, "front_bushing"))
     # The rear bushing: rubber round the arm's stem in a housing with a flange bolted to the body.
     rb = rp["bracket"]

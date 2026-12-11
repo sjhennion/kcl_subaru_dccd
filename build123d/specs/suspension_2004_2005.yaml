@@ -25,25 +25,27 @@ sources: [fsm_2004_fs]
 strut:
   front:
     bracket: {height_mm: 110, width_mm: 60, plate_mm: 6, web_mm: 6, gap_mm: 0.2}
-    outer_tube: {r_mm: 26.8, wall_mm: 3.0, top_mm: 222}           # from the bracket's middle to the tube's cap
+    # (2026-12-11) the strut shortened to the body's documented tower (wheels_2004_2005.yaml strut_clamp): its lengths
+    # along the axis scaled by 0.75 from the first estimates, the spring one coil shorter
+    outer_tube: {r_mm: 26.8, wall_mm: 3.0, top_mm: 167}           # from the bracket's middle to the tube's cap
     cap: {r_mm: 28.6, length_mm: 14}                               # (5) the cap and oil seal (4)
-    damping_tube: {r_mm: 18.9, wall_mm: 2.5, into_mm: 120}         # (1) in the outer tube by into_mm
+    damping_tube: {r_mm: 18.9, wall_mm: 2.5, into_mm: 90}          # (1) in the outer tube by into_mm
     stud: {r_mm: 7.0, length_mm: 38}
-    lower_seat: {z_mm: 159, r_mm: 67, cone_mm: 18, sheet_mm: 3}    # (FS-00101) the spring's seat on the outer tube
-    helper: {r_mm: 30, length_mm: 55, gap_mm: 10}                  # (23) urethane, on the damping tube above the cap
+    lower_seat: {z_mm: 120, r_mm: 67, cone_mm: 18, sheet_mm: 3}    # (FS-00101) the spring's seat on the outer tube
+    helper: {r_mm: 30, length_mm: 42, gap_mm: 10}                  # (23) urethane, on the damping tube above the cap
     dust_cover: {r_in_mm: 32, r_out_mm: 39, folds: 9, wall_mm: 1.5}   # (22)
     upper_seat: {from_top_mm: 52, r_mm: 74, sheet_mm: 3}           # (20); the rubber seat (21) under it
     rubber_seat_mm: 6
     mount: {r_mm: 78, height_mm: 34, studs: 3, stud_pcd_mm: 112, stud_d_mm: 10, stud_mm: 25}   # (18)
-    spring: {wire_d_mm: 12.5, mean_r_mm: 58, coils: 5.0, dead_coils: 0.75}
+    spring: {wire_d_mm: 12.5, mean_r_mm: 58, coils: 4.0, dead_coils: 0.75}
     bolts: {d_mm: 16, head_mm: 24, length_mm: 70}                  # (26) through the bracket and the housing
   rear:
     bracket: {height_mm: 110, width_mm: 60, plate_mm: 6, web_mm: 6, gap_mm: 0.2}
-    outer_tube: {r_mm: 25.0, wall_mm: 3.0, top_mm: 212}
+    outer_tube: {r_mm: 25.0, wall_mm: 3.0, top_mm: 204}            # (2026-12-11) scaled 0.96 with the documented tower
     cap: {r_mm: 26.8, length_mm: 14}
-    damping_tube: {r_mm: 17.5, wall_mm: 2.5, into_mm: 120}
+    damping_tube: {r_mm: 17.5, wall_mm: 2.5, into_mm: 115}
     stud: {r_mm: 6.0, length_mm: 34}
-    lower_seat: {z_mm: 150, r_mm: 60, cone_mm: 16, sheet_mm: 3}
+    lower_seat: {z_mm: 144, r_mm: 60, cone_mm: 16, sheet_mm: 3}
     helper: {r_mm: 27, length_mm: 55, gap_mm: 10}
     dust_cover: {r_in_mm: 30, r_out_mm: 36, folds: 8, wall_mm: 1.5}
     upper_seat: {from_top_mm: 48, r_mm: 66, sheet_mm: 3}
@@ -55,8 +57,11 @@ strut:
 # Links, in each corner's frame [t, u, f] (t outboard from the wheel's centre plane, u up, f forward).
 front_link:                         # the L-shaped transverse link (forged aluminium)
   ball_joint: {below_boss_mm: 16, ball_r_mm: 14, housing_r_mm: 25, housing_mm: 26, stud_r_mm: 8.9}
-  front_pivot: {at: [-420, -150, 20], eye_r_mm: 32, eye_mm: 60, bush_r_mm: 24, sleeve_r_mm: 10, bolt_d_mm: 14}
-  rear_pivot: {at: [-390, -145, -330], eye_r_mm: 38, eye_mm: 64, bush_r_mm: 30, sleeve_r_mm: 12,
+  # rear_pivot: its flange's outer bolt on the body's documented (83) (chassis_2004_2005.yaml; moved 32 mm outboard
+  # 2026-12-11)
+  front_pivot: {at: [-420, -150, 20], eye_r_mm: 32, eye_mm: 60, bush_r_mm: 24, sleeve_r_mm: 10, bolt_d_mm: 14,
+                clevis_mm: 6.6}             # the crossmember's ear each side (chassis_2004_2005.yaml), and its gap
+  rear_pivot: {at: [-358, -145, -330], eye_r_mm: 38, eye_mm: 64, bush_r_mm: 30, sleeve_r_mm: 12,
                bracket: {width_mm: 110, height_mm: 76, thickness_mm: 8, bolts_mm: 80, bolt_d_mm: 12}}
   arm: {thickness_mm: 24, outer_mm: 44, front_mm: 40, rear_mm: 34, round_mm: 14}
   density_kg_m3: 2700

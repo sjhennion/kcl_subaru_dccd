@@ -90,12 +90,15 @@ GROUP_NAMES = {
     "clutch": "Clutch and flywheel (pull type, 240 mm)",
     "shifter": "Shift and select mechanism (forks, rods, interlock, reverse check)",
     "gear_lever": "Gear lever, rod, joint, stay and reverse check cable",
+    "body": "Body: frames, sills, floor, tunnel, towers (first pass)",
+    "chassis_mounts": "Crossmembers, mounts, brackets and their bolts",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
                      "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0,
                      "front_drive_shafts": -16.0, "rear_drive_shafts": 18.0, "front_wheels": -16.0, "rear_wheels": 18.0,
                      "front_suspension": -16.0, "rear_suspension": 18.0, "clutch": -30.0,
-                     "shifter": -10.0, "gear_lever": 10.0}
+                     "shifter": -10.0, "gear_lever": 10.0,
+                     "body": 0.0, "chassis_mounts": 0.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need).
@@ -118,6 +121,8 @@ STAGES = [
      "groups": ["front_wheels", "rear_wheels"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
     {"id": "clutch", "name": "Clutch and flywheel", "load": False, "groups": ["clutch"]},
+    {"id": "chassis", "name": "Chassis (first pass)", "load": False, "groups": ["body", "chassis_mounts"],
+     "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
     {"id": "suspension", "name": "Suspension", "load": False,
      "groups": ["front_suspension", "rear_suspension"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
@@ -137,7 +142,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension, clutch, shifter):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension, clutch, shifter, chassis):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -255,7 +260,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import clutch, clutch_housing, drive_shafts, front_diff, gearbox, shifter, suspension, wheels  # noqa: E402
+from drivetrain import chassis, clutch, clutch_housing, drive_shafts, front_diff, gearbox, shifter, suspension, wheels  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js", "flow.js"]   # served next to the page

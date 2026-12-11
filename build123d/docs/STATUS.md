@@ -250,6 +250,27 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   the build's 2D sections, `dccd/dccd_0405/sections.py`) is gone; the 3D page does all it did. `index.html` now
   only sends the site's root (and old links) to `3d.html`. A per-part 2D view may come back in another form.
   The Simulate tab's "Watch from the carrier" view went with it (no longer needed).
+- **Chassis, first pass** (2026-12-11; `specs/chassis_2004_2005.yaml`, `drivetrain/chassis.py`, stage "Chassis"): the
+  body's mounting holes are documented (service manual BODY STRUCTURE, BS-12, BS-13: underbody datum points with their
+  spacing across, heights from the standard line and spacing along; the solved points give every documented diagonal
+  within 2 mm). The body is placed level with the car, its standard line 201 mm above the ground (estimate) and (82)
+  146 mm ahead of the front wheels (fit: (83) and (88) then sit over the front links' rear bushings and the rear lateral
+  links within 10 mm along the car). Drawn: the front, floor and rear frames on the documented holes; sills, floor pans,
+  the tunnel (stepped round the drivetrain's envelope, a hole for the gear lever), toe board, dash, rear floor over the
+  differential; the strut towers at the documented heights with the top mounts' studs through them. Mounts: the front
+  crossmember on (82) with clevises for the transverse links' front bushings and two engine mounts (no engine yet);
+  pads at (83) under the links' rear bushings; brackets at the sub frame's (92); the transmission's rear mount on (85)
+  (crossmember, cushion, saddle under the extension case's neck); the rear crossmember on (88) over the differential,
+  the lateral links' inner bushings in its clevises, the differential's rear mount on its studs; the differential's
+  front member on (87) to its nose; the trailing links' front brackets on the sills; the centre bearing's strap; the
+  gear lever stay's bracket; bolts at the holes. The documented towers were ~100-200 mm lower than the struts had been
+  estimated: the struts are now shorter, their tops on the towers (front still on the documented steering axis), the
+  knuckles' strut clamps lower; the front links' rear bushings moved 32 mm outboard so their flanges' outer bolts are
+  on the documented (83). Corrections expected: the rear wheels are centred on the rear differential's case, 20 mm
+  left of the body's centre line (so the rear towers are 20 mm off the documented holes' symmetry); the front towers'
+  stud holes fit the documented (90) if a stud points fore or aft (within ~30 mm); the body's height (one more measured
+  height would fix it); every panel's shape. Not drawn yet: the engine, steering, exhaust, fuel tank, wheel housings,
+  the radiator support, the front sub frame itself.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,

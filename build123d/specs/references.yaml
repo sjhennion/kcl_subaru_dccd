@@ -110,6 +110,15 @@ sources:
       (MT-00899); MT-00897 the assembly. 6MT-8 (general): parts MT-00980. 6MT-14 to 6MT-17: reverse check (MT-00902 to
       MT-00905). 6MT-117 to 6MT-124: fork rods selected by the sleeves' neutral positions (1st-2nd 62.93-63.83 from the
       adapter plate's face; reverse T + 4.8 = 33.50-34.40). CS-5: the 6MT gear shift lever (CS-00218).
+  fsm_2004_bs:
+    title: "2004 Subaru Impreza service manual, Body: Body Structure (BS): datum points and datum dimensions"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11 (06. BODY/11. BODY STRUCTURE 01-03). BS-6: underbody datum points (80) to (94) and what each holds:
+      (82) front crossmember, (83) front suspension, (85) transmission mount, (87) rear differential, (88) rear
+      suspension, (90) and (91) strut mounts, (92) sub frame. BS-12, BS-13: their spacing across, heights from the
+      standard line, spacing along and diagonals (center structure). BS-21: sub frame alignment (STi points starred).
   bearing_listings:
     title: "Wheel bearing listings for the 2004-2007 STi (parts vendors: fastwrx.com, bunnings.com.au; read 2026-12-11)"
     kind: vendor listings
