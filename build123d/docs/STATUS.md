@@ -121,8 +121,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   idlers then put their shaft 60 mm from the main shaft, as drawn. MT-00981 draws another market's 5th and 6th (6th reads
   about 0.84): ours follow the documented 0.971 and 0.756. Simulation: every pair in mesh, a synchroniser locks the selected
   gear; R, N and 1 to 6 in the Simulate tab. This also fixed the direction: the DCCD's case had been driven the way reverse
-  drives it, so the wheels rolled back. Not drawn: needle bearings under the free gears, synchro keys, shift forks, the
-  clutch. Estimates: helix, tooth forms, the idler's side, synchro splines.
+  drives it, so the wheels rolled back. Not drawn: needle bearings under the free gears, synchro keys (the forks and the
+  clutch came later). Estimates: helix, tooth forms, synchro splines (the idler's side, first estimated, is now from a photo).
 - **Power flow view** (2026-12-10; `sim/flow.js`, SPEC.md section 13, `viewer/3d.html`): the Simulate tab's "Show
   power flow" colours each part by the power going through it, as a share of the engine's at the main shaft, with bands
   moving the way it flows; idle parts and housings go dark; hovering a part shows its speed, torque, power and share
@@ -196,6 +196,22 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   system's input now on the flywheel), a dry friction clutch holding 547 N*m at the set load; the Simulate tab's
   clutch pedal takes the clamp off, so shifts can be made smoothly. Not yet: the release lever, its spring and the
   operating cylinder, the pedal's hydraulics, the diaphragm's load curve.
+- **Shift and select mechanism** (2026-12-11; `specs/shifter_2004_2005.yaml`, `drivetrain/shifter.py`): the four fork
+  rods with their forks in the sleeves' grooves (aluminium die castings, 6MT-7) and shifter arms; the striking rod with
+  the interlock arm and reverse interlock arm, whose fingers sit in one shifter arm's notch at a time, and the two
+  interlock blocks, which turn with them but do not slide, so they hold every other arm (MT-00900, MT-00901); the shifter
+  arm shaft (hollow, its pin hole for the gear lever's joint) with the No. 1 selector arm, the No. 2 selector arm's ball
+  in No. 1's slot, the neutral set spring pinching No. 1 back to the 3rd-4th gate (MT-00899); three shift detents
+  (plunger, ball, spring and plug, MT-00898) in the adapter plate's rim, each ball in the middle of three grooves on its
+  rod. Where they run: the fork rods in a column on the right beside the gears (the plate's three bosses, sWKKvqmp4TA
+  05:34; the three detent plugs on the plate's rim, photo 02), the shifter arm shaft above the main shaft (MT-00953 and
+  the rear face, 21:32). The plate photo also put the reverse idler on the left, away from the rods: the gearbox's idler
+  moved there (it had been estimated on the right), and the case's front-left was widened round it. In the Simulate tab
+  each gear now moves its mechanism: the lever across to the gate (both shafts turn, the blocks with them), then along
+  it (the selected rod with its fork, arm and sleeve, and the two shafts). Estimates: all sizes and the exact
+  positions; the shafts' separation, the selector's ball slot and the gate angle (18 degrees). Not drawn: spring pins,
+  the slidable ball bearings, the reverse check mechanism (MT-00902), No. 1's leg to its plunger. Next: the gear lever,
+  its rod, stay and joint, and the reverse check cable.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -249,7 +265,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    ~~the rear drive shafts~~ (2026-12-10, above). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
-4. **Transmission** (agreed 2026-12-09; the main shaft and gears added 2026-12-10, the shifter parts stay out):
+4. **Transmission** (agreed 2026-12-09; the main shaft and gears added 2026-12-10; ~~the shift and select mechanism~~
+   2026-12-11, above; next the gear lever and its linkage):
    ~~step 1, the transmission case's rear end and the oil pump~~ (2026-12-09, above); ~~step 2, the drive
    pinion shaft from the DCCD's sun forward inside a plain hollow driven shaft, its taper bearings in the
    adapter plate, the front hypoid pair, as the front output's simulation body~~ (2026-12-09, above); step 3:

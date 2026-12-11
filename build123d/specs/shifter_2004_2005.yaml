@@ -1,0 +1,95 @@
+# Shift and select mechanism of the 2004-2005 USDM WRX STi 6MT (TY856): fork rods and forks, shifter arms, the striking
+# rod with its interlock arms and blocks, the selector arms and the shifter arm shaft, the neutral set spring, and the
+# detent plungers. The gear lever and its rod, stay and joint outside the case come next.
+#
+# Units mm, degrees; the DCCD's CAD frame (+Z rearward, its case's front face at z = 0, +Y up, +X the car's right).
+# Status: documented (a source states it), figure (read off a drawing, which carries no dimensions), photo, estimate.
+#
+# How it works (service manual 6MT-7 to 6MT-13, MT-00897 to MT-00901; parts MT-00980, 6MT-8): the lever's rod turns and
+# slides the shifter arm shaft. Its No. 1 selector arm drives the No. 2 selector arm's ball, so the striking rod turns
+# when the lever moves across the gate (select) and slides when it moves along it (shift). The interlock arm's finger
+# on the striking rod sits in one shifter arm's notch at a time; each shifter arm is pinned to a fork rod, and each fork
+# rod carries a fork in its synchroniser sleeve's groove. The interlock blocks turn with the finger but do not slide:
+# they sit in the other arms' notches, so only one rod can move ("double meshing" prevented). A plunger with a ball
+# (shift detent) clicks into one of three grooves on each forward rod; a U-shaped leaf spring (neutral set spring)
+# pinches the No. 1 selector arm back to the 3rd-4th gate.
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004, fsm_2004_shift]
+
+layout:
+  # Where they run. photo: the adapter plate's rear face (sWKKvqmp4TA 05:34) has three bosses in a column on the side
+  # away from the reverse idler, beside the drive pinion; the right side of the case (photo 02) shows three plugs in a
+  # column on the plate's rim, the shift detent's plungers (MT-00897 B). figure: MT-00953 and the rear face square on
+  # (sWKKvqmp4TA 21:32) put the shifter arm shaft, with its spring pin hole for the lever's joint, above the main shaft
+  # and to the right. The rest is placed to clear the gears and the case (estimate).
+  fork_rods:                     # forward rods in a column on the right; reverse on the left, over the idler
+    "12": {at: [86, 10], z: [-318, -32]}
+    "34": {at: [86, 38], z: [-318, -32]}
+    "56": {at: [86, 66], z: [-318, -32]}
+    "R": {at: [-64, 146], z: [-318, -238]}
+  rod_d: 16                      # estimate
+  striking_rod: {at: [60, 110], d: 16, z: [-305, 25]}
+  shifter_arm_shaft: {at: [28, 138], d: 16, bore: 9, z: [-30, 192], pin_z: 184}   # hollow (6MT-7); estimate
+  z_interlock: -275              # estimate: the shifter arms' notches, just behind the adapter plate
+  status: photo (sides, the column) / figure (the shaft above the main shaft) / estimate (positions)
+
+interlock:
+  finger_r: 34                   # estimate: from the striking rod's axis to the middle of the shifter arms' notches
+  finger_deg: -90                # the interlock arm points down at the 3rd-4th arm in neutral
+  gate_deg: 18                   # estimate: the striking rod's turn from one gate to the next
+  # the gates in the order the lever crosses them (MT-00899: 1st-2nd, neutral/3rd-4th, 5th-6th, reverse)
+  gates: {"12": -1, "34": 0, "56": 1, "R": 2}
+  reverse_notch_deg: 160         # the reverse shifter arm's notch, toward its rod
+  reverse_band_dz: 8.7           # the reverse arm's notch (and its interlock arm's finger) just behind the forward ones
+  notch: {width: 6.6, depth: 8}  # estimate: across the finger, and along the arm
+  finger: {thickness: 6, width: 7}
+  tip: {width: 8.5, thickness: 16, length: 12}
+  boss_r: 13
+  arm: {width: 8, thickness: 8, hub_r: 11, hub_length: 14}
+  # the forward arms' paths from their rods to their tips (estimate: round the other rods and the reverse driven gear)
+  waypoints: {"12": [[70, 32]], "34": [], "56": [], "R": []}
+  status: documented (what each part does, MT-00900, MT-00901) / estimate (all sizes)
+
+forks:
+  # aluminium die castings (6MT-7). A yoke round the sleeve's side facing the rod, its inner edge in the sleeve's groove
+  # (gearbox_2004_2005.yaml: 6.4 wide, 3.5 deep), an arm to a hub pinned on the rod.
+  yoke_half_deg: 58              # estimate: kept clear of the gears either side
+  yoke_radial: 7                 # beyond the sleeve's outside
+  yoke_thickness: 8
+  pad: {thickness: 6.0, depth: 3.0}
+  arm: {width: 10, thickness: 8}
+  hub: {r: 12, length: 22}
+  status: documented (material, which sleeve) / figure (shape, MT-00980) / estimate (sizes)
+
+selector:
+  # MT-00899: the No. 1 selector arm turns about the shifter arm shaft, the No. 2 about the striking rod. Here a ball on a
+  # post (along the shafts) at the end of No. 2 runs in a slot along No. 1, so No. 1 can turn either way and the ball slide
+  # along it; the slot's floor and roof carry the shift. A U-shaped leaf spring hooked round a support on the striking
+  # rod pinches a lug on No. 1 between its legs: turning No. 1 out of the 3rd-4th gate spreads them. Layers along the
+  # shafts (z), behind the case's bulkhead: support and spring with No. 1's lug, No. 2, the ball in No. 1's slot.
+  ball_from_striking_rod: 14     # estimate
+  boss_r: 12
+  arm_width: 9
+  ball_r: 5
+  neck_r: 3
+  no2_z: [15.5, 25]              # its boss; the striking rod ends with it (a whole travel behind the support)
+  no2_arm_z: [18, 24]
+  ball_z: 34
+  no1_z: [0, 40]                 # its boss on the shifter arm shaft
+  no1_arm_z: [32, 40]
+  slot_block: {width: 16, z: [26, 42], wall: 2}
+  lug: {from: 8, to: 22, width: 16, z: [0, 8]}   # along No. 1 from the shaft
+  support: {r: [8.05, 13], z: [0, 8]}
+  spring: {thickness: 1.6, width: 6, gap: 0.3, reach: 30}
+  status: documented (parts, how the spring works) / figure (MT-00899) / estimate (sizes, the ball's slot)
+
+detent:
+  # MT-00898: spring, plunger, check ball and bowl in each forward rod's plunger, screwed in from the plate's rim
+  z: -312                        # estimate: in the adapter plate's web
+  ball_d: 6.35
+  groove_depth: 1.6
+  plug: {d: 14, head_d: 18, head_h: 6, hex_af: 6}
+  spring: {mean_r_mm: 3.2, wire_d_mm: 1.0, coils: 6, dead_coils: 1}
+  status: documented (parts, MT-00898) / photo (three plugs on the plate's rim) / estimate (sizes)
+# the shifter arm shaft's oil seal (MT-00945 item 15) is in extension_case_2004_2005.yaml with the boss it sits in

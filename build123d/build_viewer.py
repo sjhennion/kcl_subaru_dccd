@@ -89,11 +89,13 @@ GROUP_NAMES = {
     "front_suspension": "Front struts and transverse links",
     "rear_suspension": "Rear struts, lateral and trailing links",
     "clutch": "Clutch and flywheel (pull type, 240 mm)",
+    "shifter": "Shift and select mechanism (forks, rods, interlock)",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
                      "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0,
                      "front_drive_shafts": -16.0, "rear_drive_shafts": 18.0, "front_wheels": -16.0, "rear_wheels": 18.0,
-                     "front_suspension": -16.0, "rear_suspension": 18.0, "clutch": -30.0}
+                     "front_suspension": -16.0, "rear_suspension": 18.0, "clutch": -30.0,
+                     "shifter": -10.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -102,7 +104,7 @@ STAGES = [
     {"id": "dccd", "name": "DCCD", "load": True,
      "groups": ["case", "planetary", "lsd_clutch", "ball_cam", "pilot_clutch", "electromagnet", "front_output"]},
     {"id": "transmission", "name": "Transmission housings", "load": False, "sections": False, "groups": ["transmission", "front_housing"]},
-    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox"],
+    {"id": "gearbox", "name": "Gearbox", "load": True, "sections": False, "groups": ["gearbox", "shifter"],
      "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
     {"id": "transfer_gears", "name": "Transfer gears", "load": True, "groups": ["rear_output", "transfer_driven"]},
     {"id": "extension_case", "name": "Extension case", "load": True, "groups": ["extension"]},
@@ -136,7 +138,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension, clutch):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension, clutch, shifter):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -255,7 +257,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import clutch, clutch_housing, drive_shafts, front_diff, gearbox, suspension, wheels  # noqa: E402
+from drivetrain import clutch, clutch_housing, drive_shafts, front_diff, gearbox, shifter, suspension, wheels  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js", "flow.js"]   # served next to the page
@@ -473,7 +475,7 @@ def main(jobs: int = 4):
         "commit": commit(),
         "models": [
             {"id": "dccd_2004_2005", "name": "2004-05 DCCD (layout model)", "stages": stages,
-             "groups": groups, "parts": parts, "chain": chain_info, "axles": axle_explode.NAMES, "shifts": gearbox.shifts(gearbox.load()), "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
+             "groups": groups, "parts": parts, "chain": chain_info, "axles": axle_explode.NAMES, "shifts": shifter.shifts(), "sim": system, "sim_components": sim_components, "sim_controllers": sim_controllers,
              "facts": [
                  ["Planetary", "Double-pinion, 3 pairs"],
                  ["Teeth", f"sun {pl.sun_teeth}, pinion {pl.pinion_teeth}, ring {pl.ring_teeth} (involute)"],

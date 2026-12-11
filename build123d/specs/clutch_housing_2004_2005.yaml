@@ -16,7 +16,7 @@ adapter_plate:                   # (22): carries the drive pinion's and the main
 clutch_housing:
   wall_mm: 6                     # estimate
   # the chamber behind the bell: [z, right, left, bottom, top]
-  rear_mm: [[-325.6, 118, -118, -88, 201], [-400, 116, -116, -70, 203], [-482, 112, -112, -50, 207]]
+  rear_mm: [[-325.6, 118, -126, -88, 201], [-400, 116, -120, -70, 203], [-482, 112, -112, -50, 207]]   # left: the case's front
   flange_mm: 14                  # at the adapter plate, as deep as the case's front flange is wide
   # the bell's mouth: corners in the joint outline's order; height figure (MT-00981: y -73 to 263), widths and the
   # starter's bulge (left) estimates from photos 01 and 03

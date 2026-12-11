@@ -36,7 +36,7 @@ _FIG = "heights and lengths read off MT-00981 (service manual 6MT-3) at 1.893 mm
 EVIDENCE = {
     "clutch_housing": ("figure", f"Clutch housing: the bell round the clutch and, behind its wall, the front differential's chamber (24); {_FIG} from photos; "
                                  "release fork, starter opening and ribs not drawn"),
-    "adapter_plate": ("figure", f"Adapter plate (22), between the clutch housing and the transmission case: the drive pinion's and main shaft's bearings and the reverse idler shaft sit in it; {_FIG}"),
+    "adapter_plate": ("figure", f"Adapter plate (22), between the clutch housing and the transmission case: the drive pinion's and main shaft's bearings and the reverse idler shaft sit in it, the fork rods and the striking rod's front end run in it, and the shift detents' plugs screw into its rim; {_FIG}"),
     "front_side_retainer_": ("photo", "Front differential side retainer (photo 04: a finned ring): holds the side bearing's cup and the drive shaft's oil seal; sizes estimated"),
     "front_side_seal_": ("estimate", "Drive shaft oil seal in the side retainer; size estimated"),
     "oil_pan": ("figure", f"Oil pan (19) under the transmission case; {_FIG}; round, from the photos"),
@@ -98,6 +98,9 @@ def parts(spec: dict | None = None) -> list[Solid]:
     plate -= Pos(ix, iy, sh["z"][0] - 0.1) * Cylinder(sh["d"] / 2 + 0.05, z1 - sh["z"][0] + 1, align=A)
     for x, y in bolts:
         plate -= Pos(x, y, z0 - 1) * Cylinder(jb["d_mm"] / 2 + 0.25, z1 - z0 + 2, align=A)
+    from drivetrain import shifter_bores                            # the fork rods, the striking rod, the detent plungers
+    for cut in shifter_bores.plate_cuts():
+        plate -= cut
     out.append((plate, "adapter_plate"))
 
     # --- the clutch housing -----------------------------------------------------------------------------

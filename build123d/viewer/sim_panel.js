@@ -4,6 +4,7 @@
  * The page supplies the markup (#sim, #tabs, #inspect ...) and hooks:
  *   onInit(component)   a model with a simulation was loaded (component, or null)
  *   onPose(angles, out, axial) after each step and on reset (angles: body id -> rad; null on reset;
+ *   axial(id): a part's shift along Z (mm); axial.turn(id): its turn about an axis along Z, or null;
  *                       axial: part id -> axial shift in mm along the case axis, or null)
  *   note                text appended to the panel's note
  */
@@ -116,15 +117,20 @@ const AX_CARRIER=['carrier_front','carrier_rear','pinion_pin','carrier_screw','p
 function axialOf(o){
   if(!o||!o.cam)return null;
   const m=$('simAx')&&$('simAx').checked?MAGNIFY:1,L=o.cam.lift*1000*m,F=o.coil.magnetForce||0,A=ARMATURE_GAP_MM*m*F/(F+500);
-  const sh=simModel&&simModel.shifts&&simModel.shifts[UI.gear.toUpperCase()];   // the sleeve that locks the selected gear
-  return id=>{
-    if(sh&&id===sh[0])return sh[1];
+  // the selected gear (shifter.shifts): what slides (the sleeve that locks it, its fork, rod and shifter arm, the striking
+  // rod and the shifter arm shaft with their arms), and what turns into its gate (about the two shafts' axes)
+  const sh=simModel&&simModel.shifts&&simModel.shifts[UI.gear.toUpperCase()],slide=(sh&&sh.slide)||{},turns={};
+  if(sh&&sh.turn)for(const t of sh.turn)for(const p of t.parts)turns[p]={x:t.at[0]/1000,y:t.at[1]/1000,a:t.deg*Math.PI/180};
+  const f=id=>{
+    if(id in slide)return slide[id];
     if(AX_CARRIER.some(x=>id.startsWith(x)))return -L;
     let k=/^lsd_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return -L*k[1]/12;
     if(id.startsWith('cam_ball'))return -L/2;
     if(id==='armature')return A;
     k=/^pilot_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return A*(8-k[1])/8;
     return 0;};
+  f.turn=id=>turns[id]||null;               // a part turned about an axis along Z: {x, y (m), a (rad)}, or null
+  return f;
 }
 function pose(){if(opts.onPose&&simOut)opts.onPose(viewAngles(lastAngles),simOut,axialOf(simOut));}
 // Viewing frame: "Watch from the carrier" subtracts the carrier's angle from every body, so the

@@ -99,6 +99,17 @@ sources:
       (mechanism) CL-00237: the STi's clutch in section, drawn to scale (spring bracket, spring, release lever,
       operating cylinder, flywheel, cover, disc, main shaft, pilot ball bearing, release bearing). CL-8: the STi's
       flywheel conventional (the 2.5 L and 2.0 L turbo's flexible).
+  fsm_2004_shift:
+    title: "2004 Subaru Impreza service manual, 6MT: Shift and Select Mechanism, Reverse Check Mechanism, Shifter Fork and Rod; Control Systems: MT Gear Shift Lever"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11 (08. MECHANISM AND FUNCTION/35. 6MT 03-06; 04. TRANSMISSION/05. 6MT 01, 13, 25; 01. CONTROL SYSTEMS
+      01, 07). 6MT-7 to 6MT-13: detent plunger with a ball under a bowl (MT-00898), forks aluminium die castings, shifter
+      arm shaft hollow, interlock blocks against double meshing (MT-00900, MT-00901), U-shaped neutral set spring
+      (MT-00899); MT-00897 the assembly. 6MT-8 (general): parts MT-00980. 6MT-14 to 6MT-17: reverse check (MT-00902 to
+      MT-00905). 6MT-117 to 6MT-124: fork rods selected by the sleeves' neutral positions (1st-2nd 62.93-63.83 from the
+      adapter plate's face; reverse T + 4.8 = 33.50-34.40). CS-5: the 6MT gear shift lever (CS-00218).
   bearing_listings:
     title: "Wheel bearing listings for the 2004-2007 STi (parts vendors: fastwrx.com, bunnings.com.au; read 2026-12-11)"
     kind: vendor listings

@@ -1156,3 +1156,123 @@ def test_housings_can_be_assembled_round_their_parts():
     # the main shaft's rear bearings enter their bore from the front: nothing ahead of the bulkhead is narrower
     assert gb["main_shaft"]["rear_bearings"]["od"] <= tc["shaft_bores"]["main"]["od_mm"]
 
+
+
+# ---- shift and select mechanism (specs/shifter_2004_2005.yaml) -----------------------------------------------------------
+
+def test_shifter_parts_are_valid_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import shifter
+    parts = drivetrain_group("shifter")
+    assert all(p.is_valid and len(p.solids()) == 1 for p in parts)
+    for p in parts:
+        assert any(p.label.startswith(k) for k in shifter.COLOURS) and any(p.label.startswith(k) for k in shifter.EVIDENCE), p.label
+    assert overlaps(["shifter"], ["gearbox", "transmission", "front_housing", "extension", "transfer_driven", "front_diff", "case",
+                                  "front_output", "rear_output"]) == []
+
+
+def test_shift_forks_sit_in_their_sleeves_grooves():
+    """Each fork's inner edge is in its synchroniser sleeve's groove (the sleeve's own groove, gearbox._synchro)."""
+    from conftest import drivetrain_group
+    from build123d import Pos
+    from dccd.dccd_0405.details import annulus
+    from drivetrain import shifter
+    g = shifter.geometry()
+    by = {p.label: p for p in drivetrain_group("shifter")}
+    for key, sl in g["sleeves"].items():
+        (x, y), ro, c = sl["at"], sl["ro"], sl["c"]
+        groove = Pos(x, y, 0) * annulus(c - 3.2, c + 3.2, ro - 3.5, ro)
+        assert (by[f"shifter_fork_{key.lower()}"] & groove).volume > 300, key
+
+
+def test_interlock_lets_one_rod_move_at_a_time():
+    """In every gate the finger is in that rod's shifter arm's notch, and the interlock blocks are in every other arm's."""
+    from conftest import drivetrain_group
+    from build123d import Pos, Rot
+    from drivetrain import shifter
+    spec, g = shifter.load(), shifter.geometry()
+    I, (sx, sy) = spec["interlock"], g["S"]
+    by = {p.label: p for p in drivetrain_group("shifter")}
+    gates = {"12": "1", "34": "3", "56": "5", "R": "R"}
+    for key, gear in gates.items():
+        turn = g["turn"][key]
+        about = lambda s: Pos(sx, sy, 0) * Rot(0, 0, turn) * Pos(-sx, -sy, 0) * s
+        finger, rfinger = about(by["shifter_interlock_arm"]), about(by["shifter_reverse_interlock_arm"])
+        blocks = about(by["shifter_interlock_block"]) + about(by["shifter_reverse_interlock_block"])
+        for other in shifter.KEYS:
+            zc = g["z_rev"] if other == "R" else g["zi"]
+            r = I["finger_r"]
+            # the notch's middle, as a small box: what sits in it?
+            a = g["notch"][other]
+            probe = shifter._block(g["S"], a, r - 1, r + 2, 2, zc - 1, zc + 1)
+            in_finger = ((finger if other != "R" else rfinger) & probe).volume > 1
+            in_block = (blocks & probe).volume > 1
+            assert in_finger == (other == key) and in_block == (other != key), (key, other, in_finger, in_block)
+    moves = shifter.shifts()
+    assert set(moves) == set("123456R")
+    for gear, m in moves.items():
+        k = shifter.GEAR_KEY[gear].lower()
+        assert {f"shifter_fork_rod_{k}", f"shifter_fork_{k}", f"shifter_arm_{k}", f"gearbox_synchro_sleeve_{k}"} <= set(m["slide"])
+        assert len(set(m["slide"].values())) == 1 and not set(m["slide"]) & set(shifter.BLOCKS)
+        named = set(by) | {f"gearbox_synchro_sleeve_{k}"}
+        assert set(m["slide"]) <= named and all(set(t["parts"]) <= named for t in m["turn"])
+
+
+def test_shift_detents_hold_each_rod_in_three_places():
+    """The ball sits in the middle groove in neutral; the rod's travel to each gear brings the next groove to it."""
+    from conftest import drivetrain_group
+    from build123d import Pos
+    from drivetrain import shifter
+    by = {p.label: p for p in drivetrain_group("shifter")}
+    g = shifter.geometry()
+    for key in ("12", "34", "56"):
+        k = key.lower()
+        rod, ball = by[f"shifter_fork_rod_{k}"], by[f"shifter_plunger_ball_{k}"]
+        t = g["travel"][key]
+        assert (rod & ball).volume == 0
+        for dz in (-t, t):                       # moved by a whole travel, a groove is under the ball again
+            assert (Pos(0, 0, dz) * rod & ball).volume == 0
+        assert (Pos(0, 0, t / 2) * rod & ball).volume > 1      # halfway, the ball rides on the land
+
+
+def test_shift_mechanism_moves_clear_in_every_gear():
+    """Each gear's motion (shifter.shifts), checked by calculation where the shapes are simple (rod and shaft ends in
+    their bores, forks against the gears beside their sleeves) and exactly only for the small parts that move close
+    together (the selected arm's tip through the interlock block, the selector arms against each other)."""
+    from conftest import drivetrain_group
+    from build123d import Pos, Rot
+    from drivetrain import clutch_housing, gearbox, shifter, transmission_case
+    spec, g, gb = shifter.load(), shifter.geometry(), gearbox.load()
+    L, G = spec["layout"], gearbox.geometry(gb)
+    t_max = max(g["travel"].values())
+    plate_front = clutch_housing.load()["adapter_plate"]["z_mm"][0]
+    zb0, zb1 = transmission_case.load()["case"]["bulkhead"]["z_mm"]
+    for k, r in L["fork_rods"].items():                    # rods: through the plate, into the bulkhead's blind bores
+        z0, z1 = r["z"]
+        assert z0 - g["travel"][k] > plate_front + 0.5 and (k == "R" or (zb0 < z1 + g["travel"][k] < -23 - 0.5))
+    assert L["striking_rod"]["z"][0] - t_max > -314 + 0.5                         # its blind bore in the plate
+    assert L["shifter_arm_shaft"]["z"][0] - t_max > L["shifter_arm_shaft"]["z"][0] - 8 + 0.5 and L["shifter_arm_shaft"]["z"][0] + t_max < zb1
+    C = spec["selector"]                                   # the selector arms slide past the spring's support
+    assert C["no2_z"][0] - t_max > C["support"]["z"][1] + 0.5 and C["slot_block"]["z"][0] > L["striking_rod"]["z"][1]
+    F = spec["forks"]
+    for k, sl in g["sleeves"].items():                     # a fork's yoke, slid, against the gears on its sleeve's shaft
+        lo, hi = sl["c"] - F["yoke_thickness"] / 2 - g["travel"][k], sl["c"] + F["yoke_thickness"] / 2 + g["travel"][k]
+        for gear in G["gears"].values():
+            tip = gear["m"] * (gear["z"] / 2 + 1 + gear["x"])
+            if math.dist(gear["at"], sl["at"]) < 1 and tip > sl["ro"] + 0.5:
+                assert gear["face"][1] < lo or gear["face"][0] > hi, (k, gear["face"])
+    by = {p.label: p for p in drivetrain_group("shifter")}
+    S, A = g["S"], g["A"]
+    for gear, m in shifter.shifts().items():
+        posed = {}
+        for tr in m["turn"]:
+            x, y = tr["at"]
+            for lab in tr["parts"]:
+                posed[lab] = Pos(x, y, 0) * Rot(0, 0, tr["deg"]) * Pos(-x, -y, 0) * by[lab]
+        for lab, dz in m["slide"].items():
+            if lab in by:
+                posed[lab] = Pos(0, 0, dz) * posed.get(lab, by[lab])
+        k = shifter.GEAR_KEY[gear].lower()
+        block = "shifter_reverse_interlock_block" if k == "r" else "shifter_interlock_block"
+        assert (posed[f"shifter_arm_{k}"] & posed[block]).volume < 0.05, gear
+        assert (posed["shifter_selector_arm_1"] & posed["shifter_selector_arm_2"]).volume < 0.05, gear

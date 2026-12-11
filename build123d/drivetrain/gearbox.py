@@ -52,7 +52,7 @@ EVIDENCE = {
     "gearbox_drive_gear_": ("documented", f"Drive gear, free on the main shaft until its synchroniser locks it; ratio documented (6MT-2); {_TEETH}; needle bearing not drawn"),
     "gearbox_driven_gear": ("documented", f"Driven gear; ratio documented (6MT-2); {_TEETH}; 1st and 2nd turn free on the driven shaft (needle bearings not drawn), 3rd to 6th are fixed to it"),
     "gearbox_reverse_": ("figure", f"Reverse train: idler gears on their own shaft and the reverse driven gear (2, 23) ({_FIG}); ratio 3.545 documented; "
-                                   "25-tooth idlers put the shaft where the drawing has it; which side of the main shaft is estimated"),
+                                   "25-tooth idlers put the shaft where the drawing has it; on the left, away from the fork rods (the adapter plate, sWKKvqmp4TA 05:34)"),
     "gearbox_synchro_": ("figure", f"Synchroniser: hub, sleeve and blocker rings ({_FIG}); spline teeth and cones estimated; keys and springs not drawn"),
     **{k: v for k, v in transmission_case.EVIDENCE.items() if "driven_shaft" in k},
 }

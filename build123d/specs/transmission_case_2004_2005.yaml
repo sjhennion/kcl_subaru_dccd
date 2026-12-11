@@ -26,8 +26,9 @@ case:
   wall_mm: 5                   # estimate, as the extension case
   bulkhead: {z_mm: [-40, -22]} # estimate: the case's rear wall, ahead of the oil pump cover and the pump's driven gear
   # The shell, front to back: [z, right, left, bottom, top]; figure (MT-00981 at 1.893 mm/pt: the heights; its
-  # bottom drops at the front over the oil pan) / estimate (widths: round the reverse idler at the front, the joint at the rear)
-  shell_mm: [[-294.4, 118, -118, -88, 201], [-205, 118, -118, -88, 191], [-186, 116, -118, -78, 189], [-157, 110, -117, -66, 181],
+  # bottom drops at the front over the oil pan) / estimate (widths: round the reverse idler at the front, on the left, and the
+  # fork rods on the right; the joint at the rear)
+  shell_mm: [[-294.4, 118, -126, -88, 201], [-205, 118, -126, -88, 191], [-186, 116, -121, -78, 189], [-157, 110, -117, -66, 181],
              [-37, 103, -117, -66, 176], [52, 102, -116, -68, 158]]
   front_flange: {width_mm: 15, thickness_mm: 18, bolts: 12}   # figure: MT-00981 (thickness) / estimate (bolts: the photos show
                                # about this many round the joint)
@@ -46,7 +47,7 @@ oil_pump:
   # the centre differential carries the oil pump drive gear (6MT-60 C)
   driven_gear: {teeth: 44, width_mm: 9.7, shaft_d_mm: 12}   # estimate; meshes with the DCCD's 52-tooth drive gear
   angle_deg: 150               # figure: the rotors sit to the side, between the two shafts (MT-00523); left of the
-                               # DCCD seen from the rear (the striking rod's side, as MT-00953)
+                               # DCCD seen from the rear (MT-00953; the shifter arm shaft comes out above the main shaft, on the right)
   rotor: {od_mm: 36, width_mm: 9.8, lobes: 5}   # estimate
   pocket_depth_mm: 10
   cover: {thickness_mm: 5, hull_r_mm: {centre: 54, pump: 28, cup: 38}, hole_d_mm: 60, bolts: 12, bolt_torque_nm: 25}

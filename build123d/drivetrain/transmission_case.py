@@ -174,6 +174,9 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     case -= Pos(pxp, pyp, zb1 - op["pocket_depth_mm"]) * Cylinder(ro + 0.2, op["pocket_depth_mm"] + 1, align=A)
     for x, y in holes:
         case -= Pos(x, y, zj - 21) * Cylinder(c["bolt_hole_d_mm"] / 2, 22, align=A)
+    from drivetrain import shifter_bores                            # the fork rods', striking rod's and shifter arm shaft's bores
+    for cut in shifter_bores.bulkhead_cuts():
+        case -= cut
     out.append((case, "transmission_case"))
 
     # --- the oil pump cover and its cup -----------------------------------------------------

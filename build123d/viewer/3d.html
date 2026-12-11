@@ -405,6 +405,8 @@ function placeParts(){
         const cx=bd.orbits.pivot[0],cy=bd.orbits.pivot[1],dx=x-cx,dy=y-cy,c=Math.cos(phi),s=Math.sin(phi);x=cx+c*dx-s*dy;y=cy+s*dx+c*dy;}
       else th=ang[bd.id]||0;}
     if(r){x+=r[0]*sp/1000;y+=r[1]*sp/1000;}
+    const tn=axial&&axial.turn?axial.turn(i.id):null;   // the shift mechanism: turned into the selected gate
+    if(tn){const c=Math.cos(tn.a),s=Math.sin(tn.a),dx=x-tn.x,dy=y-tn.y;x=tn.x+c*dx-s*dy;y=tn.y+s*dx+c*dy;phi+=tn.a;}
     const c=Math.cos(th),s=Math.sin(th);
     p.position.set(c*x-s*y+axleShift(i),s*x+c*y,b.z+(p.userData.dz+(axial?axial(i.id):0))/1000);
     qTmp.setFromAxisAngle(zAxis,th+phi);p.quaternion.copy(qTmp).multiply(p.userData.bq);}

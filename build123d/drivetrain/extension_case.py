@@ -135,10 +135,18 @@ def parts(spec: dict | None = None, dccd: dict | None = None) -> list[Solid]:
     neck = c["neck"]
     case += Pos(ax, ay, zr) * Cylinder(neck["od_mm"] / 2, neck["end_z_mm"] - zr, align=A)
     for name, b in c["bosses"].items():
-        a = radians(b["angle_deg"])
-        bx, by = b["r_mm"] * cos(a), b["r_mm"] * sin(a)
+        if b.get("axis") == "shifter_arm_shaft":
+            from drivetrain import shifter_bores
+            bx, by = shifter_bores.arm_shaft_xy()
+        else:
+            a = radians(b["angle_deg"])
+            bx, by = b["r_mm"] * cos(a), b["r_mm"] * sin(a)
         case += Pos(bx, by, b["z_mm"][0]) * Cylinder(b["d_mm"] / 2, b["z_mm"][1] - b["z_mm"][0], align=A)
-        case -= Pos(bx, by, b["z_mm"][0] - 1) * Cylinder(b["d_mm"] / 4, b["z_mm"][1] - b["z_mm"][0] + 2, align=A)
+        lead = 10 if "bore_d_mm" in b else 1                                      # a shaft through it starts in the wall ahead
+        case -= Pos(bx, by, b["z_mm"][0] - lead) * Cylinder(b.get("bore_d_mm", b["d_mm"] / 2) / 2, b["z_mm"][1] - b["z_mm"][0] + lead + 1, align=A)
+        if "seal" in b:                                                          # its oil seal's seat, at the outer end
+            sw = b["seal"]["width_mm"]
+            case -= Pos(bx, by, b["z_mm"][1] - sw) * Cylinder(b["seal"]["od_mm"] / 2 + 0.05, sw + 1, align=A)
     # bores: rear bearing cup, washer and oil plate; the shaft through the wall and neck; the seal
     rb = tw["rear"]
     case -= Pos(ax, ay, z1) * Cylinder(rb["cup_od"] / 2, zw + 0.9 + spec["oil_plate"]["thickness_mm"] - z1 + 0.01, align=A)
