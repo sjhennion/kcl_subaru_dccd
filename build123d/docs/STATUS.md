@@ -236,6 +236,12 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   shaft as it comes apart: the flywheel stays on the crankshaft, its ring gear and pilot bearing go forward; behind it
   the crankshaft bolts, the disc, the cover with its pressure plate and diaphragm (riveted, one step), the cover bolts,
   the release collar, bearing and guide sleeve.
+- **On the dyno** (2026-12-11; `sim/dccd_sim.js`, SPEC.md 9.6, the Simulate tab): a Dyno mode for the front and rear
+  outputs, the page's default: each wheel on its own roller that resists by a set torque (Left wheel, Right wheel, N*m
+  at the wheel), at any speed; nothing holds the speed, so it builds while the engine out-pulls the rollers, up to the
+  rev limiter, and a roller resisting more than its wheel gets keeps that wheel still. The Road load mode (the road's
+  speed held, the car as if infinitely heavy) stays for the presets that need it; with it a clutch slips once the
+  engine is held faster than the road lets the gearbox turn. The car itself (mass, drag) is not modelled.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,

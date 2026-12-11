@@ -78,3 +78,31 @@ test("in neutral with the throttle open the engine runs up to its rev limiter an
     assert.ok(r > E.rev_resume_rpm - 100 && r < E.rev_limit_rpm + 100, `at the limiter (${r} rpm after ${t} s)`);
   }
 });
+
+// On the dyno (SPEC.md 9.6): each wheel's roller resists by its own torque; the speed is free.
+function dyno(gear, torque, R, seconds) {
+  const s = new DCCD(merged);
+  s.gear = gear;
+  Object.assign(s.ports.input, { mode: "torque", torque });
+  Object.assign(s.ports.front, { mode: "dyno", left: R[0], right: R[1] });
+  Object.assign(s.ports.rear, { mode: "dyno", left: R[2], right: R[3] });
+  s.setSpeed(0);
+  s.step(seconds);
+  const w = (id) => s.engine.read(`bodies.${id}.speed`) * 30 / Math.PI;
+  return { s, engine: w("clutch.flywheel"), main: w("transmission.main"),
+           wheels: ["front_wheel_left", "front_wheel_right", "rear_wheel_left", "rear_wheel_right"].map((c) => w(`${c}.hub`)) };
+}
+
+test("on the dyno the speed is free: the engine pulls the wheels up against light rollers, the clutch locked", () => {
+  const a = dyno("3", 85, [50, 50, 50, 50], 1), b = dyno("3", 85, [50, 50, 50, 50], 3);
+  assert.ok(Math.abs(a.engine - a.main) < 2 && Math.abs(b.engine - b.main) < 2, "the clutch does not slip");
+  assert.ok(b.engine > a.engine + 1000 && b.wheels.every((v) => v < -20), `speeding up, every wheel rolling forward (${b.wheels})`);
+});
+
+test("on the dyno a roller resisting more than its wheel gets keeps that wheel still, and only that corner", () => {
+  const r = dyno("3", 85, [600, 50, 50, 50], 2);
+  assert.ok(Math.abs(r.wheels[0]) < 3, `the held wheel (${r.wheels[0]} rpm)`);
+  assert.ok(r.wheels[2] < -100 && r.wheels[3] < -100, `the rear wheels turn (${r.wheels})`);
+  const all = dyno("3", 85, [600, 600, 600, 600], 2);
+  assert.ok(all.wheels.every((v) => Math.abs(v) < 3) && Math.abs(all.main) < 50, `every roller too stiff: nothing turns (${all.wheels})`);
+});

@@ -22,14 +22,17 @@ const GEARS=['r','n','1','2','3','4','5','6'],gearName=g=>g==='r'?'Reverse':g===
 const CRANK={title:'Engine',sub:'the crankshaft, on the flywheel: the engine drives here, through the clutch to the main shaft. At 0 the throttle is shut and it idles at 700 rpm; its limiter cuts the fuel at 7,900 rpm; it lifts off while you shift',modes:['torque','speed']};
 const PORTS={
   input:{title:'Main shaft',sub:'the gearbox\'s input, from the clutch: the engine drives here',modes:['torque','speed']},
-  front:{title:'Front output',sub:'sun gear, through the drive pinion shaft and front differential (3.9:1, APTRAC) to both front wheels; set at the sun, shared between the wheels',modes:['load','speed','torque']},
-  rear:{title:'Rear output',sub:'carrier, through the transfer gears (1:1), propeller shaft and rear differential (3.9:1, LSD) to both rear wheels; set at the carrier, shared between the wheels',modes:['load','speed','torque']}};
-const MODE={torque:'Torque',speed:'Speed',load:'Road load'};
+  front:{title:'Front output',sub:'sun gear, through the drive pinion shaft and front differential (3.9:1, APTRAC) to both front wheels; on the dyno each wheel\'s roller resists by its own torque, at the wheel; otherwise set at the sun, shared between the wheels',modes:['dyno','load','speed','torque']},
+  rear:{title:'Rear output',sub:'carrier, through the transfer gears (1:1), propeller shaft and rear differential (3.9:1, LSD) to both rear wheels; on the dyno each wheel\'s roller resists by its own torque, at the wheel; otherwise set at the carrier, shared between the wheels',modes:['dyno','load','speed','torque']}};
+const MODE={torque:'Torque',speed:'Speed',load:'Road load',dyno:'Dyno'};
 const SLIDERS={ // per mode: [key, label, min, max, step, unit]
   torque:{input:[['torque','Engine torque',-100,400,5,'N·m']],out:[['torque','Load torque',0,1500,10,'N·m']]},
   speed:[['speed','Speed',0,3000,10,'rpm']],inspeed:[['speed','Speed',0,7500,25,'rpm']],
-  load:[['road','Road speed',0,3000,5,'rpm'],['grip','Grip',0,3000,5,'N·m']]};
+  load:[['road','Road speed',0,3000,5,'rpm'],['grip','Grip',0,3000,5,'N·m']],
+  dyno:[['left','Left wheel',0,1000,5,'N·m'],['right','Right wheel',0,1000,5,'N·m']]};
 const PRESETS=[
+  // On a chassis dyno: each wheel on its own roller, resisting by a set torque; the speed builds while the engine out-pulls them.
+  {id:'dyno',name:'Dyno: 3rd, 50 N·m at each wheel',ui:{gear:'3',input:{mode:'torque',torque:85},front:{mode:'dyno',left:50,right:50},rear:{mode:'dyno',left:50,right:50},coil:0,dial:0}},
   {id:'cruise',name:'Cruising, open',ui:{gear:'3',input:{mode:'torque',torque:85},front:{mode:'load',road:955,grip:2000},rear:{mode:'load',road:955,grip:2000},coil:0,dial:0}},
   {id:'reverse',name:'Reversing',ui:{gear:'r',input:{mode:'torque',torque:40},front:{mode:'load',road:200,grip:2000},rear:{mode:'load',road:200,grip:2000},coil:0,dial:0}},
   {id:'ice',name:'Front wheels on ice, open',ui:{gear:'3',input:{mode:'speed',speed:1775},front:{mode:'load',road:955,grip:30},rear:{mode:'load',road:955,grip:2000},coil:0,dial:0}},
@@ -50,7 +53,7 @@ let ecuDoc=null;                           // the model's controller document, i
 const MECH={gate:{},slid:'n',s:0,engaged:'n'};let shiftTween=null,gateItems=null;UI.shiftTime=0.6;
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
-function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000};UI.coil=0;UI.pedal=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
+function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000,left:50,right:50};UI.coil=0;UI.pedal=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
 function ecuOut(){return ecuDoc?DCCDECU.evaluate(ecuDoc,UI.ecu):null;}
 function byEcu(){return !!ecuDoc&&UI.control==='ecu';}
 function dialText(){const l=ecuDoc.manual.levels[UI.ecu.dial];return l?l.lock_pct+' % lock':'–';}
@@ -127,7 +130,7 @@ function pushPorts(){
   if(sim.hasGears)sim.gear=MECH.engaged;
   sim.pedal=UI.pedal/100;
   for(const k in PORTS){const u=UI[k],p=sim.ports[k],d=k==='input'?1:roll();
-    p.mode=u.mode;p.torque=k==='input'?u.torque:-d*u.torque;p.speed=d*u.speed*RPM;p.roadSpeed=d*u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
+    p.mode=u.mode;p.left=u.left;p.right=u.right;p.torque=k==='input'?u.torque:-d*u.torque;p.speed=d*u.speed*RPM;p.roadSpeed=d*u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
   sim.coil.duty=byEcu()?ecuOut().duty:UI.coil/100;sim.coil.switched=UI.pwm.sw;sim.coil.frequency=+UI.pwm.f;
 }
 // Which way the car rolls in the selected gear: the outputs' sliders are speeds in that direction.
@@ -235,7 +238,7 @@ function initSim(m){
   applyPreset(PRESETS[0].id);
   const lsd=doc.elements.find(e=>e.id==='lsd'),cam=doc.elements.find(e=>e.id==='cam'),rd=doc.elements.find(e=>e.id==='rear_diff.lsd_left');
   const stubs=(m.sim.components||[]).filter(c=>c.status==='stub').length;
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated.'+(m.sim.format==='drivetrain-system/1'?(sim.clutchEl?' The engine drives the flywheel; the clutch (a dry plate, its clamp the diaphragm\'s set load less what the pedal takes off) drives the main shaft, and the selected gear is locked to its shaft by a synchroniser that does not slip: press the pedal to shift smoothly.':' The engine drives the main shaft; the selected gear is locked to its shaft by a synchroniser that does not slip (the clutch is not modelled, so a shift is sudden).')+' The rear path runs through the transfer gears (1:1, helical; they reverse its direction), the propeller shaft'+(rd?' and the rear differential (hypoid 3.9:1; its mechanical LSD clamps a pack on each side with a cam the case torque winds, plus a spring preload: estimated cam angle and friction)':'')+(stubs?'; the '+stubs+' stages beyond, out to the tyres, are stubs until built, so the outputs end in road loads':'; the drive shafts, hubs, wheels and tyres beyond, the tyres on road loads')+(rd?', one per wheel':'')+'.':'')+' The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated.'+(m.sim.format==='drivetrain-system/1'?(sim.clutchEl?' The engine drives the flywheel; the clutch (a dry plate, its clamp the diaphragm\'s set load less what the pedal takes off) drives the main shaft, and the selected gear is locked to its shaft by a synchroniser that does not slip: press the pedal to shift smoothly.':' The engine drives the main shaft; the selected gear is locked to its shaft by a synchroniser that does not slip (the clutch is not modelled, so a shift is sudden).')+' The rear path runs through the transfer gears (1:1, helical; they reverse its direction), the propeller shaft'+(rd?' and the rear differential (hypoid 3.9:1; its mechanical LSD clamps a pack on each side with a cam the case torque winds, plus a spring preload: estimated cam angle and friction)':'')+(stubs?'; the '+stubs+' stages beyond, out to the tyres, are stubs until built, so the outputs end in road loads':'; the drive shafts, hubs, wheels and tyres beyond, the tyres on road loads')+(rd?', one per wheel':'')+'.':'')+' The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip). Dyno: each wheel on its own roller, which resists by its set torque whatever the speed (smoothed through standstill, so a wheel the drive cannot turn stays still); the speed is free, so it builds while the engine out-pulls the rollers, up to the rev limiter.'+(opts.note||'');
 }
 
 function sample(o){return {t:o.t,gear:o.gear==='r'?-1:+o.gear||0,rpm_main:o.rpm.input,torque_main:o.torque.input,rpm_input:o.case.speed/RPM,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,

@@ -453,6 +453,16 @@ control holds. So in neutral the engine idles, or runs to the limiter, instead o
 inertia is the flywheel's (the crankshaft's and the pistons' are not added). The gearbox has no drag: with the pedal
 down in neutral its free side keeps its speed.
 
+### 9.6 On the dyno
+
+`dccd_sim.js` has a port mode `dyno` for the front and rear outputs, set with `left` and `right` (N·m): each wheel on
+its own roller, which resists its turning by that torque at the wheel, at any speed. It sets each wheel's port (the
+pair behind the output, `<output>_left` and `<output>_right`) to `load` with `road_speed` 0, `grip` the torque and
+`stiffness` the torque / 0.2 rad/s: the resistance is smoothed through standstill, so a wheel the drive cannot turn stays
+still. A single output port (the DCCD alone) takes the sum, brought to the member. Nothing holds the speed: it builds
+while the engine out-pulls the rollers (up to the rev limiter, section 9.5) and falls while they out-pull it. The car
+itself (its mass, drag) is not modelled.
+
 ## 10. Conformance
 
 `conformance/scenarios.json` lists scenarios. Each has:

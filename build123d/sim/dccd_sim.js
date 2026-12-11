@@ -33,8 +33,13 @@
   // its synchronisers (`transmission.dog_<gear>`, a clutch on the input `transmission.gear_<gear>`).
   var MAIN = "transmission.main", DOG = /^transmission\.dog_(\w+)$/, HOLD = 20000;   // N*m: a locked gear does not slip
   function defaultPort(mode) {
-    return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05 };
+    return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05, left: 0, right: 0 };
   }
+  // Dyno mode (SPEC.md 9.6): each wheel on its own roller, which resists its turning with a torque (N*m at the wheel)
+  // that does not depend on the speed; nothing holds the speed. As a road load on a road standing still, smoothed
+  // through zero over DYNO_SLIP (rad/s at the wheel) so that a wheel the drive cannot turn stands still.
+  var DYNO_SLIP = 0.2;
+  function dynoPort(R) { var g = Math.max(R, 0); return { mode: "load", road_speed: 0, grip: Math.max(g, 1e-6), stiffness: Math.max(g, 1) / DYNO_SLIP }; }
 
   /** Body speeds per unit speed of `member` with every clutch and cam held: the drivetrain turning as
    *  one (each differential locked, `gear` selected; in neutral the main shaft stands). Least squares over the rows N_a - N_b of every element between two
@@ -155,6 +160,11 @@
       var list = this.portsOf[id];
       var P = this.ports[id];
       if (id === "input" && P.mode === "torque" && this.engineTorque != null) P = Object.assign({}, P, { torque: this.engineTorque });
+      if (P.mode === "dyno") {                               // each wheel's own roller; a single port takes both
+        for (var j = 0; j < list.length; j++)
+          this.engine.setPort(list[j], dynoPort(list.length > 1 ? (/_left$/.test(list[j]) ? P.left : P.right) : (P.left + P.right) / Math.abs(this.portFactor[list[j]])));
+        continue;
+      }
       for (var i = 0; i < list.length; i++)
         this.engine.setPort(list[i], toEngine(P, this.portFactor[list[i]], 1 / list.length));
     }
