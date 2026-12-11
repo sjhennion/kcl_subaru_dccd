@@ -337,8 +337,8 @@ components and stubs gives exactly the results of its real components. The 2004-
 carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaft.json`: one rigid
 body on the driven gear's axis, splined 1:1 to it), the rear differential (`components/rear_diff.json`:
 the pinion bolted 1:1 to the shaft; section 9.1), the front differential (`components/front_diff.json`:
-the drive pinion shaft splined 1:1 to the sun; section 9.2), and stubs for every stage beyond, out to
-the tyres: one per side past each differential (`front_axle_left`, `rear_wheel_left`, ...), so the
+the drive pinion shaft splined 1:1 to the sun; section 9.2), the four drive shafts (`components/front_axle_left.json`
+and so on; section 9.3), and stubs for the hubs, wheels and tyres beyond them (`front_wheel_left`, ...), so the
 system's wheel ports are `front_left`, `front_right`, `rear_left` and `rear_right`.
 
 The system's `coordinates` are the root's, then each built stage's own less the body its connection
@@ -403,6 +403,19 @@ service manual 6MT-36 to 6MT-41). Bodies: `pinion` (on the DCCD's axis), and on 
   sides' torques differ by 2 mu T / sin(2 beta): with capacity mu r_eff F per side, lead = r_eff sin(2 beta).
   `preload` is the Belleville spring's initial torque. Bias about 1.7 (mu 0.1, an estimate; beta 25 degrees
   from the cams' drawn lift).
+
+### 9.3 The drive shafts
+
+Each shaft (`components/<axle>_axle_<side>.json`, from `drivetrain/drive_shafts.py`) has five turning bodies:
+`doj` (the DOJ's race and stem, about the differential's axle), `doj_cage` (its cage and balls), `shaft` (the
+shaft with both inner races), `bj_cage` and `bj` (the BJ's race and stub, about the hub's axis), plus `ground`
+for the boots. Each body has its own `axis` through its `origin`: the races' along X, the shaft's along its
+line (the front shafts lean 6 degrees forward to their hubs), the cages' along the line halving the angle
+between the race and the shaft, where constant-velocity joints hold their balls. `ratio` relations of 1 tie
+them all to `doj`, the one coordinate, which the system joins 1:1 to the differential's output (`in`); the
+wheel's stub joins `bj` (`out`). So a shaft adds inertia but no freedom. The boots are `ground`: they turn
+with the shaft, but being round about their bent axis they look the same at every angle, and their mass
+is small.
 
 ## 10. Conformance
 

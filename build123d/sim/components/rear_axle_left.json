@@ -1,0 +1,206 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "rear_axle_left",
+ "name": "Rear left drive shaft: DOJ87 + BJ87 (2004-2005 STi)",
+ "frame": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; each body turns about its own `axis` through `origin`"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "doj"
+ ],
+ "bodies": [
+  {
+   "id": "doj",
+   "inertia": 0.002550541528224671,
+   "mass": 2.498754466923714,
+   "axis": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "origin": [
+    -0.181,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_drive_shaft_left_boot_band_doj_large",
+    "rear_drive_shaft_left_doj_baffle_plate",
+    "rear_drive_shaft_left_doj_circlip",
+    "rear_drive_shaft_left_doj_outer_race",
+    "rear_drive_shaft_left_stem_circlip"
+   ]
+  },
+  {
+   "id": "doj_cage",
+   "inertia": 0.0002073558603651192,
+   "mass": 0.26109855443670094,
+   "axis": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "origin": [
+    -0.181,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_drive_shaft_left_doj_balls",
+    "rear_drive_shaft_left_doj_cage"
+   ]
+  },
+  {
+   "id": "shaft",
+   "inertia": 0.00023677932482381038,
+   "mass": 2.1892670078481165,
+   "axis": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "origin": [
+    -0.181,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_drive_shaft_left_bj_circlip",
+    "rear_drive_shaft_left_bj_inner_race",
+    "rear_drive_shaft_left_boot_band_bj_small",
+    "rear_drive_shaft_left_boot_band_doj_small",
+    "rear_drive_shaft_left_doj_inner_race",
+    "rear_drive_shaft_left_doj_snap_ring",
+    "rear_drive_shaft_left_shaft"
+   ]
+  },
+  {
+   "id": "bj_cage",
+   "inertia": 0.0001366408420071463,
+   "mass": 0.1883457262514023,
+   "axis": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "origin": [
+    -0.6415,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_drive_shaft_left_bj_balls",
+    "rear_drive_shaft_left_bj_cage"
+   ]
+  },
+  {
+   "id": "bj",
+   "inertia": 0.0022848030468317734,
+   "mass": 2.637680698384163,
+   "axis": [
+    1.0,
+    -0.0,
+    -0.0
+   ],
+   "origin": [
+    -0.6415,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_drive_shaft_left_bj_baffle_plate",
+    "rear_drive_shaft_left_bj_outer_race",
+    "rear_drive_shaft_left_boot_band_bj_large"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "rear_drive_shaft_left_boot_bj",
+    "rear_drive_shaft_left_boot_doj"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "doj_cage",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "shaft",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "bj_cage",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "bj",
+   "ratio": 1
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "doj",
+   "role": "the DOJ's stem, splined into the differential's side gear",
+   "via": {
+    "kind": "spline",
+    "part": "rear_drive_shaft_left_doj_outer_race",
+    "outside": "rear differential left side gear"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "bj",
+   "role": "the BJ's stub, splined into the hub",
+   "via": {
+    "kind": "spline",
+    "part": "rear_drive_shaft_left_bj_outer_race",
+    "outside": "rear left hub"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/drive_shafts_2004_2005.yaml",
+  "documented": "joint sizes, shaft diameter and bare length (service manual 2004 DS-3, DS-4); parts (DS-6, DS-7)",
+  "estimate": "the hubs' places, the joints' insides, the boots; inertia from the CAD parts (steel)",
+  "angle_deg": 0.0,
+  "plunge_mm": 43.0,
+  "joint_centres_mm": [
+   [
+    -181.0,
+    115.4,
+    2056.93
+   ],
+   [
+    -641.5,
+    115.4,
+    2056.93
+   ]
+  ]
+ }
+}

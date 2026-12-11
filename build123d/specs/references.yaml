@@ -28,7 +28,12 @@ sources:
       STi shaft two pieces, three joints, flange-coupling intermediate joint, centre bearing. DS-5/DS-15:
       flange yoke to rear differential 38 N.m (T1), centre bearing to body 52 N.m (T2); sleeve yoke into the
       transmission. DS-3/DS-4: front drive shaft (STi) BJ92+DOJ87, 28 mm, 250 mm; rear drive shaft (STi)
-      BJ87+DOJ87, 25 mm, 295.2 mm, one identification protrusion (same both sides).
+      BJ87+DOJ87, 25 mm, 295.2 mm, one identification protrusion (same both sides). Read again 2026-12-10 for
+      the drive shafts (specs/drive_shafts_2004_2005.yaml): the "axle length" is the bare shaft between the
+      boots' bands (DS-00199 (D), DS-00224 (2)); both figures are half sections not to scale along the shaft;
+      DS-00199 (B) draws the early front DOJ on a stub axle. DS-6 (DS-00202, front axle, SFJ type) and DS-7
+      (DS-00222, rear axle): the parts lists (circlip, baffle plates, outer race, snap ring, inner race, six
+      balls, cage, circlip, boot bands, boots, BJ assembly; hub, bearing, housing, tone wheel, axle nut).
   fsm_2004_di:
     title: "2004 Subaru Impreza service manual, Chassis: Differentials (DI), and Mechanism and Function: Rear Differential, LSD"
     kind: Subaru factory service manual, 2004 model year
@@ -51,7 +56,7 @@ sources:
     note: >
       Read 2026-12-08. STi 6MT: final reduction front and rear hypoid 3.900, transfer helical 1.000; tyres
       225/45R17 90W; curb weight 863 kg front, 613 kg rear (1,476 kg); tread 1,490 mm front, 1,485 mm rear
-      (STi column); rear differential oil 1.0 L.
+      (STi column); rear differential oil 1.0 L; wheelbase 2,525 mm (sedan).
   user_manuals_2026_12:
     title: "Subaru service manual sections supplied by the user (2026-12-08): 6MT Manual Transmission and Differential (132 pp), 6MT Diagnostics (58 pp), Control Systems (50 pp), Wiring System (198 pp)"
     kind: Subaru factory service manual sections; PDFs made Feb 2006, contents for the 2004-2005 box

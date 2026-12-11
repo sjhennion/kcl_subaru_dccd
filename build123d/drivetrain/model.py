@@ -30,7 +30,9 @@ def _without_waffle(spec):
 # and COLOURS). Group names differ from part labels: the glTF export keys on both.
 STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "propshaft": "propshaft",
                  "rear_diff": "rear_diff", "rear_diff_housing": "rear_diff_housing",
-                 "transmission": "transmission_case", "gearbox": "gearbox", "front_housing": "clutch_housing", "front_diff": "front_diff"}
+                 "transmission": "transmission_case", "gearbox": "gearbox", "front_housing": "clutch_housing", "front_diff": "front_diff",
+                 "front_drive_shafts": "drive_shafts:front", "rear_drive_shafts": "drive_shafts:rear"}
+# A value "module:arg" builds the group with module.parts(arg) (one module, several groups).
 DCCD_MODULE = "dccd.dccd_0405.assembly"
 
 
@@ -44,8 +46,9 @@ def _paint(members, colours):
 
 
 def _stage(module):
+    module, _, arg = module.partition(":")
     m = importlib.import_module(f"drivetrain.{module}")
-    return _paint(m.parts(), m.COLOURS)
+    return _paint(m.parts(arg) if arg else m.parts(), m.COLOURS)
 
 
 def builders(dccd_spec=None) -> dict:
@@ -77,7 +80,7 @@ def fingerprints() -> dict:
     out = {}
     for name in names():
         module = STAGE_MODULES.get(name)
-        out[name] = dccd if module is None else cache.digest(cache.fingerprint([f"drivetrain.{module}"]), paint)
+        out[name] = dccd if module is None else cache.digest(cache.fingerprint([f"drivetrain.{module.partition(':')[0]}"]), paint)
     return out
 
 

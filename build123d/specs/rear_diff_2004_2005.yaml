@@ -120,7 +120,7 @@ case:                            # the differential case, mechanical LSD type: t
                                  # Phillips heads)
   journal_od_mm: 49.9            # estimate: under the side bearings
   journal_x_mm: [-82, 82]        # the journals' outer ends (left, right), from the case's centre: past the side bearings
-  bore_d_mm: 32                  # estimate: the side gear hubs pass through
+  bore_d_mm: 40.4                # estimate: the side gear hubs pass through
   status: figure (halves, flanges, window, grooves, screws) / estimate (sizes)
 
 side_bearings:
@@ -161,11 +161,12 @@ lsd:                             # documented: DI-9 to DI-14 (construction, oper
                                  # estimate: a differential's usual 22.5 degrees, a long addendum on the 10-tooth
                                  # pinion; the cone distance (30.1) puts the side gears' teeth inside their 64 mm rim
   pinion_mate: {teeth: 10, bore_mm: 16.2, back_sphere_r_mm: 31.5}   # estimate: 10 teeth (DI-11 is schematic)
-  side_gear: {teeth: 14, od_mm: 58, rim_from_center_mm: 17, back_mm: 32, bore_mm: 22, hub_od_mm: 31.8,
+  side_gear: {teeth: 14, od_mm: 58, rim_from_center_mm: 17, back_mm: 32, bore_mm: 32, hub_od_mm: 40,
               rim_slots: {count: 6, width_mm: 9, depth_mm: 5.2, from_center_mm: 19}}
                                  # estimate: 14 teeth; the rim carries the friction and spring disks' tabs (DI-10:
                                  # 4 or 6 lugs; 6 here) where the disks sit, past the teeth's heel; its size from the
-                                 # disks' bore (below); bore: the rear drive shaft's spline (DI-22, DI-24)
+                                 # disks' bore (below); bore: the rear drive shaft's spline (DI-22, DI-24), 32 mm:
+                                 # the DOJ stem's spline (figure: DS-00224 draws it about 33 across)
   # Per side, from the pressure ring outward (figure: DI-11's order on both sides): friction plate, friction disk,
   # friction plate, friction disk, spring disk, spring plate, then the case wall. Plates turn with the case,
   # disks with the side gear, so only the faces between a plate and a disk slip: four a side.
@@ -178,7 +179,7 @@ lsd:                             # documented: DI-9 to DI-14 (construction, oper
   spring: {thickness_mm: 1.6, dish_mm: 0.4}   # spring plates and disks are Belleville springs (DI-10): dished
                                  # (estimate: thickness and dish)
   gap_mm: 0.2
-  thrust_washer: {id_mm: 32.4, od_mm: 56, thickness_mm: 1.4}   # between side gear and case (DI-10); inside the side gear's rim
+  thrust_washer: {id_mm: 40.6, od_mm: 56, thickness_mm: 1.4}   # between side gear and case (DI-10); inside the side gear's rim; round its hub
   status: documented (construction, operation, part kinds) / estimate (sizes, counts)
 
 simulation:

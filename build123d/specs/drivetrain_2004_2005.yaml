@@ -57,26 +57,36 @@ stages:
       slopes as a clutch per side clamped by the case's torque, plus the Belleville spring's initial torque.
     evidence_needed: [APTRAC cam lift, follower length and preload, tooth counts as 39/10 (3.900 documented)]
   front_axle_left:
-    status: stub
-    stands_for: left front drive shaft (inner and outer CV joints)
-    connects: {to: front_diff.left, kind: spline}
-    evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
+    status: modelled
+    spec: specs/drive_shafts_2004_2005.yaml
+    component: sim/components/front_axle_left.json
+    stands_for: left front drive shaft (DOJ inboard, BJ outboard)
+    connects: {to: front_diff.left, kind: spline, body: doj,
+               via: "the DOJ's stem splined into the front differential's left face cam"}
+    note: >
+      Built (drivetrain/drive_shafts.py): service manual 2004 DS-3, STi BJ92+DOJ87, 28 mm shaft, 250 mm between the boots' bands; the DOJ's stem into the APTRAC's face cam (late MY04 on: no stub axle). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
+      race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   front_axle_right:
-    status: stub
-    stands_for: right front drive shaft (inner and outer CV joints)
-    connects: {to: front_diff.right, kind: spline}
-    evidence_needed: [shaft lengths and diameters, spline counts, CV joint type]
+    status: modelled
+    spec: specs/drive_shafts_2004_2005.yaml
+    component: sim/components/front_axle_right.json
+    stands_for: right front drive shaft (DOJ inboard, BJ outboard)
+    connects: {to: front_diff.right, kind: spline, body: doj,
+               via: "the DOJ's stem splined into the front differential's right face cam"}
+    note: >
+      Built (drivetrain/drive_shafts.py): service manual 2004 DS-3, STi BJ92+DOJ87, 28 mm shaft, 250 mm between the boots' bands; the DOJ's stem into the APTRAC's face cam (late MY04 on: no stub axle). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
+      race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   front_wheel_left:
     status: stub
     stands_for: left front hub, wheel and tyre
-    connects: {to: front_axle_left.shaft, kind: spline}
+    connects: {to: front_axle_left.bj, kind: spline}
     port: {id: front_left, role: "left front tyre on the road (road load until the tyres are built)"}
     recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
     evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
   front_wheel_right:
     status: stub
     stands_for: right front hub, wheel and tyre
-    connects: {to: front_axle_right.shaft, kind: spline}
+    connects: {to: front_axle_right.bj, kind: spline}
     port: {id: front_right, role: "right front tyre on the road (road load until the tyres are built)"}
     recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
     evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
@@ -141,25 +151,35 @@ stages:
       2005: the 2004 manual's mechanical LSD is documented; whether 2005 USDM cars kept it is not yet
       checked against a 2005 source.
   rear_axle_left:
-    status: stub
+    status: modelled
+    spec: specs/drive_shafts_2004_2005.yaml
+    component: sim/components/rear_axle_left.json
     stands_for: left rear drive shaft (DOJ inboard, BJ outboard)
-    connects: {to: rear_diff.left, kind: spline}
-    evidence_needed: [shaft lengths and diameters, spline counts]
+    connects: {to: rear_diff.left, kind: spline, body: doj,
+               via: "the DOJ's stem splined into the rear differential's left side gear"}
+    note: >
+      Built (drivetrain/drive_shafts.py): service manual 2004 DS-4, STi BJ87+DOJ87, 25 mm shaft, 295.2 mm between the bands, one identification ring, the same both sides; the DOJ's stem into the side gear (DI-22, DI-24). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
+      race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   rear_axle_right:
-    status: stub
+    status: modelled
+    spec: specs/drive_shafts_2004_2005.yaml
+    component: sim/components/rear_axle_right.json
     stands_for: right rear drive shaft (DOJ inboard, BJ outboard)
-    connects: {to: rear_diff.right, kind: spline}
-    evidence_needed: [shaft lengths and diameters, spline counts]
+    connects: {to: rear_diff.right, kind: spline, body: doj,
+               via: "the DOJ's stem splined into the rear differential's right side gear"}
+    note: >
+      Built (drivetrain/drive_shafts.py): service manual 2004 DS-4, STi BJ87+DOJ87, 25 mm shaft, 295.2 mm between the bands, one identification ring, the same both sides; the DOJ's stem into the side gear (DI-22, DI-24). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
+      race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   rear_wheel_left:
     status: stub
     stands_for: left rear hub, wheel and tyre
-    connects: {to: rear_axle_left.shaft, kind: spline}
+    connects: {to: rear_axle_left.bj, kind: spline}
     port: {id: rear_left, role: "left rear tyre on the road (road load until the tyres are built)"}
     evidence_needed: [as the front wheels]
   rear_wheel_right:
     status: stub
     stands_for: right rear hub, wheel and tyre
-    connects: {to: rear_axle_right.shaft, kind: spline}
+    connects: {to: rear_axle_right.bj, kind: spline}
     port: {id: rear_right, role: "right rear tyre on the road (road load until the tyres are built)"}
     evidence_needed: [as the front wheels]
 

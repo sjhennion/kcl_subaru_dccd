@@ -145,8 +145,22 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   to `out/overlays/`): cuts the model in a drawing's plane and draws its outline over the drawing at the
   drawing's scale, so every part's size, shape and place is checked against it at once. Done for MT-00928;
   MT-00981 (the whole 6MT), DI-00330 (the rear differential) and the DCCD drawing to follow. Needs PyMuPDF.
+- **Drive shafts** (2026-12-10; `specs/drive_shafts_2004_2005.yaml`, `drivetrain/drive_shafts.py`): four shafts,
+  a DOJ at the differential and a Birfield joint (BJ) at the hub. Documented (service manual 2004 DS-3, DS-4): front
+  BJ92+DOJ87, 28 mm, 250 mm between the boots' bands; rear BJ87+DOJ87, 25 mm, 295.2 mm, one identification ring,
+  the same both sides; the parts list (DS-6, DS-7); the wheelbase and treads (SPC). The size codes are the races'
+  diameters, which scale DS-00199 and DS-00224 (half sections, not to scale along the shaft) for the joints',
+  stems' and stubs' proportions. The joints are built at the shafts' angle (front 6 degrees, rear straight): the
+  balls in the plane halving it, in straight grooves (DOJ) or arc grooves whose centres sit either side of the
+  joint (BJ), held by the cages. The DOJ's stem plugs into the face cam (front: late MY04 on, no stub axle; the
+  manual still draws the early stub axle) or the side gear (rear; its bore widened to 32 mm for the stem).
+  Estimates: the hubs' places (treads, +53 wheels), the joints' insides, and the boots, whose drawn reach (about
+  0.8 of it) lets the documented shafts fit between the hubs and the seals with each DOJ near mid travel (43 of
+  24 to 66 mm). Simulation: one component per shaft, its races, cages and shaft each turning about its own axis
+  at the same speed, in place of the stubs; the boots are drawn still (round about their bent axis). The Front
+  and Rear diff sliders take the shafts off first.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
-  tyres; stages not yet built are massless 1:1 stubs that change no result.
+  tyres; stages not yet built (now the hubs, wheels and tyres) are massless 1:1 stubs that change no result.
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
   extension case, one glTF file each in the same frame. The 3D page's parts panel switches stages on
   and off; a stage with `load: false` is fetched only when switched on. A new stage (propshaft, rear
@@ -195,8 +209,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    and case (case halves, pressure rings with lugs and V cams, plates and disks with their tabs, Belleville
    springs; the simulation's cam angle and counts with them)~~, ~~bearings as cups, cones and rollers, the
    flange's bolts, the hex nut~~. Then:
-   the rear drive shafts (the photos show them: a DOJ at the differential,
-   its stub splined into the side gear, a Birfield joint at the hub). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
+   ~~the rear drive shafts~~ (2026-12-10, above). Open: the LSD's cam angle, plate counts and initial torque (a bench or on-car check of the
    initial torque would set the last); the hypoid offset; whether 2005 USDM cars kept the mechanical
    LSD (no 2005 source read yet).
 4. **Transmission** (agreed 2026-12-09; the main shaft and gears added 2026-12-10, the shifter parts stay out):
@@ -206,7 +219,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    ~~3a, the APTRAC front differential with its side bearings, the front split into left and right~~
    (2026-12-10, above); ~~the main shaft, gears and reverse~~ (2026-12-10, above); ~~3b, the housings~~ (2026-12-10, above). One measured
    width of the case or the bellhousing, or a photo from straight above, would set the widths. Next here: the clutch and flywheel
-   (shifts are sudden without them), the drive shafts.
+   (shifts are sudden without them); ~~the drive shafts~~ (2026-12-10, above). A measured overall length of a front or rear
+   shaft, or the distance between the differential's seals, would replace the boots' estimate.
 
 ## Conventions
 

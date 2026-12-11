@@ -93,6 +93,6 @@ test("merging refuses a connection to a body that does not exist, and two bodies
   assert.throws(() => mergeSystem(bad, docsOf(bad)), /unknown body nothing/);
   const dup = JSON.parse(JSON.stringify(sys));
   dup.components.find((c) => c.id === "propshaft").prefix = "";
-  dup.components.find((c) => c.id === "front_axle_left").prefix = "";
+  dup.components.find((c) => c.id === "front_wheel_left").prefix = "";   // a stub: one body, "shaft"
   assert.throws(() => mergeSystem(dup, docsOf(dup)), /two components define body shaft/);
 });

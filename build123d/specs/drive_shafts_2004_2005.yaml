@@ -1,0 +1,126 @@
+# Front and rear drive shafts, 2004-2005 WRX STi (USDM 6MT): a DOJ (double offset joint, it plunges) at the
+# differential, a BJ (Birfield joint, fixed) at the hub, a solid shaft between, boots and bands.
+#
+# Documented (service manual 2004, fsm_2004_ds): DS-3 front drive shaft STi "BJ92+DOJ87", axle diameter 28 mm,
+# axle length 250 mm (the bare shaft between the boots' bands, DS-00199 (D)); DS-4 rear "BJ87+DOJ87", 25 mm,
+# 295.2 mm, one identification protrusion, the same shaft both sides; DS-7 (DS-00222) names the rear's parts:
+# circlip, baffle plate (DOJ), outer race (DOJ), snap ring, inner race, six balls, cage, circlip, boot bands,
+# boots, BJ assembly, baffle plate. SPC: wheelbase 2,525 mm, tread 1,490 front and 1,485 rear (STi). The size
+# codes are the outer races' diameters: DS-00199 (B), at its 28 mm shaft's scale, draws the BJ 92 and the DOJ 87
+# across.
+# From late MY04 the front DOJs' stems plug straight into the differential (rallispec_restored_my01_05: no stub
+# axle), as the rear's do (DI-22, DI-24). DS-00199 still draws the early front DOJ, its neck pinned on a stub
+# axle; the stem here follows the rear's (DS-00224).
+# Figure: DS-00199 (B) and DS-00224 are half sections, not to scale along the shaft (DS-00199 draws the 250 mm
+# shaft 174 mm long at the joints' scale; DS-00224 breaks it). The joints', stems' and stubs' proportions are
+# read off them: front 0.439 mm per pixel at 300 dpi (the DOJ 87 across), rear 0.364 (its DOJ 87 across).
+# Estimate: where the hubs are (the treads, 17 x 7.5 +53 wheels), the joints' insides (by their size), and the
+# boots: drawn, the joints' centres stand 126 (DOJ) and 133 (BJ) mm from the bands (front; rear 120 and 76);
+# about 0.8 of that lets the documented shafts fit between the hubs and the differentials' seals with each
+# DOJ near the middle of its travel (drivetrain/drive_shafts.py checks it).
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004_ds, fsm_2004_spc, rallispec_restored_my01_05]
+
+car:
+  wheelbase_mm: 2525             # documented: SPC (sedan)
+  tread_mm: {front: 1490, rear: 1485}   # documented: SPC (STi)
+  wheel_offset_mm: 53            # estimate: 17 x 7.5 wheels at +53 (2004)
+  stub_inside_hub_face_mm: 2     # estimate: the BJ's stub end just inside the hub's face (the axle nut's seat)
+  # Placement (estimate): each hub's axis level with its differential's axle. The rear hubs on the rear
+  # differential's axle line, centred on its case (the shafts are the same both sides, DS-4); the front hubs a
+  # wheelbase ahead of them, centred on the transmission: the front shafts lean forward to them.
+
+doj:                             # DOJ87, the same joint front and rear (DS-3, DS-4)
+  od_mm: 87                      # documented (size code)
+  length_mm: 84                  # figure: the race's back face to its mouth (DS-00199 (B); DS-00224 draws 87)
+  floor_mm: 8                    # estimate: the back wall
+  land_r_mm: 33.3                # estimate: the bore between the grooves, where the cage's outer sphere runs
+  pcr_mm: 27.5                   # figure: the balls' centres, DS-00199 (B)
+  ball_d_mm: 19.05               # figure: drawn 19.7 (3/4 in)
+  boot_groove: {v_mm: [72, 84], depth_mm: 1.5}   # figure: the boot's end over the race's mouth
+  circlip: {v_mm: 78.5, wire_mm: 1.8, proud_mm: 1.0}   # (8): in the mouth, keeps the cage in
+  cage: {offset_mm: 4.5, half_width_mm: 11, window_mm: 21, outer_r_mm: 32.9, inner_r_mm: 24.8}   # estimate
+  inner_race: {sphere_r_mm: 24.5, half_width_mm: 12}   # estimate; its sphere's centre on the cage's inner one
+  snap_ring: {wire_mm: 1.7, od_mm: 33}   # (4): holds the inner race on the shaft's end
+  travel_mm: [24, 66]            # where the joint's centre may sit from the back face: the shaft's end and the
+                                 # cage clear of the floor, the balls and cage behind the circlip
+  boot:                          # big cuff in the race's groove, convolutions, small cuff on the shaft
+    wall_mm: 2.2
+    crests_r_mm: [44.5, 40, 35, 30]   # estimate (the drawing's four convolutions, lower toward the shaft)
+    roots_r_mm: [36, 31, 26, 21.5]
+    small_cuff: {length_mm: 12, wall_mm: 3.0}
+    band: {width_mm: 8, thickness_mm: 1.6}
+    joint_to_band_mm: 98         # the small band's centre from the joint's centre (drawn 126 front, 120 rear)
+
+bj:                              # BJ92 front, BJ87 rear (DS-3, DS-4)
+  front:
+    od_mm: 92                    # documented (size code)
+    pcr_mm: 28                   # figure: DS-00199 (B)
+    ball_d_mm: 19.05             # figure: drawn 19
+    track_offset_mm: 5           # estimate: the tracks' centres either side of the joint's centre
+    outer_sphere_r_mm: 31.6      # estimate: the race's inside, round the cage
+    inner_sphere_r_mm: 24.4      # estimate: the inner race
+    cage_half_width_mm: 10
+    window_mm: 21
+    # The race and its stub, [w, r] from the joint's centre (w to the hub): figure, DS-00199 (B). The mouth
+    # (w -21.5 to -13) is the boot's seat; the shoulder (r 29) bears on the hub's bearing; spline, thread, pilot.
+    outline_mm: [[-21.5, 44.6], [-13, 44.6], [-12, 46.1], [19.8, 46.1], [22.8, 40.8], [26.8, 40.8], [27.5, 36.4],
+                 [40.8, 36.4], [41.5, 29], [51.4, 29], [53.6, 14.5], [61.9, 14.5], [62.4, 12.3], [68.9, 12.3],
+                 [69.4, 14.3], [114.6, 14.3], [115.1, 10.1], [120.7, 10.1], [121.2, 11.4], [135.6, 11.4],
+                 [136.4, 9.2], [141.7, 9.2], [142.7, 8.2]]
+    cavity_to_w_mm: 24           # the sphere's inside stops at a flat floor
+    baffle_plate: {w_mm: 41.5, od_mm: 88, thickness_mm: 1.5}   # (13) figure: drawn round the race's back
+    boot:
+      wall_mm: 2.4
+      crests_r_mm: [49, 45, 40, 35, 30, 25.5]
+      roots_r_mm: [40, 35, 30, 25, 21, 18.5]
+      small_cuff: {length_mm: 12, wall_mm: 3.0}
+      band: {width_mm: 8, thickness_mm: 1.6}
+      joint_to_band_mm: 110.7    # drawn 133
+  rear:
+    od_mm: 87                    # documented (size code)
+    pcr_mm: 26.5                 # estimate: the front's, scaled to the size
+    ball_d_mm: 18.0
+    track_offset_mm: 4.7
+    outer_sphere_r_mm: 29.9
+    inner_sphere_r_mm: 23.1
+    cage_half_width_mm: 9.5
+    window_mm: 20
+    # figure: DS-00224 (its joint's centre placed as the front's, scaled): the boot's seat on the mouth, the
+    # race, its back, the shoulder, the stub's spline and thread
+    outline_mm: [[-20.7, 42.3], [-12.7, 42.3], [-11.7, 43.5], [21.8, 43.5], [22.9, 40.6], [38.2, 40.6], [40.4, 33.3],
+                 [49.1, 33.3], [51.3, 14.4], [72.0, 14.4], [72.5, 13.2], [77.5, 13.2], [78.0, 14.4], [139.4, 14.4],
+                 [141.5, 12.3], [171.0, 12.3], [172.0, 11.3]]
+    cavity_to_w_mm: 22
+    baffle_plate: {w_mm: 40.5, od_mm: 84, thickness_mm: 1.5}
+    boot:
+      wall_mm: 2.4
+      crests_r_mm: [46, 39, 31]
+      roots_r_mm: [36, 29, 22]
+      small_cuff: {length_mm: 12, wall_mm: 3.0}
+      band: {width_mm: 8, thickness_mm: 1.6}
+      joint_to_band_mm: 67.3     # drawn 76
+
+shaft:
+  front: {d_mm: 28, bare_mm: 250}            # documented: DS-3
+  rear: {d_mm: 25, bare_mm: 295.2, id_ring: {from_doj_band_mm: 32, d_mm: 27.5, width_mm: 4}}   # documented: DS-4
+                                             # (one identification protrusion; where, figure: DS-00224)
+  spline_over_mm: 0.25           # the ends' splines stand this much proud of the shaft (splines not drawn)
+  circlip: {wire_mm: 1.7}        # holds the BJ's inner race
+
+stem:                            # the DOJ race's stem, into the differential's side gear (rear) or face cam (front)
+  # [v, r]: back from the race's back face (v 0); the shoulder, the baffle plate's seat. figure: DS-00224 (rear)
+  front_neck_mm: [[0, 43.5], [-10.5, 24.6], [-24.6, 24.6]]   # figure: DS-00199 (B), the neck to the shoulder
+  rear_neck_mm: [[0, 43.5], [-2.5, 28], [-7.5, 28]]          # figure: DS-00224
+  seal_r_mm: 17.9                # under the seals (36 mm): estimate (DS-00224 draws 39.6)
+  gap_to_seal_mm: 1.0            # the baffle plate from the seal's face
+  baffle_plate: {od_mm: 62, thickness_mm: 1.5}   # (2) figure: DS-00224 (61.6 across)
+  # inside the differential: the radius through each stretch, out to in (front: the APTRAC hub's bore, then the
+  # face cam's spline; rear: the side gear's spline from its hub's end)
+  front: {hub_r_mm: 15.1, spline_r_mm: 14.6, end_gap_mm: 0.6}
+  rear: {spline_r_mm: 15.9, spline_from_case_centre_mm: 80, end_from_case_centre_mm: 18.5}
+  circlip: {wire_mm: 1.6, from_end_mm: 4}   # (1)
+  status: figure (stem, neck, plate) / estimate (the stretches inside the differentials)
+
+simulation:
+  density_kg_m3: 7850            # steel throughout (the boots' rubber is a small part of the mass)

@@ -75,7 +75,8 @@ def test_stubs_carry_no_numbers_from_recall():
                                         ("transfer_gears.drive_gear", "carrier"),
                                         ("propshaft.shaft", "transfer_gears.driven_gear"),
                                         ("rear_diff.pinion", "propshaft.shaft"),
-                                        ("front_diff.pinion", "sun")}, c
+                                        ("front_diff.pinion", "sun")} | {
+                (f"{ax}_axle_{sd}.doj", f"{ax}_diff.{sd}") for ax in ("front", "rear") for sd in ("left", "right")}, c
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -713,6 +714,7 @@ def test_differentials_explode_along_their_axles(diff):
     from conftest import drivetrain_group
     from drivetrain import axle_explode as ax
     parts = drivetrain_group(diff) + (drivetrain_group("rear_diff_housing") if diff == "rear_diff" else [])
+    parts += drivetrain_group(ax.SHAFTS[diff])                          # the drive shafts come off first
     off, steps = ax.offsets(diff, parts), ax.steps(diff, parts)
     comp = json.loads((ROOT / "sim" / "components" / f"{diff}.json").read_text(encoding="utf-8"))
     on_axle = {lab for b in comp["bodies"] if b.get("axis") for lab in b["parts"]}
@@ -728,6 +730,95 @@ def test_differentials_explode_along_their_axles(diff):
     for (x0, _, hi), (x1, lo, _) in zip(span, span[1:]):
         assert x1 >= x0 and lo - hi > ax.GAP - 0.1
 
+
+
+# ---- drive shafts (specs/drive_shafts_2004_2005.yaml) ---------------------------------------------------------
+
+def test_drive_shafts_keep_the_documented_sizes_with_each_doj_inside_its_travel():
+    """Service manual 2004 DS-3, DS-4: the shafts' diameters and their bare lengths between the boots' bands,
+    measured on the parts; each DOJ's centre (where the shaft's length puts it, between the hub and the
+    differential's seal) inside its travel with room either way, and the same both sides (DS-4: one shaft)."""
+    import numpy as np
+    from build123d import Box, Plane
+    from conftest import drivetrain_group
+    from drivetrain import drive_shafts as ds
+    spec = ds.load()
+    lo, hi = spec["doj"]["travel_mm"]
+    for axle, (d, bare) in {"front": (28, 250), "rear": (25, 295.2)}.items():
+        by = {p.label: p for p in drivetrain_group(f"{axle}_drive_shafts")}
+        plunges = []
+        for side in ds.SIDES:
+            L, pre = ds.layout(spec, axle, side), f"{axle}_drive_shaft_{side}_"
+            plunges.append(L["plunge"])
+            assert lo + 5 < L["plunge"] < hi - 5 and L["angle_deg"] < 10
+            c = [np.array(tuple(by[pre + f"boot_band_{j}_small"].center())) for j in ("doj", "bj")]
+            assert np.linalg.norm(c[1] - c[0]) == pytest.approx(bare, abs=0.05)
+            mid = (c[0] + c[1]) / 2
+            cut = by[pre + "shaft"] & (Plane(origin=tuple(mid), z_dir=tuple(L["b"])).location * Box(200, 200, 0.001))
+            assert math.sqrt(cut.volume / 0.001 / math.pi) * 2 == pytest.approx(d, abs=0.05)
+            assert by[pre + "doj_outer_race"].bounding_box().size.Y == pytest.approx(spec["doj"]["od_mm"], abs=0.2)
+        assert plunges[0] == pytest.approx(plunges[1], abs=0.05)
+
+
+def test_drive_shafts_are_valid_and_clear_of_the_differentials():
+    """Every part a valid solid (the balls six); nothing overlaps within a shaft, nor the differentials, their
+    housings and seals the stems pass through."""
+    from conftest import drivetrain_group, overlaps
+    for g in ("front_drive_shafts", "rear_drive_shafts"):
+        for p in drivetrain_group(g):
+            assert p.is_valid and len(p.solids()) == (6 if p.label.endswith("_balls") else 1), p.label
+    assert overlaps(["front_drive_shafts"], ["front_diff", "front_housing"]) == []
+    assert overlaps(["rear_drive_shafts"], ["rear_diff", "rear_diff_housing"]) == []
+
+
+@remembers("front_drive_shafts", "rear_drive_shafts")
+def test_drive_shaft_balls_ride_in_both_races_tracks():
+    """Constant-velocity joints at the shafts' angle: every ball sits in the plane halving the angle between
+    its race and the shaft, in a groove of each race (a ball 0.15 mm larger meets both) and in its cage's
+    window, without touching anything at its own size (the overlap test)."""
+    import numpy as np
+    from build123d import Location, Sphere
+    from conftest import drivetrain_group
+    from drivetrain import drive_shafts as ds
+    spec = ds.load()
+    for axle in ds.AXLES:
+        by = {p.label: p for p in drivetrain_group(f"{axle}_drive_shafts")}
+        for side in ds.SIDES:
+            L, pre = ds.layout(spec, axle, side), f"{axle}_drive_shaft_{side}_"
+            n = (L["a"] + L["b"]) / np.linalg.norm(L["a"] + L["b"])
+            for j, centre, rb in (("doj", L["j_doj"], spec["doj"]["ball_d_mm"] / 2), ("bj", L["j_bj"], spec["bj"][axle]["ball_d_mm"] / 2)):
+                for ball in by[pre + f"{j}_balls"].solids():
+                    c = np.array(tuple(ball.center()))
+                    assert float(np.dot(c - centre, n)) == pytest.approx(0, abs=1e-6)
+                    big = Location(tuple(c)) * Sphere(rb + 0.15)
+                    for race in ("outer_race", "inner_race", "cage"):
+                        assert (big & by[pre + f"{j}_{race}"]).volume > 0.01, (pre, j, race)
+
+
+def test_drive_shaft_components_match_the_parts():
+    """sim/components/<axle>_axle_<side>.json: every part on a body; the races turn about the differential's
+    axle and the hub's (both along X), the shaft about its own line, the cages about the line halving the
+    angle; all at the DOJ's speed (1:1). The boots stay still."""
+    from conftest import assert_same, drivetrain_group
+    from drivetrain import drive_shafts as ds
+    built = drivetrain_group("front_drive_shafts") + drivetrain_group("rear_drive_shafts")
+    spec = ds.load()
+    for axle in ds.AXLES:
+        for side in ds.SIDES:
+            doc = json.loads(ds.component_path(axle, side).read_text(encoding="utf-8"))
+            assert_same(json.loads(json.dumps(ds.component(spec, axle, side, built, DCCD))), doc)   # if this fails: run build_viewer.py
+            bodies = {b["id"]: b for b in doc["bodies"]}
+            mine = sorted(p.label for p in built if p.label.startswith(f"{axle}_drive_shaft_{side}_"))
+            assert sorted(lab for b in doc["bodies"] for lab in b["parts"]) == mine
+            assert bodies["doj"]["axis"] == [1, 0, 0] and bodies["bj"]["axis"] == [1, 0, 0]
+            assert bodies["ground"]["fixed"] and all("boot_" in lab and "band" not in lab for lab in bodies["ground"]["parts"])
+            assert {(r["a"], r["b"], r["ratio"]) for r in doc["relations"]} == {("doj", k, 1) for k in ("doj_cage", "shaft", "bj_cage", "bj")}
+            assert 5 < sum(b.get("mass", 0) for b in doc["bodies"]) < 12
+    system = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
+    for axle in ds.AXLES:
+        for side in ds.SIDES:
+            assert any(c["id"] == f"{axle}_axle_{side}" and c["status"] == "modelled" for c in system["components"])
+            assert any(c["a"] == f"{axle}_wheel_{side}.shaft" and c["b"] == f"{axle}_axle_{side}.bj" for c in system["connections"])
 
 # ---- gearbox: main shaft, gear pairs, reverse idler, synchronisers (specs/gearbox_2004_2005.yaml) ------
 

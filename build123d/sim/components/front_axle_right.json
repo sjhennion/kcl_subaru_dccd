@@ -1,0 +1,206 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "front_axle_right",
+ "name": "Front right drive shaft: DOJ87 + BJ92 (2004-2005 STi)",
+ "frame": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; each body turns about its own `axis` through `origin`"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "doj"
+ ],
+ "bodies": [
+  {
+   "id": "doj",
+   "inertia": 0.0027330412964844714,
+   "mass": 2.9641026840362668,
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.197115,
+    -0.0261,
+    -0.4201
+   ],
+   "parts": [
+    "front_drive_shaft_right_boot_band_doj_large",
+    "front_drive_shaft_right_doj_baffle_plate",
+    "front_drive_shaft_right_doj_circlip",
+    "front_drive_shaft_right_doj_outer_race",
+    "front_drive_shaft_right_stem_circlip"
+   ]
+  },
+  {
+   "id": "doj_cage",
+   "inertia": 0.0002075329476041487,
+   "mass": 0.26109855443628993,
+   "axis": [
+    0.998628,
+    0.0,
+    -0.052357
+   ],
+   "origin": [
+    0.197115,
+    -0.0261,
+    -0.4201
+   ],
+   "parts": [
+    "front_drive_shaft_right_doj_balls",
+    "front_drive_shaft_right_doj_cage"
+   ]
+  },
+  {
+   "id": "shaft",
+   "inertia": 0.00032539272596989545,
+   "mass": 2.6443382820923316,
+   "axis": [
+    0.994517,
+    0.0,
+    -0.104571
+   ],
+   "origin": [
+    0.197115,
+    -0.0261,
+    -0.4201
+   ],
+   "parts": [
+    "front_drive_shaft_right_bj_circlip",
+    "front_drive_shaft_right_bj_inner_race",
+    "front_drive_shaft_right_boot_band_bj_small",
+    "front_drive_shaft_right_boot_band_doj_small",
+    "front_drive_shaft_right_doj_inner_race",
+    "front_drive_shaft_right_doj_snap_ring",
+    "front_drive_shaft_right_shaft"
+   ]
+  },
+  {
+   "id": "bj_cage",
+   "inertia": 0.00018096149358752463,
+   "mass": 0.2232991731725591,
+   "axis": [
+    0.998628,
+    0.0,
+    -0.052357
+   ],
+   "origin": [
+    0.6533,
+    -0.0261,
+    -0.468067
+   ],
+   "parts": [
+    "front_drive_shaft_right_bj_balls",
+    "front_drive_shaft_right_bj_cage"
+   ]
+  },
+  {
+   "id": "bj",
+   "inertia": 0.002486205681451537,
+   "mass": 2.4705637538939498,
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.6533,
+    -0.0261,
+    -0.468067
+   ],
+   "parts": [
+    "front_drive_shaft_right_bj_baffle_plate",
+    "front_drive_shaft_right_bj_outer_race",
+    "front_drive_shaft_right_boot_band_bj_large"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "front_drive_shaft_right_boot_bj",
+    "front_drive_shaft_right_boot_doj"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "doj_cage",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "shaft",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "bj_cage",
+   "ratio": 1
+  },
+  {
+   "type": "ratio",
+   "a": "doj",
+   "b": "bj",
+   "ratio": 1
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "doj",
+   "role": "the DOJ's stem, splined into the differential's face cam",
+   "via": {
+    "kind": "spline",
+    "part": "front_drive_shaft_right_doj_outer_race",
+    "outside": "front differential right face cam"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "bj",
+   "role": "the BJ's stub, splined into the hub",
+   "via": {
+    "kind": "spline",
+    "part": "front_drive_shaft_right_bj_outer_race",
+    "outside": "front right hub"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/drive_shafts_2004_2005.yaml",
+  "documented": "joint sizes, shaft diameter and bare length (service manual 2004 DS-3, DS-4); parts (DS-6, DS-7)",
+  "estimate": "the hubs' places, the joints' insides, the boots; inertia from the CAD parts (steel)",
+  "angle_deg": 6.0,
+  "plunge_mm": 44.01,
+  "joint_centres_mm": [
+   [
+    197.11,
+    -26.1,
+    -420.1
+   ],
+   [
+    653.3,
+    -26.1,
+    -468.07
+   ]
+  ]
+ }
+}

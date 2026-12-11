@@ -36,15 +36,13 @@
   },
   {
    "id": "front_axle_left",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "left front drive shaft (inner and outer CV joints)"
+   "file": "components/front_axle_left.json",
+   "status": "modelled"
   },
   {
    "id": "front_axle_right",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "right front drive shaft (inner and outer CV joints)"
+   "file": "components/front_axle_right.json",
+   "status": "modelled"
   },
   {
    "id": "front_wheel_left",
@@ -75,15 +73,13 @@
   },
   {
    "id": "rear_axle_left",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "left rear drive shaft (DOJ inboard, BJ outboard)"
+   "file": "components/rear_axle_left.json",
+   "status": "modelled"
   },
   {
    "id": "rear_axle_right",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "right rear drive shaft (DOJ inboard, BJ outboard)"
+   "file": "components/rear_axle_right.json",
+   "status": "modelled"
   },
   {
    "id": "rear_wheel_left",
@@ -115,31 +111,31 @@
   },
   {
    "type": "ratio",
-   "a": "front_axle_left.shaft",
+   "a": "front_axle_left.doj",
    "b": "front_diff.left",
    "ratio": 1,
-   "note": "stub: spline to front_diff.left, 1:1 until front_axle_left is built"
+   "note": "the DOJ's stem splined into the front differential's left face cam"
   },
   {
    "type": "ratio",
-   "a": "front_axle_right.shaft",
+   "a": "front_axle_right.doj",
    "b": "front_diff.right",
    "ratio": 1,
-   "note": "stub: spline to front_diff.right, 1:1 until front_axle_right is built"
+   "note": "the DOJ's stem splined into the front differential's right face cam"
   },
   {
    "type": "ratio",
    "a": "front_wheel_left.shaft",
-   "b": "front_axle_left.shaft",
+   "b": "front_axle_left.bj",
    "ratio": 1,
-   "note": "stub: spline to front_axle_left.shaft, 1:1 until front_wheel_left is built"
+   "note": "stub: spline to front_axle_left.bj, 1:1 until front_wheel_left is built"
   },
   {
    "type": "ratio",
    "a": "front_wheel_right.shaft",
-   "b": "front_axle_right.shaft",
+   "b": "front_axle_right.bj",
    "ratio": 1,
-   "note": "stub: spline to front_axle_right.shaft, 1:1 until front_wheel_right is built"
+   "note": "stub: spline to front_axle_right.bj, 1:1 until front_wheel_right is built"
   },
   {
    "type": "ratio",
@@ -164,31 +160,31 @@
   },
   {
    "type": "ratio",
-   "a": "rear_axle_left.shaft",
+   "a": "rear_axle_left.doj",
    "b": "rear_diff.left",
    "ratio": 1,
-   "note": "stub: spline to rear_diff.left, 1:1 until rear_axle_left is built"
+   "note": "the DOJ's stem splined into the rear differential's left side gear"
   },
   {
    "type": "ratio",
-   "a": "rear_axle_right.shaft",
+   "a": "rear_axle_right.doj",
    "b": "rear_diff.right",
    "ratio": 1,
-   "note": "stub: spline to rear_diff.right, 1:1 until rear_axle_right is built"
+   "note": "the DOJ's stem splined into the rear differential's right side gear"
   },
   {
    "type": "ratio",
    "a": "rear_wheel_left.shaft",
-   "b": "rear_axle_left.shaft",
+   "b": "rear_axle_left.bj",
    "ratio": 1,
-   "note": "stub: spline to rear_axle_left.shaft, 1:1 until rear_wheel_left is built"
+   "note": "stub: spline to rear_axle_left.bj, 1:1 until rear_wheel_left is built"
   },
   {
    "type": "ratio",
    "a": "rear_wheel_right.shaft",
-   "b": "rear_axle_right.shaft",
+   "b": "rear_axle_right.bj",
    "ratio": 1,
-   "note": "stub: spline to rear_axle_right.shaft, 1:1 until rear_wheel_right is built"
+   "note": "stub: spline to rear_axle_right.bj, 1:1 until rear_wheel_right is built"
   }
  ],
  "ports": [
@@ -234,12 +230,8 @@
   "spec": "specs/drivetrain_2004_2005.yaml",
   "root": "dccd",
   "stubs": [
-   "front_axle_left",
-   "front_axle_right",
    "front_wheel_left",
    "front_wheel_right",
-   "rear_axle_left",
-   "rear_axle_right",
    "rear_wheel_left",
    "rear_wheel_right"
   ]

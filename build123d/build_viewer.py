@@ -82,9 +82,12 @@ GROUP_NAMES = {
     "front_housing": "Clutch housing, adapter plate, side retainers, oil pan",
     "gearbox": "Gearbox: shafts, gears and synchronisers",
     "front_diff": "Front differential (APTRAC) and drive pinion shaft",
+    "front_drive_shafts": "Front drive shafts (DOJ87 + BJ92)",
+    "rear_drive_shafts": "Rear drive shafts (DOJ87 + BJ87)",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
-                     "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0}
+                     "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0,
+                     "front_drive_shafts": -16.0, "rear_drive_shafts": 18.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -101,6 +104,9 @@ STAGES = [
     {"id": "rear_diff", "name": "Rear differential", "load": False, "sections": False,
      "groups": ["rear_diff", "rear_diff_housing"]},
     {"id": "front_diff", "name": "Front differential", "load": False, "sections": False, "groups": ["front_diff"]},
+    {"id": "drive_shafts", "name": "Drive shafts", "load": False, "sections": False,
+     "groups": ["front_drive_shafts", "rear_drive_shafts"],
+     "tessellation": {"linear_deflection": 0.08, "angular_deflection": 0.5}},
 ]
 # The DCCD's own groups: their parts take their simulation bodies from the DCCD component; the
 # drivetrain's from their stage's component (transfer gears, propeller shaft).
@@ -117,7 +123,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -236,7 +242,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import clutch_housing, front_diff, gearbox  # noqa: E402
+from drivetrain import clutch_housing, drive_shafts, front_diff, gearbox  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js", "flow.js"]   # served next to the page
@@ -398,8 +404,8 @@ def main(jobs: int = 4):
     groups_parts = model.load(variant="full", log=log)
     parts, groups = [], []
     axle = {}                               # part -> [differential, its shift along the axle fully exploded, mm]
-    for d in axle_explode.ORDER:
-        on = [p for g in next(st["groups"] for st in STAGES if st["id"] == d) for p in groups_parts[g]]
+    for d in axle_explode.ORDER:           # the differential's stage, and its drive shafts (the outermost steps)
+        on = [p for g in next(st["groups"] for st in STAGES if st["id"] == d) + [axle_explode.SHAFTS[d]] for p in groups_parts[g]]
         axle.update({lab: [d, x] for lab, x in axle_explode.offsets(d, on).items()})
     driven = {p.label: p for p in groups_parts["transfer_driven"]}
     for name, members in groups_parts.items():
@@ -431,6 +437,7 @@ def main(jobs: int = 4):
     rear_diff.write_component(groups_parts["rear_diff"])
     front_diff.write_component(groups_parts["front_diff"])
     gearbox.write_component(groups_parts["gearbox"])
+    drive_shafts.write_components(groups_parts["front_drive_shafts"] + groups_parts["rear_drive_shafts"])
     log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))
