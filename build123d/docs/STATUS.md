@@ -208,7 +208,9 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   the rear face, 21:32). The plate photo also put the reverse idler on the left, away from the rods: the gearbox's idler
   moved there (it had been estimated on the right), and the case's front-left was widened round it. In the Simulate tab
   each gear now moves its mechanism: the lever across to the gate (both shafts turn, the blocks with them), then along
-  it (the selected rod with its fork, arm and sleeve, and the two shafts). Estimates: all sizes and the exact
+  it (the selected rod with its fork, arm and sleeve, and the two shafts). A change of gear is animated over the
+  Shift time slider (0 to 2 s; 0 is instant): out to neutral, across the gate, into the new gear, with the drive in
+  neutral until the new sleeve is home. Estimates: all sizes and the exact
   positions; the shafts' separation, the selector's ball slot and the gate angle (18 degrees). Not drawn: spring pins,
   the slidable ball bearings, the reverse check mechanism (MT-00902), No. 1's leg to its plunger. Next: the gear lever,
   its rod, stay and joint, and the reverse check cable.

@@ -42,6 +42,11 @@ const PRESETS=[
 // directly as a duty for bench work. coil: the direct PWM duty in %.
 const UI={gear:'3',pedal:0,coil:0,pwm:{sw:false,f:300},control:'ecu',ecu:{mode:'manual',dial:0,parking_brake:false}};
 let ecuDoc=null;                           // the model's controller document, if it has one
+// Gear changes move the shift mechanism (shifter.shifts) over UI.shiftTime seconds: the engaged gear's sleeve slides
+// out to neutral, the lever crosses to the new gate (the striking rod and shifter arm shaft turn), and the new sleeve
+// slides in. The drive is in neutral from the start until the new sleeve is home. MECH: what is slid and how far
+// (0..1), the two shafts' turns (deg), and the gear the simulation drives in.
+const MECH={slid:'n',s:0,aS:0,aA:0,engaged:'n'};let shiftTween=null;UI.shiftTime=0.6;
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
 function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000};UI.coil=0;UI.pedal=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
@@ -60,7 +65,8 @@ function renderPorts(){
   for(const k in PORTS){const P=k==='input'&&sim&&sim.clutchEl?CRANK:PORTS[k],u=UI[k];
     h.push('<fieldset class="port" data-port="'+k+'"><legend>'+P.title+' <span>'+P.sub+'</span></legend>'+
       (k==='input'&&sim&&sim.clutchEl?'<div class="prow"><span>Clutch pedal</span><input type="range" data-key="pedal" min="0" max="100" step="1" value="'+UI.pedal+'" aria-label="Clutch pedal"><output>'+pedalText()+'</output></div>':'')+
-      (k==='input'&&sim&&sim.hasGears?'<div class="prow"><span>Gear</span><div class="seg gears" role="group" aria-label="Gear" style="grid-column:2/-1;justify-self:start">'+GEARS.map(g=>'<button type="button" data-gear="'+g+'" aria-label="'+gearName(g)+'" aria-pressed="'+(UI.gear===g)+'">'+g.toUpperCase()+'</button>').join('')+'</div></div>':'')+
+      (k==='input'&&sim&&sim.hasGears?'<div class="prow"><span>Gear</span><div class="seg gears" role="group" aria-label="Gear" style="grid-column:2/-1;justify-self:start">'+GEARS.map(g=>'<button type="button" data-gear="'+g+'" aria-label="'+gearName(g)+'" aria-pressed="'+(UI.gear===g)+'">'+g.toUpperCase()+'</button>').join('')+'</div></div>'+
+        (simModel&&simModel.shifts?'<div class="prow"><span>Shift time</span><input type="range" data-key="shift_time" min="0" max="2" step="0.1" value="'+UI.shiftTime+'" aria-label="Shift time: gear to neutral to gear"><output>'+shiftText()+'</output></div>':''):'')+
       '<div class="seg" role="group" aria-label="'+P.title+' drive">'+P.modes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(u.mode===m)+'">'+MODE[m]+'</button>').join('')+'</div>'+
       slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
       '</fieldset>');}
@@ -78,10 +84,38 @@ function renderPorts(){
   $('simPorts').innerHTML=h.join('');
 }
 function pedalText(){return UI.pedal?UI.pedal+' % down':'up (engaged)';}
+function shiftText(){return UI.shiftTime>0?UI.shiftTime.toFixed(1)+' s':'instant';}
+function gateOf(g){const sh=simModel&&simModel.shifts&&simModel.shifts[g.toUpperCase()];return sh&&sh.turn?[sh.turn[0].deg,sh.turn[1].deg]:[0,0];}
+function setMech(g){const a=gateOf(g);Object.assign(MECH,{slid:g,s:g==='n'?0:1,aS:a[0],aA:a[1],engaged:g});shiftTween=null;}
+// The legs of a shift from where the mechanism is now: out (if a sleeve is in), across (if the gate changes), in (unless
+// to neutral); the shift time is shared out by how far each goes (a whole slide or a crossing counts 1).
+function startShift(to){
+  if(!(UI.shiftTime>0)||!simModel||!simModel.shifts){setMech(to);return;}
+  const b=gateOf(to),legs=[];
+  if(MECH.s>0&&MECH.slid!==to)legs.push({k:'out',w:MECH.s});
+  if(Math.abs(MECH.aS-b[0])>1e-6||Math.abs(MECH.aA-b[1])>1e-6)legs.push({k:'turn',w:1});
+  if(to!=='n')legs.push({k:'in',w:MECH.slid===to?1-MECH.s:1});
+  const W=legs.reduce((a,l)=>a+l.w,0);
+  if(!(W>0)){setMech(to);return;}
+  for(const l of legs){l.d=UI.shiftTime*l.w/W;l.t=0;l.start=null;}
+  shiftTween={to,b,legs,i:0};MECH.engaged='n';
+}
+function advanceShift(dt){
+  const T=shiftTween;if(!T)return;
+  while(T&&dt>0&&T.i<T.legs.length){
+    const l=T.legs[T.i];if(!l.start)l.start={s:MECH.s,aS:MECH.aS,aA:MECH.aA};
+    const step=Math.min(dt,l.d-l.t);l.t+=step;dt-=step;
+    const u=l.d>0?Math.min(1,l.t/l.d):1,e=u*u*(3-2*u);          // eased
+    if(l.k==='out'){MECH.s=l.start.s*(1-e);if(u>=1)MECH.slid='n';}
+    else if(l.k==='turn'){MECH.aS=l.start.aS+(T.b[0]-l.start.aS)*e;MECH.aA=l.start.aA+(T.b[1]-l.start.aA)*e;}
+    else{MECH.slid=T.to;MECH.s=l.start.s+(1-l.start.s)*e;}
+    if(u>=1)T.i++;}
+  if(T.i>=T.legs.length){setMech(T.to);pushPorts();if(!simRunning&&sim){simOut=sim.outputs();drawSim(true);}}
+}
 function dutyText(d,sup){return fmt(d,1)+' % · '+fmt(d/100*sup,1)+' V';}
 function pushPorts(){
   if(!sim)return;
-  if(sim.hasGears)sim.gear=UI.gear;
+  if(sim.hasGears)sim.gear=MECH.engaged;
   sim.pedal=UI.pedal/100;
   for(const k in PORTS){const u=UI[k],p=sim.ports[k],d=k==='input'?1:roll();
     p.mode=u.mode;p.torque=k==='input'?u.torque:-d*u.torque;p.speed=d*u.speed*RPM;p.roadSpeed=d*u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
@@ -91,7 +125,7 @@ function pushPorts(){
 function roll(){return sim&&sim.hasGears&&UI.gear==='r'?-1:1;}
 function startSpeed(){const f=UI.front,i=UI.input;return (f.mode==='speed'?roll()*f.speed:f.mode==='load'?roll()*f.road:i.mode==='speed'&&sim.ratio()?i.speed/sim.ratio():0)*RPM;}
 function resetSim(){
-  if(!sim)return;sim.reset();pushPorts();sim.setSpeed(startSpeed());
+  if(!sim)return;sim.reset();setMech(UI.gear);pushPorts();sim.setSpeed(startSpeed());
   hist=[];simOut=sim.outputs();lastAngles=null;if(opts.onPose)opts.onPose(null,simOut,sim.hasGears?axialOf(simOut):null);if(flow){flow.spin(null);flow.update(simOut);}drawSim(true);
 }
 function applyPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;freshUI();UI.gear=p.ui.gear;
@@ -119,10 +153,11 @@ function axialOf(o){
   const m=$('simAx')&&$('simAx').checked?MAGNIFY:1,L=o.cam.lift*1000*m,F=o.coil.magnetForce||0,A=ARMATURE_GAP_MM*m*F/(F+500);
   // the selected gear (shifter.shifts): what slides (the sleeve that locks it, its fork, rod and shifter arm, the striking
   // rod and the shifter arm shaft with their arms), and what turns into its gate (about the two shafts' axes)
-  const sh=simModel&&simModel.shifts&&simModel.shifts[UI.gear.toUpperCase()],slide=(sh&&sh.slide)||{},turns={};
-  if(sh&&sh.turn)for(const t of sh.turn)for(const p of t.parts)turns[p]={x:t.at[0]/1000,y:t.at[1]/1000,a:t.deg*Math.PI/180};
+  const S=simModel&&simModel.shifts,sh=S&&S[MECH.slid.toUpperCase()],slide=(sh&&sh.slide)||{},turns={};
+  const groups=S&&S['1']&&S['1'].turn;               // the same two shafts for every gear
+  if(groups)groups.forEach((t,i)=>{const a=(i?MECH.aA:MECH.aS)*Math.PI/180;for(const p of t.parts)turns[p]={x:t.at[0]/1000,y:t.at[1]/1000,a};});
   const f=id=>{
-    if(id in slide)return slide[id];
+    if(id in slide)return slide[id]*MECH.s;
     if(AX_CARRIER.some(x=>id.startsWith(x)))return -L;
     let k=/^lsd_clutch_(?:inner|outer)_(\d+)$/.exec(id);if(k)return -L*k[1]/12;
     if(id.startsWith('cam_ball'))return -L/2;
@@ -305,13 +340,14 @@ $('simPorts').addEventListener('click',e=>{
   const cb=e.target.closest('button[data-control]');
   if(cb){if(cb.dataset.control==='direct'&&byEcu())UI.coil=Math.round(ecuOut().duty*200)/2;   // carry on from the module's duty
     UI.control=cb.dataset.control;renderPorts();pushPorts();return;}
-  const gb=e.target.closest('button[data-gear]');if(gb){UI.gear=gb.dataset.gear;renderPorts();pushPorts();if(!simRunning&&simOut){simOut=sim.outputs();if(lastAngles)pose();else if(opts.onPose)opts.onPose(null,simOut,axialOf(simOut));drawSim(true);}return;}
+  const gb=e.target.closest('button[data-gear]');if(gb){UI.gear=gb.dataset.gear;renderPorts();startShift(UI.gear);pushPorts();if(!simRunning&&simOut){simOut=sim.outputs();if(lastAngles)pose();else if(opts.onPose)opts.onPose(null,simOut,axialOf(simOut));drawSim(true);}return;}
   const mb=e.target.closest('button[data-ecu-mode]');if(mb){UI.ecu.mode=mb.dataset.ecuMode;renderPorts();pushPorts();return;}
   const b=e.target.closest('button[data-mode]');if(!b)return;const k=b.closest('fieldset').dataset.port;UI[k].mode=b.dataset.mode;renderPorts();pushPorts();});
 $('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
   const sup=simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage;
   if(key==='dial'){UI.ecu.dial=v;t.nextElementSibling.textContent=dialText();$('ecuOut').textContent=ecuText(sup);pushPorts();return;}
   if(key==='pedal'){UI.pedal=v;t.nextElementSibling.textContent=pedalText();pushPorts();return;}
+  if(key==='shift_time'){UI.shiftTime=v;t.nextElementSibling.textContent=shiftText();return;}
   if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
   UI[k][key]=v;
   const unit=(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=v+' '+unit;pushPorts();});
@@ -322,7 +358,9 @@ $('simPorts').addEventListener('change',e=>{const t=e.target,key=t.dataset.key;
 
 return {
   init:initSim,
-  frame(dt){simStep(dt);if(sim&&simRunning)drawSim();},
+  frame(dt){
+    if(shiftTween){advanceShift(dt);if(!simRunning&&simOut&&opts.onPose){if(lastAngles)pose();else opts.onPose(null,simOut,axialOf(simOut));}}
+    simStep(dt);if(sim&&simRunning)drawSim();},
   redraw(){drawSim(true);},
   showTab,
   get out(){return simOut;},
