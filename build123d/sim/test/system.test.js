@@ -56,7 +56,11 @@ test("run through the system, the DCCD gives its own steady results (settings in
     s.coil.duty = 0.539;
     return s.setSpeed(100);
   };
-  const a = set(new DCCD(DCCD_DOC)).step(3), b = set(new DCCD(merged)).step(3);
+  // The speed-held input drives the case far past the engine's torque (the DCCD locked, the rear taking over 1000
+  // N*m), more than the clutch holds: give the comparison a clutch that does not slip, so it sees the DCCD alone.
+  const held = JSON.parse(JSON.stringify(merged));
+  held.elements.find((x) => x.id === "clutch.facings").normal_force.full *= 100;
+  const a = set(new DCCD(DCCD_DOC)).step(3), b = set(new DCCD(held)).step(3);
   const f = new DCCD(merged).factor;
   near(f.rear, -1 / 3.9, 1e-12, "a rear wheel turns 1/3.9 of the carrier; rolling forward it turns about -X");
   near(f.front, -1 / 3.9, 1e-12, "a front wheel likewise");

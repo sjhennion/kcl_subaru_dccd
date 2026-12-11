@@ -88,11 +88,12 @@ GROUP_NAMES = {
     "rear_wheels": "Rear hubs, discs, wheels and tyres",
     "front_suspension": "Front struts and transverse links",
     "rear_suspension": "Rear struts, lateral and trailing links",
+    "clutch": "Clutch and flywheel (pull type, 240 mm)",
 }
 DRIVETRAIN_EXPLODE = {"transfer_driven": 5.5, "extension": 9.0, "propshaft": 14.0, "rear_diff": 18.0,
                      "rear_diff_housing": 24.0, "transmission": -8.0, "gearbox": -12.0, "front_housing": -22.0, "front_diff": -16.0,
                      "front_drive_shafts": -16.0, "rear_drive_shafts": 18.0, "front_wheels": -16.0, "rear_wheels": 18.0,
-                     "front_suspension": -16.0, "rear_suspension": 18.0}
+                     "front_suspension": -16.0, "rear_suspension": 18.0, "clutch": -30.0}
 # Drivetrain stages, each its own model file (ids as in specs/drivetrain_2004_2005.yaml where the
 # stage is one). Every group belongs to exactly one stage. `load`: fetched when the 3D page opens;
 # otherwise only when the stage is switched on (for stages most visitors do not need). `sections`:
@@ -115,6 +116,7 @@ STAGES = [
     {"id": "wheels", "name": "Hubs, wheels and tyres", "load": False, "sections": False,
      "groups": ["front_wheels", "rear_wheels"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
+    {"id": "clutch", "name": "Clutch and flywheel", "load": False, "sections": False, "groups": ["clutch"]},
     {"id": "suspension", "name": "Suspension", "load": False, "sections": False,
      "groups": ["front_suspension", "rear_suspension"],
      "tessellation": {"linear_deflection": 0.15, "angular_deflection": 0.5}},
@@ -134,7 +136,7 @@ def part_numbers(label: str) -> list:
 
 
 def evidence(label):
-    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension):     # exact labels, or the longest prefix
+    for mod in (transfer, propshaft, rear_diff, rear_diff_housing, front_diff, gearbox, clutch_housing, transmission_case, extension_case, drive_shafts, wheels, suspension, clutch):     # exact labels, or the longest prefix
         for prefix in sorted(mod.EVIDENCE, key=len, reverse=True):
             if label.startswith(prefix):
                 return mod.EVIDENCE[prefix]
@@ -253,7 +255,7 @@ from drivetrain import propshaft  # noqa: E402
 from drivetrain import rear_diff  # noqa: E402
 from drivetrain import rear_diff_housing  # noqa: E402
 from drivetrain import transmission_case  # noqa: E402
-from drivetrain import clutch_housing, drive_shafts, front_diff, gearbox, suspension, wheels  # noqa: E402
+from drivetrain import clutch, clutch_housing, drive_shafts, front_diff, gearbox, suspension, wheels  # noqa: E402
 
 SIM_COMPONENT = HERE / "sim" / "components" / "dccd_2004_2005.json"
 SIM_FILES = ["engine.js", "dccd_sim.js", "dccd_ecu.js", "flow.js"]   # served next to the page
@@ -450,6 +452,7 @@ def main(jobs: int = 4):
     gearbox.write_component(groups_parts["gearbox"])
     drive_shafts.write_components(groups_parts["front_drive_shafts"] + groups_parts["rear_drive_shafts"])
     wheels.write_components(groups_parts["front_wheels"] + groups_parts["rear_wheels"])
+    clutch.write_component(groups_parts["clutch"])
     log("simulation components written")
     system_file = write_system()        # the drivetrain around it: sim/systems/ (stubs until built)
     system = json.loads(system_file.read_text(encoding="utf-8"))

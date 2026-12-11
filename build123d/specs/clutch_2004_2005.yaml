@@ -1,0 +1,81 @@
+# Clutch and flywheel of the 2004-2005 USDM WRX STi (EJ257, 6MT).
+#
+# Units mm; the DCCD's CAD frame (+Z rearward, +Y up): every part turns about the main shaft's axis (x 0, y 84.9,
+# drivetrain/gearbox.py). Status: documented (a source states it), figure (read off a drawing), estimate.
+#
+# Documented (service manual 2004, fsm_2004_cl): CL-2: STi clutch cover pull type, diaphragm set load 930 kgf;
+# clutch disc woven (non asbestos) facings 240 x 160, 3.2 thick on the flywheel's side and 3.5 on the cover's;
+# spline O.D. 25.2 with 24 teeth; release lever ratio 1.7, release bearing grease-packed self-aligning; pedal full
+# stroke 130-135. CL-4: the parts (release lever, its shaft, release bearing, cover, disc, flywheel); flywheel
+# bolts 75 N*m (STi), cover bolts 16 N*m. CL-7 (mechanism, CL-00237): the STi's section: the flywheel on the
+# crankshaft with the main shaft's nose in a ball bearing in its centre, the disc with its damper springs, the
+# cover with the pressure plate and diaphragm spring, the release bearing on the diaphragm's centre pulled by the
+# release lever. CL-8: the STi's flywheel is a conventional one, bolted straight to the crankshaft (no dual mass).
+# Figure: CL-00237 is drawn to scale: the facings' 240 make it 0.941 mm per point; axial places measured from the
+# disc hub's front end, which sits where the main shaft's 25.4 mm section began (z -600, MT-00981).
+# Estimate: the parts' insides, the ring gear's teeth, the bolts' counts, the friction coefficient.
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004_cl, sm_6mt]
+
+scale_mm_per_pt: 0.941              # figure: CL-00237, facings 240 across
+
+flywheel:                           # CL-00237 (5), conventional (CL-8); steel
+  # [z, r] outline (figure): the crank side, then the clutch side from the centre out
+  back: [[-627.0, 17.5], [-627.0, 63], [-624.6, 63], [-624.6, 84], [-622.0, 84], [-622.0, 137]]
+  front: [[-612.0, 17.5], [-612.0, 74], [-597.9, 74], [-597.9, 124.5], [-583.2, 124.5], [-583.2, 137]]
+  # the pilot bearing's seat is the centre bore (r 17.5); the crank bolts' heads in the recess (r < 74)
+  crank_bolts: {count: 8, pcd_mm: 67, d_mm: 10, head_af_mm: 14, head_mm: 8}   # pcd figure; the rest estimate
+  cover_bolts: {count: 6, pcd_mm: 268, d_mm: 8, head_af_mm: 12, head_mm: 6}   # estimate (pcd from the cover's flange)
+  dowels: {count: 3, pcd_mm: 268, d_mm: 8}            # estimate
+ring_gear:                          # on the flywheel's rim (the starter's)
+  teeth: 136                        # estimate
+  module: 2.12                      # estimate: about 292 across, the flywheel's drawn outside
+  z: [-622.0, -608.0]               # figure
+  rim_r_mm: 137
+  pressure_deg: 20
+
+pilot_bearing: {bore: 15, od: 35, width: 11, z0: -623.0}   # figure: CL-00237 (9), drawn 35 across, 11 wide (6202 size)
+
+disc:                               # CL-00237 (7)
+  facings: {od: 240, id: 160, flywheel_mm: 3.2, cover_mm: 3.5, rivet_depth_mm: [1.65, 1.95]}   # documented (CL-2)
+  z_face: -597.8                    # figure: the flywheel's friction face
+  cushion_mm: 1.8                   # the cushion segments between the facings (compressed), estimate
+  plate: {r_in_mm: 50, r_out_mm: 118}
+  spline: {teeth: 24, od: 25.2}     # documented (CL-2); stub involute, module 25.2 / 25
+  # The damper sits behind the facings (CL-00237 draws a spring end on at r 47, z -588.6): the hub's flange between
+  # two side plates riveted to the facings' plate, six springs through windows in all three.
+  hub: {z: [-600.0, -570.0], r_out_mm: 21, flange: {r_mm: 61, z: [-590.75, -585.75]}}   # figure: CL-00237; the flange's rim beyond the windows
+  side_plates: {r_in_mm: 26, r_out_mm: 72, thickness_mm: 1.6, gap_mm: 0.4}
+  springs: {count: 6, r_mm: 47, coil_d_mm: 14, wire_mm: 2.6, length_mm: 32, coils: 5.5}
+pressure_plate: {z: [-589.0, -574.0], r_in_mm: 82, r_out_mm: 122, fulcrum: {r_mm: [92, 98], z_mm: -566.3}}   # figure; straps not drawn
+cover:                              # pressed steel (CL-00237 (6))
+  sheet_mm: 3.0
+  flange: {z: [-583.1, -580.1], r_in_mm: 124, r_out_mm: 150}
+  drum_r_mm: [124, 127]
+  back: {z: [-563.5, -560.5], r_in_mm: 92}
+  windows: 6
+diaphragm:                          # pull type (CL-5): its tip on the cover, the pressure plate's fulcrum ring inward of it
+  set_load_kgf: 930                 # documented (CL-2)
+  r_outer_mm: 115
+  r_fingers_mm: 62                  # the solid ring's inner edge, where the fingers start
+  r_tips_mm: 31                     # figure: the release bearing's grip
+  ring_z: [-566.2, -563.6]          # figure: the ring, flat behind the cover's back
+  tips_z: -551.0                    # figure: the fingers bend back to the release bearing
+  thickness_mm: 2.6
+  fingers: 18
+  slot_mm: 3.0
+release_bearing:                    # CL-00237 (10): pulled by the release lever, its outer ring hooked to the fingers' tips
+  bore: 39
+  od: 58
+  width: 14
+  z0: -542.4
+  collar: {r_mm: [28.5, 30.8], z: [-558.0, -542.5], hook_r_mm: 36, hook_mm: 2}   # its hook ahead of the fingers' tips
+  sleeve: {r_mm: [17.5, 19.45], z: [-548.0, -492.0], flange: {r_mm: 30, z: [-495.8, -492.0]}}   # the guide, on the housing's wall boss (from -491)
+
+simulation:
+  component: clutch
+  density_kg_m3: 7850
+  mu: 0.30                          # estimate: woven non-asbestos facings, dry
+  faces: 2
+  r_eff_mm: 100                     # uniform wear: the facings' mean radius, (120 + 80) / 2
+  # capacity at the set load: 0.30 x 2 x 0.100 m x 9.12 kN = 547 N*m, against the engine's 407 N*m (SPC)

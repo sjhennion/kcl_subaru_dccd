@@ -140,7 +140,7 @@ wheel on ice. `voltage` ports set the average voltage on a solenoid element (ini
 | `cam` | the axial force of that `ball_cam` element at the start of the step, plus `preload` (N, if given: springs that hold the pack closed, a clutch's initial torque) |
 | `ball_cam` | capacity of `clutch` × `force_per_torque`: a cam taken as wound up at once (no cam element; V ramps act both ways) |
 | `constant` | `force` |
-| `input` | the named input's value, floored at 0 |
+| `input` | the named input's value, floored at 0; with `full` (N), the input is a fraction: F = full · x, x the input held to 0..1; with `release: true` as well, F = full · (1 − x) (a pedal that takes a spring's clamp off: 0 engaged) |
 
 Sources may chain, like the DCCD's ball cam reading the pilot clutch. A loop is an error.
 Friction torque on `a` is T = −capacity · tanh(slip / ε), with ε = the clutch's `slip_smoothing`, or
@@ -348,12 +348,13 @@ joins (that body's speed follows from the stage before): the gearbox adds `trans
 
 ### 9.0 The gearbox
 
-`components/transmission.json` (from `specs/gearbox_2004_2005.yaml`): the engine drives its `main` shaft (the
-system's `input` port) and its `driven` shaft is splined to the DCCD's case. Every pair is a `gear_mesh`, always
+`components/transmission.json` (from `specs/gearbox_2004_2005.yaml`): the clutch's disc drives its `main` shaft
+(section 9.5; the engine drives the clutch's flywheel, the system's `input` port) and its `driven` shaft is splined
+to the DCCD's case. Every pair is a `gear_mesh`, always
 in mesh. One gear of each pair turns free (`gear_1` ... `gear_6`, `idler_a`); a `friction_clutch` per gear
 (`dog_1` ... `dog_6`, `dog_r`) stands for the synchroniser that locks it to its shaft, closed by its named input
 (`gear_1` ...; in the system `transmission.gear_1` ...). Select a gear by giving that input a force large enough not
-to slip and the others 0; all 0 is neutral. There is no clutch, so a shift under torque is sudden.
+to slip and the others 0; all 0 is neutral. A shift under torque is sudden unless the clutch's pedal is down (section 9.5).
 
 **Direction.** The engine and main shaft turn +Z (clockwise seen from the front of the car). A forward pair is one
 external mesh, so the driven shaft, the DCCD and the front drive pinion turn -Z and the wheels turn about -X: the car
@@ -428,6 +429,18 @@ the tyre, about the hub's axis, tilted by the camber) and `balls` (the bearing's
 rolling between a still outer ring and the inner ring carries its cage at (1 - d/D)/2 of the inner ring's speed (d
 the ball's diameter, D the balls' pitch diameter). The `out` port is the tyre on the road; it carries
 `rolling_radius_m` (descriptive: the road's speed in m/s is the port's speed times it).
+
+### 9.5 The clutch and flywheel
+
+`components/clutch.json` (from `specs/clutch_2004_2005.yaml`, `drivetrain/clutch.py`): two bodies on the main shaft's
+axis, `flywheel` (the flywheel and ring gear, the pressure plate, cover and diaphragm, the release bearing's outer
+ring: all that turns with the crankshaft) and `disc` (the facings, damper and hub, splined 1:1 to `transmission.main`
+in the system), plus `ground` (the release bearing's inner ring and guide). The engine drives `flywheel` (`in`, the
+system's `input` port). The `friction_clutch` `facings` joins them: two faces at the facings' mean radius (100 mm),
+mu 0.30 (an estimate), clamped by the diaphragm's set load (930 kgf, CL-2) less the pedal's share: its input `pedal`
+(in the system `clutch.pedal`) runs from 0 (up, engaged) to 1 (down, free), a `normal_force` of source `input` with
+`full` and `release` (section 3.5). At the set load it holds 547 N·m, more than the engine's 407. `dccd_sim.js`
+drives the input port on the flywheel when the system has this clutch and sets the pedal from its `pedal` (0 to 1).
 
 ## 10. Conformance
 

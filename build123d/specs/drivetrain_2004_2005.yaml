@@ -22,14 +22,26 @@ stages:
     stands_for: 6-speed manual gearbox, from the main shaft (the clutch's end) to the DCCD's case
     connects: {to: dccd.ring, kind: spline, body: driven,
                via: "the driven shaft's rear spline in the DCCD's case (oil_pump_drive_gear.internal_spline, the DCCD spec)"}
-    port: {id: input, role: "the main shaft, from the clutch: where the engine drives the drivetrain"}
     documented: >
       Ratios 3.636, 2.375, 1.761, 1.346, 0.971, 0.756, reverse 3.545 (service manual 6MT-2); layout MT-00981 (6MT-3).
     note: >
       drivetrain/gearbox.py. Every pair is always in mesh; a synchroniser locks one free gear to its shaft. The
       engine and main shaft turn +Z (clockwise seen from the front); a forward pair turns the driven shaft -Z, which
       rolls the wheels forward (they turn about -X); the reverse idler's extra mesh turns it +Z.
-    evidence_needed: [tooth counts (the ratios fix them only with the shafts' 85 mm), helix angles, the clutch and flywheel]
+    evidence_needed: [tooth counts (the ratios fix them only with the shafts' 85 mm), helix angles]
+  clutch:
+    status: modelled
+    spec: specs/clutch_2004_2005.yaml
+    component: sim/components/clutch.json
+    stands_for: the flywheel (on the crankshaft) and the clutch, pull type, its disc on the main shaft
+    connects: {to: transmission.main, kind: spline, body: disc,
+               via: "the disc's hub on the main shaft's front spline (24 teeth, 25.2 across, CL-2)"}
+    port: {id: input, role: "the crankshaft, bolted to the flywheel: where the engine drives the drivetrain"}
+    note: >
+      Built (drivetrain/clutch.py): service manual 2004 CL-2 (pull type, diaphragm set load 930 kgf, facings 240 x 160,
+      spline 24 teeth 25.2 across), CL-8 (conventional flywheel), CL-00237 (the section, to scale). Simulation: the
+      flywheel and the disc, a dry friction clutch between them (mu 0.30 estimated, two faces at 100 mm: 547 N*m at
+      the set load, against the engine's 407 N*m); the input `pedal` (0 up, 1 down) takes the clamp off.
 
   dccd:
     status: modelled

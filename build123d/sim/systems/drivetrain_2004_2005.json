@@ -12,6 +12,7 @@
   "carrier",
   "pilot_hub",
   "transmission.main",
+  "clutch.flywheel",
   "front_diff.followers",
   "front_diff.left",
   "rear_diff.cross",
@@ -21,6 +22,11 @@
   {
    "id": "transmission",
    "file": "components/transmission.json",
+   "status": "modelled"
+  },
+  {
+   "id": "clutch",
+   "file": "components/clutch.json",
    "status": "modelled"
   },
   {
@@ -97,6 +103,13 @@
    "b": "ring",
    "ratio": 1,
    "note": "the driven shaft's rear spline in the DCCD's case (oil_pump_drive_gear.internal_spline, the DCCD spec)"
+  },
+  {
+   "type": "ratio",
+   "a": "clutch.disc",
+   "b": "transmission.main",
+   "ratio": 1,
+   "note": "the disc's hub on the main shaft's front spline (24 teeth, 25.2 across, CL-2)"
   },
   {
    "type": "ratio",
@@ -186,8 +199,8 @@
  "ports": [
   {
    "id": "input",
-   "from": "transmission.in",
-   "role": "the main shaft, from the clutch: where the engine drives the drivetrain"
+   "from": "clutch.in",
+   "role": "the crankshaft, bolted to the flywheel: where the engine drives the drivetrain"
   },
   {
    "id": "front_left",

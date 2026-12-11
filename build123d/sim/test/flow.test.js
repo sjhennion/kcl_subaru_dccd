@@ -37,7 +37,7 @@ test("steady in 3rd: the engine's power runs main shaft -> 3rd gear -> case -> b
   near(wheels + f.loss, P, 0.02 * P, "the wheels get what the clutches do not turn to heat");
   for (const id in b) assert.ok(b[id].power <= P * 1.02, `${id} carries no more than goes in (${b[id].power})`);
   for (const k of [1, 2, 3]) assert.ok(b["pinion_inner_" + k].power > 0.05 * P, "the planet pinions show their load");
-  assert.ok(b["transmission.main"].from["port:input"] > 0.98 * P && b["transmission.main"].to["transmission.gear_3"] > 0.98 * P);
+  assert.ok(b["clutch.flywheel"].from["port:input"] > 0.98 * P && b["transmission.main"].to["transmission.gear_3"] > 0.98 * P);   // engine -> flywheel -> clutch -> main shaft
 });
 
 test("reverse: through the idler gears instead", () => {

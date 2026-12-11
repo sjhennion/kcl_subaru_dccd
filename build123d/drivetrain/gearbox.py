@@ -62,6 +62,11 @@ def load(path: Path = SPEC) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+def shaft_d_at(ms: dict, z0: float, z1: float) -> float:
+    """The main shaft's largest diameter between z0 and z1 (its sections)."""
+    return max(d for a, b, d in ms["sections"] if a < z1 and b > z0)
+
+
 def geometry(spec: dict) -> dict:
     """Axes, and each gear: teeth, transverse module, shift, axis, hand, face and phase (deg, at z_ref)."""
     t = transfer.load()["pair"]                             # the main shaft is on the transfer driven gear's axis
@@ -178,6 +183,8 @@ def parts(spec: dict | None = None) -> list[Solid]:
         s = annulus(z0, z1, 0, d / 2)
         shaft = s if shaft is None else shaft + s
     shaft = shaft + _teeth(spec, g["main_1"]) + _teeth(spec, g["main_2"])
+    cs = ms["clutch_spline"]                                # the clutch disc's spline (specs/clutch_2004_2005.yaml)
+    shaft = shaft + external(cs["teeth"], cs["od"] / (cs["teeth"] + 1), cs["z"][0], cs["z"][1], SPLINE, 0.1)
     sp = spec["shaft_splines"]["main"]
     for key in ("34", "56"):
         z0, z1 = spec["synchros"][key]["hub_z"]
@@ -187,7 +194,7 @@ def parts(spec: dict | None = None) -> list[Solid]:
     shaft -= Pos(0, 0, b["z"][0] - 2.8) * Cone(0, b["d"] / 2, 2.81, align=MIN)
     out.append((at["main"](shaft), "gearbox_main_shaft"))
     fb, rb, nut = ms["front_bearing"], ms["rear_bearings"], ms["nut"]
-    for k, v in bearings.cylindrical(ms["sections"][1][2] + 0.1, fb["od"], fb["z"][1] - fb["z"][0]).items():
+    for k, v in bearings.cylindrical(shaft_d_at(ms, *fb["z"]) + 0.1, fb["od"], fb["z"][1] - fb["z"][0]).items():
         out.append((at["main"](Pos(0, 0, fb["z"][0]) * v), f"gearbox_main_shaft_front_bearing_{k}"))
     for i, (z0, flip) in enumerate(zip(rb["z"], (False, True)), 1):
         got = bearings.taper(2 * r_main + 0.1, rb["od"], rb["width"] - 0.02, rb["contact_deg"])

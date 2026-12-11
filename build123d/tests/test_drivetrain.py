@@ -71,7 +71,7 @@ def test_stubs_carry_no_numbers_from_recall():
             assert c["type"] == "ratio" and c["ratio"] == 1
         else:                                       # a built stage, splined or bolted 1:1 to the stage before it
             assert c["type"] == "ratio" and c["ratio"] == 1
-            assert (c["a"], c["b"]) in {("transmission.driven", "ring"),
+            assert (c["a"], c["b"]) in {("transmission.driven", "ring"), ("clutch.disc", "transmission.main"),
                                         ("transfer_gears.drive_gear", "carrier"),
                                         ("propshaft.shaft", "transfer_gears.driven_gear"),
                                         ("rear_diff.pinion", "propshaft.shaft"),
@@ -282,11 +282,12 @@ def test_propshaft_component_matches_the_parts():
 
 
 def test_system_coordinates_add_each_built_stage_s_own_freedoms():
-    # The DCCD's three, the gearbox's main shaft (its driven shaft is splined to the case), then each differential's two: the front's followers and the rear's cross (each
+    # The DCCD's three, the gearbox's main shaft (its driven shaft is splined to the case), the clutch's flywheel (its
+    # disc is splined to the main shaft), then each differential's two: the front's followers and the rear's cross (each
     # cam lets it lag its case) and one output (the other follows from the differential); the stages
     # joined 1:1 add none.
     sysdoc = system(load(), DCCD)
-    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "transmission.main", "front_diff.followers", "front_diff.left",
+    assert sysdoc["coordinates"] == ["sun", "carrier", "pilot_hub", "transmission.main", "clutch.flywheel", "front_diff.followers", "front_diff.left",
                                      "rear_diff.cross", "rear_diff.left"]
 
 
@@ -958,6 +959,58 @@ def test_front_struts_stand_on_the_steering_axis():
         assert np.degrees(np.arctan2(-d @ C["f"], d @ C["u"])) == pytest.approx(spec["alignment"]["caster_deg"], abs=1e-6)
         c = np.array(tuple(by[f"front_suspension_{side}_strut_mount"].center())) - T
         assert np.linalg.norm(c - (c @ a) * a) < 0.5
+
+
+# ---- clutch and flywheel (specs/clutch_2004_2005.yaml) --------------------------------------------------------
+
+def test_clutch_keeps_the_documented_sizes_and_meshes_the_main_shaft():
+    """CL-2: facings 240 x 160, 3.2 (flywheel side) and 3.5 (cover side) thick; the disc's spline 24 teeth, 25.2
+    across, on the main shaft's (the hub's teeth reach between the shaft's: the hub's minor radius under the
+    shaft's tips, its root over them); every part valid and clear of the others, the gearbox and the housings."""
+    import numpy as np
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import clutch as cl, gearbox
+    spec, G = cl.load(), gearbox.geometry(gearbox.load())
+    by = {p.label: p for p in drivetrain_group("clutch")}
+    def radii(part, z0, z1):
+        V = np.array([tuple(v) for v in part.vertices()])
+        V = V[(V[:, 2] > z0) & (V[:, 2] < z1)]
+        return np.hypot(V[:, 0] - G["main"][0], V[:, 1] - G["main"][1]), V[:, 2]
+    for side, th in (("flywheel", 3.2), ("cover", 3.5)):
+        r, z = radii(by[f"clutch_facing_{side}"], -700, 0)
+        assert 2 * r.max() == pytest.approx(240, abs=0.1) and 2 * r.min() == pytest.approx(160, abs=0.1)
+        assert z.max() - z.min() == pytest.approx(th, abs=1e-6)
+    hub = spec["disc"]["hub"]["z"]
+    shaft = next(p for p in drivetrain_group("gearbox") if p.label == "gearbox_main_shaft")
+    rs, _ = radii(shaft, hub[0] - 0.5, hub[0] + 0.5)             # at the spline's front face (the shaft's step is
+    rh, _ = radii(by["clutch_disc_hub"], hub[0] - 0.5, hub[0] + 0.5)   # smaller; its next section starts at the back)
+    assert 2 * rs.max() == pytest.approx(25.2, abs=0.05)
+    rh = rh[rh < 14]
+    assert rh.min() < rs.max() - 0.5 and rh.max() > rs.max()
+    for p in drivetrain_group("clutch"):
+        assert p.is_valid, p.label
+    assert overlaps(["clutch"], ["gearbox", "front_housing", "transmission", "front_diff"]) == []
+
+
+def test_clutch_component_matches_the_parts_and_holds_the_engine():
+    """sim/components/clutch.json: the flywheel's and the disc's parts, a friction clutch between them clamped by the
+    diaphragm's set load (930 kgf, CL-2) less the pedal's share; at that load it holds more than the engine's
+    407 N*m (SPC). In the system the engine drives the flywheel (the `input` port) and the disc is splined to the
+    main shaft."""
+    from conftest import assert_same, drivetrain_group
+    from drivetrain import clutch as cl
+    built = drivetrain_group("clutch")
+    doc = json.loads(cl.component_path().read_text(encoding="utf-8"))
+    assert_same(json.loads(json.dumps(cl.component(cl.load(), DCCD, built))), doc)   # if this fails: run build_viewer.py
+    assert sorted(lab for b in doc["bodies"] for lab in b["parts"]) == sorted(p.label for p in built)
+    el = doc["elements"][0]
+    assert el["normal_force"] == {"source": "input", "input": "pedal", "full": pytest.approx(930 * 9.80665, abs=0.1), "release": True}
+    assert el["mu"] * el["faces"] * el["r_eff"] * el["normal_force"]["full"] > 407
+    bodies = {b["id"]: b for b in doc["bodies"]}
+    assert 9 < bodies["flywheel"]["mass"] < 20 and bodies["disc"]["inertia"] < bodies["flywheel"]["inertia"] / 5
+    system = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
+    assert next(p for p in system["ports"] if p["id"] == "input")["from"] == "clutch.in"
+    assert any(c["a"] == "clutch.disc" and c["b"] == "transmission.main" for c in system["connections"])
 
 
 # ---- gearbox: main shaft, gear pairs, reverse idler, synchronisers (specs/gearbox_2004_2005.yaml) ------

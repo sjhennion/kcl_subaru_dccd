@@ -308,7 +308,14 @@
       else if (src.source === "ball_cam") F = cap(src.clutch) * src.force_per_torque;
       else if (src.source === "cam") F = self._cam(src.element).force + (src.preload || 0);
       else if (src.source === "constant") F = src.force;
-      else if (src.source === "input") F = Math.max(0, self.inputs[src.input] || 0);
+      else if (src.source === "input") {
+        var v = self.inputs[src.input] || 0;
+        if (src.full == null) F = Math.max(0, v);
+        else {                                            // a fraction of `full`; `release`: of the force taken off
+          var x = Math.min(1, Math.max(0, v));
+          F = src.full * (src.release ? 1 - x : x);
+        }
+      }
       else throw new Error("unknown normal-force source " + src.source);
       out[id] = { normal_force: F, capacity: el.k * F };
       return out[id].capacity;

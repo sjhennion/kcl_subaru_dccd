@@ -69,11 +69,15 @@
     var e = this.engine, self = this;
     this.dogs = component.elements.filter(function (x) { return DOG.test(x.id); });
     this.hasGears = this.dogs.length > 0;
+    // With the clutch in the system (a friction clutch the pedal releases) the engine drives its flywheel.
+    this.clutchEl = component.elements.filter(function (x) {
+      return x.type === "friction_clutch" && x.normal_force && x.normal_force.release; })[0] || null;
     this.gear = this.hasGears ? "1" : null;                  // "1" ... "6", "r" or "n"
     // The engine turns +Z and a forward gear turns the DCCD -Z. Past the gearbox the viewer's numbers are
     // positive when the car rolls forward; the DCCD on its own keeps its own sense.
     this.sense = { input: 1, front: this.hasGears ? -1 : 1, rear: this.hasGears ? -1 : 1 };
-    this.member = { input: this.hasGears ? MAIN : MEMBER.input, front: MEMBER.front, rear: MEMBER.rear };
+    this.member = { input: this.hasGears ? (this.clutchEl ? this.clutchEl.between[0] : MAIN) : MEMBER.input,
+                    front: MEMBER.front, rear: MEMBER.rear };
     this.factor = {};          // viewer port -> port speed per member speed (each port of a pair alike)
     this.portsOf = {};         // viewer port -> the engine's ports
     this.portFactor = {};      // engine port -> its factor
@@ -100,6 +104,7 @@
     this.ports = { input: defaultPort("torque"), front: defaultPort("load"), rear: defaultPort("load") };
     // The ECU's signal: PWM duty (0-1) of the supply voltage; switched = simulate the on/off pulses.
     this.coil = { duty: 0, switched: false, frequency: null };
+    this.pedal = 0;                                          // the clutch pedal: 0 up (engaged) to 1 down (free)
     return this;
   };
 
@@ -135,6 +140,7 @@
     this.dogs.forEach(function (x) {
       self.engine.setInput(x.normal_force.input, DOG.exec(x.id)[1] === self.gear ? HOLD / (x.mu * x.faces * x.r_eff) : 0);
     });
+    if (this.clutchEl) this.engine.setInput(this.clutchEl.normal_force.input, this.pedal);
     this.engine.setInput("coil", this.coil.duty);
     this.engine.setOption("pwm_switching", !!this.coil.switched);
     this.engine.setOption("pwm_frequency", this.coil.frequency || null);

@@ -17,6 +17,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const RPM=Math.PI/30;
 const SERIES=[{k:'front',name:'Front (sun)',short:'Front',v:'--s1'},{k:'rear',name:'Rear (carrier)',short:'Rear',v:'--s2'},{k:'input',name:'DCCD case',short:'Case',v:'--s3'}];
 const GEARS=['r','n','1','2','3','4','5','6'],gearName=g=>g==='r'?'Reverse':g==='n'?'Neutral':['1st','2nd','3rd','4th','5th','6th'][g-1]+' gear';
+const CRANK={title:'Engine',sub:'the crankshaft, on the flywheel: the engine drives here, through the clutch to the main shaft',modes:['torque','speed']};
 const PORTS={
   input:{title:'Main shaft',sub:'the gearbox\'s input, from the clutch: the engine drives here',modes:['torque','speed']},
   front:{title:'Front output',sub:'sun gear, through the drive pinion shaft and front differential (3.9:1, APTRAC) to both front wheels; set at the sun, shared between the wheels',modes:['load','speed','torque']},
@@ -38,11 +39,11 @@ const PRESETS=[
   {id:'held',name:'Bench: carrier held, sun driven',ui:{gear:'n',input:{mode:'torque',torque:0},front:{mode:'speed',speed:300},rear:{mode:'speed',speed:0},coil:0,dial:0}}];
 // The coil is set by the DCCD control module (sim/dccd_ecu.js: mode, dial, parking brake), or
 // directly as a duty for bench work. coil: the direct PWM duty in %.
-const UI={gear:'3',coil:0,pwm:{sw:false,f:300},control:'ecu',ecu:{mode:'manual',dial:0,parking_brake:false}};
+const UI={gear:'3',pedal:0,coil:0,pwm:{sw:false,f:300},control:'ecu',ecu:{mode:'manual',dial:0,parking_brake:false}};
 let ecuDoc=null;                           // the model's controller document, if it has one
 let sim=null,simRunning=false,simOut=null,hist=[],charts=[],lastRO=0,simModel=null;
 
-function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000};UI.coil=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
+function freshUI(){for(const k in PORTS)UI[k]={mode:PORTS[k].modes[0],torque:k==='input'?85:0,speed:k==='input'?1775:955,road:955,grip:2000};UI.coil=0;UI.pedal=0;UI.ecu={mode:'manual',dial:0,parking_brake:false};}
 function ecuOut(){return ecuDoc?DCCDECU.evaluate(ecuDoc,UI.ecu):null;}
 function byEcu(){return !!ecuDoc&&UI.control==='ecu';}
 function dialText(){const l=ecuDoc.manual.levels[UI.ecu.dial];return l?l.lock_pct+' % lock':'–';}
@@ -55,8 +56,9 @@ function fmt(v,d){return v==null||!isFinite(v)?'–':(+v).toFixed(d);}
 
 function renderPorts(){
   const h=[];
-  for(const k in PORTS){const P=PORTS[k],u=UI[k];
+  for(const k in PORTS){const P=k==='input'&&sim&&sim.clutchEl?CRANK:PORTS[k],u=UI[k];
     h.push('<fieldset class="port" data-port="'+k+'"><legend>'+P.title+' <span>'+P.sub+'</span></legend>'+
+      (k==='input'&&sim&&sim.clutchEl?'<div class="prow"><span>Clutch pedal</span><input type="range" data-key="pedal" min="0" max="100" step="1" value="'+UI.pedal+'" aria-label="Clutch pedal"><output>'+pedalText()+'</output></div>':'')+
       (k==='input'&&sim&&sim.hasGears?'<div class="prow"><span>Gear</span><div class="seg gears" role="group" aria-label="Gear" style="grid-column:2/-1;justify-self:start">'+GEARS.map(g=>'<button type="button" data-gear="'+g+'" aria-label="'+gearName(g)+'" aria-pressed="'+(UI.gear===g)+'">'+g.toUpperCase()+'</button>').join('')+'</div></div>':'')+
       '<div class="seg" role="group" aria-label="'+P.title+' drive">'+P.modes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(u.mode===m)+'">'+MODE[m]+'</button>').join('')+'</div>'+
       slidersFor(k).map(([key,lab,mn,mx,stp,unit])=>'<div class="prow"><span>'+lab+'</span><input type="range" data-key="'+key+'" min="'+mn+'" max="'+mx+'" step="'+stp+'" value="'+u[key]+'" aria-label="'+P.title+' '+lab+'"><output>'+u[key]+' '+unit+'</output></div>').join('')+
@@ -74,10 +76,12 @@ function renderPorts(){
     '<select data-key="pwm_f" aria-label="PWM frequency">'+[300,1000,2000].map(f=>'<option value="'+f+'"'+(f==UI.pwm.f?' selected':'')+'>'+f+' Hz</option>').join('')+'</select></div></fieldset>');
   $('simPorts').innerHTML=h.join('');
 }
+function pedalText(){return UI.pedal?UI.pedal+' % down':'up (engaged)';}
 function dutyText(d,sup){return fmt(d,1)+' % · '+fmt(d/100*sup,1)+' V';}
 function pushPorts(){
   if(!sim)return;
   if(sim.hasGears)sim.gear=UI.gear;
+  sim.pedal=UI.pedal/100;
   for(const k in PORTS){const u=UI[k],p=sim.ports[k],d=k==='input'?1:roll();
     p.mode=u.mode;p.torque=k==='input'?u.torque:-d*u.torque;p.speed=d*u.speed*RPM;p.roadSpeed=d*u.road*RPM;p.grip=u.grip;p.stiffness=400;p.follow=0.05;}
   sim.coil.duty=byEcu()?ecuOut().duty:UI.coil/100;sim.coil.switched=UI.pwm.sw;sim.coil.frequency=+UI.pwm.f;
@@ -145,7 +149,7 @@ function ensureExtras(){
   if(opts.onFlow&&window.DrivetrainFlow){
     const fl=document.createElement('label');fl.className='ctl';
     fl.innerHTML='<input type="checkbox" id="simFlow"> Show power flow';
-    fl.title='Colours each part by the power going through it, as a share of the engine\'s at the main shaft; bands move the way it flows. Hover a part for its numbers.';
+    fl.title='Colours each part by the power going through it, as a share of the engine\'s; bands move the way it flows. Hover a part for its numbers.';
     head.appendChild(fl);
     $('simFlow').onchange=e=>opts.onFlow(e.target.checked);
   }
@@ -176,7 +180,7 @@ function initSim(m){
   applyPreset(PRESETS[0].id);
   const lsd=doc.elements.find(e=>e.id==='lsd'),cam=doc.elements.find(e=>e.id==='cam'),rd=doc.elements.find(e=>e.id==='rear_diff.lsd_left');
   const stubs=(m.sim.components||[]).filter(c=>c.status==='stub').length;
-  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated.'+(m.sim.format==='drivetrain-system/1'?' The engine drives the main shaft; the selected gear is locked to its shaft by a synchroniser that does not slip (the clutch is not modelled, so a shift is sudden).'+' The rear path runs through the transfer gears (1:1, helical; they reverse its direction), the propeller shaft'+(rd?' and the rear differential (hypoid 3.9:1; its mechanical LSD clamps a pack on each side with a cam the case torque winds, plus a spring preload: estimated cam angle and friction)':'')+'; the '+stubs+' stages beyond, out to the tyres, are stubs until built, so the outputs end in road loads'+(rd?', one per wheel':'')+'.':'')+' The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
+  $('simNote').textContent='Gear teeth, clutch radii, plate counts, ball cam geometry ('+cam.balls+' balls on '+(cam.ramp_angle*180/Math.PI).toFixed(0)+'° ramps at r '+(cam.radius*1000).toFixed(1)+' mm) and inertias come from the CAD model. The pilot hub is free to wind against the carrier: its lag lifts the balls, which push the carrier into the LSD pack (estimated play '+(cam.clearance*1000).toFixed(1)+' mm, stiffness '+(cam.stiffness/1e6).toFixed(0)+' kN/mm); the clamping force is that compression, so it builds and releases with a lag. The armature\'s travel is drawn, not simulated.'+(m.sim.format==='drivetrain-system/1'?(sim.clutchEl?' The engine drives the flywheel; the clutch (a dry plate, its clamp the diaphragm\'s set load less what the pedal takes off) drives the main shaft, and the selected gear is locked to its shaft by a synchroniser that does not slip: press the pedal to shift smoothly.':' The engine drives the main shaft; the selected gear is locked to its shaft by a synchroniser that does not slip (the clutch is not modelled, so a shift is sudden).')+' The rear path runs through the transfer gears (1:1, helical; they reverse its direction), the propeller shaft'+(rd?' and the rear differential (hypoid 3.9:1; its mechanical LSD clamps a pack on each side with a cam the case torque winds, plus a spring preload: estimated cam angle and friction)':'')+(stubs?'; the '+stubs+' stages beyond, out to the tyres, are stubs until built, so the outputs end in road loads':'; the drive shafts, hubs, wheels and tyres beyond, the tyres on road loads')+(rd?', one per wheel':'')+'.':'')+' The resistance of the coil rises with its temperature (copper); with the PWM pulsed, the current ripples between the on and off edges, and the magnet pull follows the mean current of each step. Estimates: friction ('+lsd.mu+'), the magnet pull curve, coil inductance, supply voltage and heat transfer, so absolute torques are not calibrated. Road load: torque = grip × tanh(400 N·m per rad/s × slip / grip).'+(opts.note||'');
 }
 
 function sample(o){return {t:o.t,gear:o.gear==='r'?-1:+o.gear||0,rpm_main:o.rpm.input,torque_main:o.torque.input,rpm_input:o.case.speed/RPM,rpm_front:o.rpm.front,rpm_rear:o.rpm.rear,
@@ -253,7 +257,7 @@ function drawSim(force){
   if(force||now-lastRO>120){lastRO=now;const o=simOut;if(flow)flow.update(o);
     const row=(s,spd,tq,pw)=>'<tr><td><span class="chip"><i style="background:var('+s.v+')"></i>'+s.name+'</span></td><td>'+fmt(spd,0)+'</td><td>'+fmt(tq,0)+'</td><td>'+fmt(pw/1000,1)+'</td></tr>';
     $('simTable').innerHTML='<tr><th>Shaft</th><th>Speed<br>rpm</th><th>Torque<br>N·m</th><th>Power<br>kW</th></tr>'+
-      (sim.hasGears?row({v:'--mute',name:'Main shaft'},o.rpm.input,o.torque.input,o.power.input):'')+
+      (sim.hasGears?row({v:'--mute',name:sim.clutchEl?'Engine':'Main shaft'},o.rpm.input,o.torque.input,o.power.input):'')+
       row(SERIES[2],o.case.speed/RPM,o.case.torque,o.case.torque*o.case.speed)+row(SERIES[0],o.rpm.front,o.torque.front,o.power.front)+row(SERIES[1],o.rpm.rear,o.torque.rear,o.power.rear);
     const share=o.frontShare;
     // Outside 0-100 % one axle is being dragged by the other (a locked centre diff in a turn binds).
@@ -301,6 +305,7 @@ $('simPorts').addEventListener('click',e=>{
 $('simPorts').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const k=t.closest('fieldset').dataset.port,key=t.dataset.key,v=+t.value;
   const sup=simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage;
   if(key==='dial'){UI.ecu.dial=v;t.nextElementSibling.textContent=dialText();$('ecuOut').textContent=ecuText(sup);pushPorts();return;}
+  if(key==='pedal'){UI.pedal=v;t.nextElementSibling.textContent=pedalText();pushPorts();return;}
   if(k==='coil'){UI.coil=v;t.nextElementSibling.textContent=dutyText(v,simModel.simDoc.elements.find(e=>e.id==='coil').supply_voltage);pushPorts();return;}
   UI[k][key]=v;
   const unit=(slidersFor(k).find(x=>x[0]===key)||[])[5]||'';t.nextElementSibling.textContent=v+' '+unit;pushPorts();});

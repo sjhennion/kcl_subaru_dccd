@@ -93,7 +93,7 @@ def parts(spec: dict | None = None) -> list[Solid]:
     for x, y, r in bores:
         plate += Pos(x, y, z0) * Cylinder(r + ad["bosses_mm"], z1 - z0, align=A)
     plate -= Pos(0, 0, z0 - 1) * Cylinder(b["od_mm"] / 2 + 0.05, z1 - z0 + 2, align=A)
-    plate -= Pos(mx, my, z0 - 1) * Cylinder(ms["sections"][0][2] / 2 + 4, z1 - z0 + 2, align=A)
+    plate -= Pos(mx, my, z0 - 1) * Cylinder(gearbox.shaft_d_at(ms, z0, z0 + 1) / 2 + 4, z1 - z0 + 2, align=A)   # at its front face
     plate -= Pos(mx, my, fb["z"][0] - 0.05) * Cylinder(fb["od"] / 2 + 0.05, z1 - fb["z"][0] + 1, align=A)
     plate -= Pos(ix, iy, sh["z"][0] - 0.1) * Cylinder(sh["d"] / 2 + 0.05, z1 - sh["z"][0] + 1, align=A)
     for x, y in bolts:

@@ -1,0 +1,139 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "clutch",
+ "name": "Clutch and flywheel (2004-2005 STi): pull type, 240 mm disc",
+ "frame": {
+  "axis": [
+   0,
+   0,
+   1
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; the bodies turn about the main shaft's axis"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "flywheel",
+  "disc"
+ ],
+ "bodies": [
+  {
+   "id": "flywheel",
+   "inertia": 0.1970687289795498,
+   "mass": 17.412539944219045,
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "origin": [
+    0.0,
+    0.08490493086416374,
+    0
+   ],
+   "parts": [
+    "clutch_cover",
+    "clutch_cover_bolts",
+    "clutch_crank_bolts",
+    "clutch_diaphragm",
+    "clutch_flywheel",
+    "clutch_pilot_bearing_balls",
+    "clutch_pilot_bearing_outer",
+    "clutch_pressure_plate",
+    "clutch_release_bearing_balls",
+    "clutch_release_bearing_outer",
+    "clutch_release_collar",
+    "clutch_ring_gear"
+   ]
+  },
+  {
+   "id": "disc",
+   "inertia": 0.008841802378221521,
+   "mass": 1.5776736628450299,
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "origin": [
+    0.0,
+    0.08490493086416374,
+    0
+   ],
+   "parts": [
+    "clutch_damper_springs",
+    "clutch_disc_hub",
+    "clutch_disc_plate",
+    "clutch_disc_side_plates",
+    "clutch_facing_cover",
+    "clutch_facing_flywheel",
+    "clutch_pilot_bearing_inner"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "clutch_release_bearing_inner",
+    "clutch_release_sleeve"
+   ]
+  }
+ ],
+ "relations": [],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "flywheel",
+   "role": "the crankshaft, bolted to the flywheel",
+   "via": {
+    "kind": "flange",
+    "part": "clutch_flywheel",
+    "outside": "crankshaft"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "disc",
+   "role": "the disc's hub, splined on the main shaft",
+   "via": {
+    "kind": "spline",
+    "teeth": 24,
+    "part": "clutch_disc_hub",
+    "outside": "gearbox main shaft"
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "facings",
+   "type": "friction_clutch",
+   "between": [
+    "flywheel",
+    "disc"
+   ],
+   "mu": 0.3,
+   "faces": 2,
+   "r_eff": 0.1,
+   "r_in": 0.08,
+   "r_out": 0.12,
+   "normal_force": {
+    "source": "input",
+    "input": "pedal",
+    "full": 9120.2,
+    "release": true
+   }
+  }
+ ],
+ "provenance": {
+  "spec": "specs/clutch_2004_2005.yaml",
+  "documented": "pull type, diaphragm set load 930 kgf, facings 240 x 160, spline 24 teeth 25.2 (CL-2); conventional flywheel (CL-8)",
+  "estimate": "friction coefficient 0.30; inertia from the CAD parts (steel 7850, facings 2000 kg/m^3); the pedal takes the clamp off in proportion (the diaphragm's curve not modelled)",
+  "capacity_nm": 547.2
+ }
+}

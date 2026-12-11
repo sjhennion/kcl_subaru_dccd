@@ -87,6 +87,18 @@ sources:
       transverse links forged aluminium with hard rear bushings, a front support arm; rear dual link strut type
       (two lateral links, a trailing link), the STi's stabilizer links ball joints, its rear crossmember on metal
       spacers.
+  fsm_2004_cl:
+    title: "2004 Subaru Impreza service manual, Transmission: Clutch System (CL), and Mechanism and Function: Clutch"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11 (04. TRANSMISSION/07. CLUTCH SYSTEM; 08. MECHANISM AND FUNCTION/36.). CL-2 (STi): clutch cover
+      pull type, diaphragm set load 930 kgf; disc woven non-asbestos facings 240 x 160 x 3.2 (flywheel side) and 3.5
+      (cover side); spline O.D. 25.2, 24 teeth; release lever ratio 1.7; pedal full stroke 130-135; release lever
+      stroke 13.3-14.7; disc deflection limit 0.7 at R 115. CL-4: flywheel bolts 75 N*m (STi), cover bolts 16. CL-7
+      (mechanism) CL-00237: the STi's clutch in section, drawn to scale (spring bracket, spring, release lever,
+      operating cylinder, flywheel, cover, disc, main shaft, pilot ball bearing, release bearing). CL-8: the STi's
+      flywheel conventional (the 2.5 L and 2.0 L turbo's flexible).
   bearing_listings:
     title: "Wheel bearing listings for the 2004-2007 STi (parts vendors: fastwrx.com, bunnings.com.au; read 2026-12-11)"
     kind: vendor listings

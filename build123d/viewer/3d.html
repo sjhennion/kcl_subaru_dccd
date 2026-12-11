@@ -458,7 +458,7 @@ function tickFlow(t){
     if(!f||f.fixed||f.power<0.01*flowRef){fu.uFlow.value=2;continue;}
     const share=f.power/flowRef;fu.uFlow.value=1;flowColour(share,fu.uCol.value);
     fu.uDir.value.copy(dirs[i.body]=dirs[i.body]||flowDirection(i.body,f,cen));fu.uRate.value=0.6+2.4*Math.min(1,share);}
-  $('flowBar').innerHTML='Power, share of the engine\'s<i></i><div class="ends"><span>0</span><span>'+kW(flowRef)+' at the main shaft</span></div>';
+  $('flowBar').innerHTML='Power, share of the engine\'s<i></i><div class="ends"><span>0</span><span>'+kW(flowRef)+' from the engine</span></div>';
   showFlowKey();}
 let flowHover=null;
 function showFlowKey(){

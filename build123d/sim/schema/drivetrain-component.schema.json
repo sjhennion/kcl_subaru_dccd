@@ -130,8 +130,10 @@
         {"type": "object", "additionalProperties": false, "required": ["source", "force"],
          "properties": {"source": {"const": "constant"}, "force": {"type": "number", "minimum": 0}}},
         {"type": "object", "additionalProperties": false, "required": ["source", "input"],
-         "description": "Commanded from outside through an input of this name (e.g. hydraulic pressure times piston area), N.",
-         "properties": {"source": {"const": "input"}, "input": {"$ref": "#/$defs/id"}}}
+         "description": "Commanded from outside through an input of this name (e.g. hydraulic pressure times piston area), N. With `full`, the input is a fraction (0 to 1) of that force; with `release` as well, of the force taken off it (a clutch pedal: 0 engaged).",
+         "properties": {"source": {"const": "input"}, "input": {"$ref": "#/$defs/id"},
+                        "full": {"type": "number", "minimum": 0, "description": "N: the force at input 1 (or, with release, at input 0)"},
+                        "release": {"type": "boolean", "default": false}}}
       ]
     },
     "element": {

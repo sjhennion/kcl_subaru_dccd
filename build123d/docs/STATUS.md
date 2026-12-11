@@ -185,6 +185,17 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   the springs (no spring data in the manual). CAD only: the simulation does not move the suspension. The Front and
   Rear diff sliders take each corner's strut and links off with its wheel end. Not yet: the stabilizers and their
   links, the crossmembers and subframe, the steering tie rods.
+- **Clutch and flywheel** (2026-12-11; `specs/clutch_2004_2005.yaml`, `drivetrain/clutch.py`): the conventional
+  flywheel (CL-8) with its ring gear, crank bolts and the pilot ball bearing that carries the main shaft's nose; the
+  disc (facings 240 x 160, 3.2 and 3.5 thick, CL-2), its cushion plate, damper side plates and six springs round the
+  hub, the hub's spline (24 teeth, 25.2 across, CL-2) on the main shaft's new front spline; the pressure plate, the
+  cover bolted to the flywheel's rim, the pull-type diaphragm spring (set load 930 kgf, CL-2) with its 18 fingers,
+  the release bearing with its collar on the fingers' tips and its guide sleeve. Shapes and places from CL-00237, the
+  STi's section, which is drawn to scale (0.941 mm/pt by the facings). Estimates: the ring gear's teeth, bolt counts,
+  the friction coefficient (0.30). Simulation: the clutch component between the engine and the main shaft (the
+  system's input now on the flywheel), a dry friction clutch holding 547 N*m at the set load; the Simulate tab's
+  clutch pedal takes the clamp off, so shifts can be made smoothly. Not yet: the release lever, its spring and the
+  operating cylinder, the pedal's hydraulics, the diaphragm's load curve.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -248,7 +259,7 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    (shifts are sudden without them); ~~the drive shafts~~ (2026-12-10, above). A measured overall length of a front or rear
    shaft, or the distance between the differential's seals, would replace the boots' estimate.
 5. **Chassis** (agreed 2026-12-11): ~~hubs, wheels and tyres~~ (2026-12-11, above); the suspension: ~~struts, springs
-   and links~~ (2026-12-11, above), then the stabilizers, crossmembers and tie rods; then the clutch and flywheel (item 4). The brakes' calipers,
+   and links~~ (2026-12-11, above), then the stabilizers, crossmembers and tie rods; ~~the clutch and flywheel~~ (2026-12-11, above). The brakes' calipers,
    the ABS sensors and the parking brake's shoes are not modelled yet.
 
 ## Conventions
