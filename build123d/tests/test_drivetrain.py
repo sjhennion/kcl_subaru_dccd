@@ -1335,7 +1335,7 @@ def test_chassis_parts_are_valid_and_clear():
             assert any(p.label.startswith(k) for k in chassis.COLOURS) and any(p.label.startswith(k) for k in chassis.EVIDENCE), p.label
     near = ["gearbox", "shifter", "gear_lever", "transmission", "front_housing", "extension", "transfer_driven", "propshaft", "rear_diff",
             "rear_diff_housing", "front_diff", "front_drive_shafts", "rear_drive_shafts", "front_wheels", "rear_wheels",
-            "front_suspension", "rear_suspension", "clutch", "case", "front_output", "rear_output"]
+            "front_suspension", "rear_suspension", "clutch", "case", "front_output", "rear_output", "body_shell"]
     assert overlaps(["body", "chassis_mounts"], near) == []
 
 

@@ -67,26 +67,69 @@ body:
     rear: {r: 86, plate: 3, depth: 150, hole_r: 30}
   status: estimate (all shapes and sizes; the holes they carry documented)
 
-# Crossmembers, brackets and their bolts (estimates)
-crossmember_front:                 # FS-00107 (fs_07): the front suspension crossmember, under the engine
-  section: [90, 70]                # beam's height, width
-  engine_mount_x: 150              # the engine's two mounts on the beam (the engine is not drawn)
-  clevis: {thickness: 6, gap: 0.3}
+# Crossmembers, sub frames, brackets and their bolts: the factory parts as the service manual draws them (FS-00093,
+# FS-00077, FS-00100: front crossmember, sub frame, front support arm, jack-up plate; 6MT-13 MT-00972: the transmission
+# mounting; DI-8 DI-00312: the rear differential mounting; RS-00111, RS-00114: the rear crossmember). Their body holes
+# documented (BS-13); each placed round the parts it holds (the links' bushings, the differential's nose and studs,
+# the extension case); their sections and the routes between estimated, the drawings' proportions kept.
+crossmember_front:                 # FS-00093 (1), FS-00100 (1): STi; a deep pressed box under the engine
+  wall: 2.3
+  centre: {half: 300, l: [-150, 10], h: [-60, 45]}     # under the engine, ahead of the bellhousing (it starts at l 22)
+  arm: {x: 230, l: [-75, 195], h: [-92, 2]}           # inboard of each transverse link's front bushing, under the drive shaft
+  riser: {x: [395, 465], l: [-45, 45]}                # up to (82), ahead of the drive shaft
+  pad: {half: 40, thickness: 10}                      # under the frame at (82)
+  engine_mount: {x: 150, l: -70, r: 40, boss: 8}      # the engine's mounts' pads on its top (the engine is not drawn)
+  clevis: {thickness: 6.6, gap: 2.1}                  # its ears either side of the link's front bushing (the bolt's length)
   status: estimate (shape) / documented (its body holes (82))
+sub_frame:                         # FS-00093 (29), FS-00077 (7): a flat pressed ring ahead of the crossmember, bolted up
+  section: [60, 28]                # at (92) and to the crossmember's arms (the STi's added fastening points)
+  front_l: -209                    # (92)
+  rear_end: {x: 380, h: -58, l: -75}    # its rails' ends on the crossmember arms' fronts
+  flange: {half: 45, thickness: 4}
+  status: estimate (shape) / documented (its body holes (92))
+support_arm:                       # FS-00093 (33), FS-00100 (3), FS-27: STi; nutted at both ends to the crossmember
+  section: [36, 22]
+  l: 172
+  h: -66                           # its underside, between the arms' inner faces, under the bellhousing
+  status: estimate (shape and place)
+jack_up_plate:                     # FS-00093 (16), FS-27: four bolts to the crossmember, under it
+  half: 130
+  l: [-140, -5]
+  thickness: 3
+  pads: {x: 70, l: [-105, -40], depth: 5}
+  status: estimate (shape and size)
 support_front:                     # the transverse link's rear bushing's housing bolted up to the body at (83) (FS-00108)
   pad: 6
   status: estimate (shape) / documented (the hole (83))
-transmission_mount:                # the rear cushion: a crossmember on (85) under the extension case's neck
-  section: [60, 70]
+transmission_mount:                # 6MT-13 (MT-00972): rear crossmember (6) on (85); the centre crossmember (8) hung under
+  wall: 2.3                        # it and over the front crossmember (10) on cushions D (7); the rear cushion rubber (5)
+  rear: {section: [50, 30], ends_x: 305, dip_x: 215, dip_h: -45}      # on (8), its bracket up to the extension case
+  centre: {section: [60, 24], half: 150, l: [700, 850], h: -86}      # its underside
+  front: {section: [60, 30], l: 700, ends_x: 400, dip_x: 230, dip_h: -122, end_h: -10}  # to the floor frames at (84)'s place
+  cushion_d: {half: 30, thickness: 10}
   cushion: {r: 30, height: 40}
-  status: estimate (shape) / documented (its body holes (85))
-crossmember_rear:                  # RS-00122 (rs_07): the rear crossmember, carrying the lateral links' inner ends
-  section: [80, 70]
+  status: estimate (shapes; the front crossmember's body holes at (84)'s place along, estimated) / documented ((85))
+crossmember_rear:                  # RS-00111 (19), DI-00312 (3), RS-00114: STi; arched over the differential, on (88)
+  wall: 2.3
+  width: 150                       # along the car, round the lateral links' inner bushings
+  centre: {half: 200, h: [250, 335]}                  # over the differential's housing (its top 232)
+  end: {h: [170, 206]}             # under the rear frame at (88)
+  boss: {r: 36, h: 50}             # the end's cup; STi: a metal spacer, not a rubber bushing
+  reinforcement: {length: 120, width: 60, thickness: 4}   # RS-00114 (2): the rigidity bracket under the end, inward
   clevis: {thickness: 6, gap: 0.3}
   status: estimate (shape) / documented (its body holes (88))
-diff_front_member:                 # holds the rear differential's nose, on (87); its middle under the propeller shaft
-  section: [60, 60]
-  middle_top: 40
+diff_rear_member:                  # DI-00312 (4): a pressed bar on the differential's rear studs, its bushed ends bolted
+  section: [40, 30]                # across to brackets on the crossmember's back
+  ends_x: 170
+  eye: {r: 22, length: 40}
+  status: estimate (shape)
+diff_front_member:                 # DI-00312 (1): a V from bushings under (87) back to a box under the differential's nose
+  section: [40, 30]
+  eye: {r: 36, h: [28, 64]}        # the bushed end under (87): its eye, then the stopper (6) up to the body
+  stopper: {r: 30}
+  bracket: {half: 45, thickness: 6}   # (8): the mount bracket under the eye, bolted to the body
+  box: {half: 70, l: [2268, 2330], h: [-22, 22]}     # under the nose (its underside at 24)
+  damper: {r: 28, length: 50}      # (7): the dynamic dampers on the arms
   status: estimate (shape) / documented (its body holes (87))
 bolt: {d: 12, head_af: 18, head_h: 8}
 

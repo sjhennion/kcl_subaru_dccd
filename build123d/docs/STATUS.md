@@ -290,6 +290,22 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   front arch's documented 386 mm lip: either the body sits higher than the estimated 201 mm standard line (one measured
   height on the car would settle it) or the fender bolts there are on the rail's side; the doors, hood, fenders, trunk
   lid and glass are not drawn (bolted or bonded on).
+- **Crossmembers and sub frames, factory shapes** (2026-12-11; `chassis.py` `_front_members`, `_transmission_members`,
+  `_rear_members`): replacing the first pass's blocks with the parts the service manual draws. Front (FS-00093, FS-00077,
+  FS-00100, STi): the front crossmember, a pressed box under the engine with the engine mounts' pads, arms inboard of
+  the transverse links' front bushings with ears out round them (the link bolt's 6.6 mm clevis), risers to (82) ahead
+  of the drive shafts; the sub frame, a ring of pressed channel bolted up at (92) and to the crossmember's arms; the STi
+  front support arm between the arms under the bellhousing; the jack-up plate. Transmission (6MT-13, MT-00972): the rear
+  crossmember on (85), the centre crossmember hung under it and over the front crossmember on cushions D, the rear
+  cushion rubber on it under the extension case's neck (the case's body ends ~790 mm back; the cushion sits behind it).
+  Rear (RS-00111, RS-00114, DI-00312, STi): the rear crossmember arched over the differential from cups on metal
+  spacers under (88), the reinforcement brackets under them, the lateral links' clevises hung from it; the
+  differential's rear member on its rear studs behind the cover, its bushed ends in brackets on the crossmember's back;
+  the differential's front member, a V from bushed ends under (87) (mount brackets, stoppers) to a box under the nose,
+  a dynamic damper on each arm. Estimated: every section and route; the transmission front crossmember's body holes
+  (not in BS-13; placed under the floor frames at (84)'s place along). The cradle and the crossmember hang to 80-110 mm
+  above the ground at the estimated 201 mm standard line, under the STi's ~145 mm ground clearance: another sign the
+  body sits higher.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
