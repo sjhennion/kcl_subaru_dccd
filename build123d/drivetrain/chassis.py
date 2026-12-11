@@ -227,7 +227,7 @@ def _body(spec, F, D):
     for p in frames + [floor]:
         toe -= p
     out.append((toe, "body_toe_board"))
-    dash = _box([-da["x"], da["x"]], da["h"], [tb["l"][0] - t, tb["l"][0]]) - _box([-w0 - t - 0.2, w0 + t + 0.2], [da["h"][0] - 1, r0 + t + 0.2], [tb["l"][0] - t - 1, tb["l"][0] + 1])
+    dash = _box([-da["half"], da["half"]], da["h"], [tb["l"][0] - t, tb["l"][0]]) - _box([-w0 - t - 0.2, w0 + t + 0.2], [da["h"][0] - 1, r0 + t + 0.2], [tb["l"][0] - t - 1, tb["l"][0] + 1])
     out.append((dash, "body_dash"))
 
     # the rear floor: a kick up over the axle, then flat between the rear frames
@@ -237,6 +237,8 @@ def _body(spec, F, D):
     kick -= _box([-st[-1][1] - t - 0.2, st[-1][1] + t + 0.2], [fh - 10, st[-1][2] + 2 * t], [k0 - 20, st[-1][0] + 0.01])
     kick -= _box([-lr["clear_half"], lr["clear_half"]], [fh - 10, lr["clear_h"]], [k0 - 20, k1 + 20])   # the propeller shaft's and diff's way
     rear = _box([-half, half], [lr["h"] - t / 2, lr["h"] + t / 2], [k1 - 6, lr["end_l"]])   # overlapping the kick's top end
+    sh = lr["spare_hole"]
+    rear -= _tube(lr["h"] - 10, lr["h"] + 10, 0, sh["r"], np.array([0.0, 0.0, sh["l"]]), (0, 1, 0))
     rf_parts = [p for p, lab in out if "rear_frame" in lab]
     for p in rf_parts + [floor]:
         kick -= p

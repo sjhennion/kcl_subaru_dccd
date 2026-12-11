@@ -1362,3 +1362,43 @@ def test_chassis_sits_where_the_suspension_and_the_documented_heights_put_it():
     assert (eyes[0][2] + eyes[1][2]) / 2 == pytest.approx(D["88"]["l"], abs=20)
     W = chassis.to_body(F, wheels.corner("front", "left", wsp)["pt"](0, 0, 0))
     assert W[1] + 386 < D["90"]["h"] - 50              # the arch lip well under the tower's top
+
+
+def test_body_shell_datum_points_reproduce_the_documented_distances():
+    """BS-14 to BS-20: the upper body's points, solved from their distances (anchored on BS-13's), give every one."""
+    from drivetrain import body_shell
+    for a, b, d, got in body_shell.distance_errors():
+        assert got == pytest.approx(d, abs=1.0), (a, b, d, got)
+
+
+def test_body_shell_parts_are_valid_and_clear():
+    from conftest import drivetrain_group, overlaps
+    from drivetrain import body_shell, chassis
+    for p in drivetrain_group("body_shell"):
+        assert p.is_valid and len(p.solids()) == 1, p.label
+        assert any(p.label.startswith(k) for k in body_shell.COLOURS) and any(p.label.startswith(k) for k in body_shell.EVIDENCE), p.label
+    near = ["gearbox", "shifter", "gear_lever", "transmission", "front_housing", "extension", "transfer_driven", "propshaft", "rear_diff",
+            "rear_diff_housing", "front_diff", "front_drive_shafts", "rear_drive_shafts", "front_wheels", "rear_wheels",
+            "front_suspension", "rear_suspension", "clutch", "case", "front_output", "rear_output", "body", "chassis_mounts"]
+    assert overlaps(["body_shell"], near) == []
+    well, hole = body_shell.load()["spare_well"], chassis.load()["body"]["rear_floor"]["spare_hole"]
+    assert (well["l"], well["r"]) == (hole["l"], hole["r"])         # the rear floor's hole is the well's
+
+
+def test_body_shell_panels_carry_their_datum_points():
+    """By calculation (point to part): each documented hole on the panel that carries it (the hole's own place from
+    the distances; the panels' sheet and section estimated round it)."""
+    from build123d import Vector
+    from conftest import drivetrain_group
+    from drivetrain import body_shell, chassis
+    F, P = chassis.frame(), body_shell.solve()
+    parts = {p.label: p for p in drivetrain_group("body_shell")}
+    on = {"1": "radiator_panel", "2": "fender_rail_right", "3": "fender_rail_right", "4": "fender_rail_right", "10": "cowl",
+          "12": "front_pillar_right", "20": "side_right", "21": "side_right", "24": "roof", "50": "roof", "51": "rear_pillar_right",
+          "60": "parcel_shelf", "62": "centre_pillar_right", "63": "rear_pillar_inner_right", "66": "bulkhead", "69": "rear_panel",
+          "70": "roof_rail_right", "73": "rear_wheelhouse_right", "74": "front_pillar_inner_right", "76": "rear_panel"}
+    for k, lab in on.items():
+        for s, side in ((1, "right"), (-1, "left")):
+            q = chassis.to_model(F, body_shell.point(P, k, s))
+            name = "shell_" + lab.replace("right", side)
+            assert parts[name].distance_to(Vector(*map(float, q))) <= 10, (k, name)

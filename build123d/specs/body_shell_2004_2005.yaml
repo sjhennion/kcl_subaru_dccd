@@ -1,0 +1,204 @@
+# Body shell of the 2004-2005 USDM WRX STi (sedan), first pass: the upper body (side panels, pillars, roof, cowl,
+# front aprons and fender rails, radiator panel, rear wheelhouses, parcel shelf, trunk) round its documented datum
+# points. The underbody is chassis_2004_2005.yaml.
+#
+# Units mm. Body frame as in chassis_2004_2005.yaml: x the car's right, h up from the standard line, l rearward from
+# the front crossmember's holes (82). Shapes are estimates drawn round the documented points and the photos of an
+# empty shell (2026-12-11: a rotisserie shell, underside and both sides, the engine bay from the front).
+# Status: documented (a source states it), figure (read off a drawing), estimate (chosen to fit, with the reason).
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM (sedan)
+sources: [fsm_2004_bs]
+
+datum:
+  # documented, BS-14 to BS-16, BS-19, BS-20 (front structure, rear structure, sedan front and rear): point-to-point
+  # distances between the upper body's datum points (BS-3, BS-5, BS-7 to BS-9 name them); where the wagon and the
+  # sedan differ, the sedan's. A point is "k" (on the centre line) or "kR" / "kL" (right / left; each symmetrical).
+  # The underbody's points (chassis_2004_2005.yaml, BS-13) anchor them; (9) is (82). `solve` fits every point to
+  # every distance (each within 0.5 mm): where the distances leave a point free (1, 5, 7, 18 to 22, 51, 55, 56, 58)
+  # it stays nearest its start, an estimate from the drawings.
+  same: {"9": "82"}
+  centre: ["10", "24", "65", "50", "60", "69"]
+  distances:
+    # BS-14 (front structure)
+    - ["10", "1R", 912]
+    - ["10", "90R", 566]
+    - ["10", "8R", 581]
+    - ["10", "2R", 948]
+    - ["4R", "2R", 779]
+    - ["4R", "3R", 430]
+    - ["8R", "8L", 894]
+    - ["8R", "4L", 1210]
+    - ["3R", "2R", 350]
+    - ["4R", "4L", 1417]
+    - ["2R", "2L", 1341]
+    - ["5R", "5L", 720]
+    - ["7R", "18R", 1107]
+    - ["7R", "19R", 1105]
+    - ["4R", "2L", 1583]
+    - ["3R", "3L", 1396]
+    - ["3R", "4L", 1470]
+    - ["2R", "3L", 1412]
+    - ["9R", "8L", 931]
+    - ["9R", "4L", 1280]
+    # BS-15 (front structure, sedan)
+    - ["4L", "24", 1110]
+    - ["10", "24", 935]
+    - ["10", "12R", 1106]
+    - ["12R", "12L", 1042]
+    - ["18R", "21R", 1049]
+    - ["19R", "20R", 1089]
+    - ["20R", "22R", 869]
+    - ["21R", "22R", 985]
+    - ["24", "65", 1237]
+    - ["65", "70R", 1067]
+    - ["65", "73R", 830]
+    - ["73R", "73L", 1394]
+    # BS-16 (rear structure, sedan)
+    - ["58R", "58L", 1128]
+    - ["62R", "62L", 1332]
+    - ["62R", "65", 915]
+    - ["62R", "73R", 762]
+    - ["62R", "73L", 1561]
+    - ["62R", "74R", 603]
+    - ["65", "67R", 1501]
+    - ["65", "71R", 823]
+    - ["65", "74R", 1282]
+    - ["65", "75R", 1450]
+    - ["65", "91R", 1064]
+    - ["67R", "67L", 1110]
+    - ["67R", "91L", 1381]
+    - ["70R", "70L", 1060]
+    - ["70R", "73R", 948]
+    - ["70R", "73L", 1542]
+    - ["70R", "75R", 1443]
+    - ["70R", "91L", 1532]
+    - ["71R", "71L", 1361]
+    - ["71R", "74R", 949]
+    - ["74R", "74L", 1147]
+    - ["75R", "75L", 1399]
+    # BS-19 (sedan front structure)
+    - ["50", "71R", 1562]
+    - ["60", "62R", 1338]
+    - ["62R", "63R", 773]
+    - ["62R", "66L", 1449]
+    - ["63R", "65", 1118]
+    - ["63R", "71R", 1283]
+    - ["65", "66R", 956]
+    - ["66R", "66L", 840]
+    # BS-20 (sedan rear structure)
+    - ["50", "60", 501]
+    - ["50", "65", 1082]
+    - ["51R", "51L", 1025]
+    - ["51R", "60", 734]
+    - ["55R", "55L", 1406]
+    - ["55R", "58L", 1297]
+    - ["56R", "56L", 1426]
+    - ["60", "63R", 764]
+    - ["63R", "63L", 1183]
+    - ["65", "76R", 1544]
+    - ["65", "68R", 1581]
+    - ["67R", "69", 784]
+    - ["68R", "68L", 1020]
+    - ["68R", "69", 681]
+    - ["69", "76R", 537]
+    - ["76R", "76L", 600]
+  # where each point starts (half across, h, l), estimates from the drawings BS-3, BS-5, BS-7 to BS-9
+  start:
+    "1": [450, 450, -560]        # radiator attaching hole: the radiator panel's upper bar
+    "2": [670, 560, -330]        # fender attaching hole (7): the fender rail's front
+    "3": [698, 600, 20]          # fender attaching hole (10): the fender rail over the wheel
+    "4": [708, 680, 450]         # hood hinge attaching hole: the fender rail by the cowl
+    "5": [360, 250, -580]        # radiator panel side gauge hole
+    "7": [700, 400, -480]        # fender attaching hole (9): the apron's front
+    "8": [447, 350, 200]         # gauge hole: the front frame's side by the tower
+    "10": [0, 720, 330]          # cowl panel attaching hole
+    "12": [521, 1100, 1200]      # front glass attaching hole: the windshield's top corners
+    "18": [780, 650, 620]        # fender attaching hole: the hinge pillar, high
+    "19": [800, 170, 630]        # fender attaching hole: the hinge pillar, low
+    "20": [800, 650, 1650]       # outer panel centre pillar gauge hole, high
+    "21": [830, 200, 1660]       # outer panel centre pillar gauge hole, low
+    "22": [760, 700, 2500]       # weather strip patch attaching hole: the rear door opening's rear edge
+    "24": [0, 1180, 1250]        # roof panel repair locator: the roof's front edge
+    "65": [0, 230, 1750]         # floor mat clip attaching hole: the tunnel
+    "62": [666, 300, 1650]       # belt anchor attaching hole: the centre pillar's inside
+    "70": [530, 1050, 1650]      # trim clip attaching hole: the centre pillar's top
+    "71": [680, 140, 1600]       # harness clip attaching hole: the sill's inside
+    "73": [697, 300, 2350]       # harness clip attaching hole: the rear wheelhouse's front
+    "74": [573, 1050, 2450]      # trim clip attaching hole: the front pillar's top
+    "75": [700, 100, 720]        # insulator attaching hole: the hinge pillar's foot
+    "50": [0, 1130, 2750]        # repair locator hollow: the roof's rear edge
+    "60": [0, 820, 3100]         # choke coil harness attaching hole: the parcel shelf
+    "51": [512, 1100, 2450]      # rear glass attaching hole: the rear window's top corners
+    "63": [592, 800, 2900]       # feeder line fixing hole: the rear pillar's inside
+    "66": [420, 700, 3000]       # bulkhead rear gauge hole: the bulkhead under the parcel shelf
+    "55": [703, 550, 3500]       # rear combination light mounting hole
+    "56": [713, 400, 3550]       # bumper attaching hole
+    "58": [564, 250, 3570]       # rear bumper attaching hole
+    "67": [555, 280, 3450]       # gusset floor rear side gauge hole: the trunk floor's rear corner
+    "68": [510, 400, 3550]       # rear skirt inner side gauge hole
+    "69": [0, 600, 3530]         # rear panel (reinforcement) repair locator: the trunk opening's rear lip
+    "76": [300, 600, 3550]       # press location hole: the rear skirt
+  start_sigma: 300               # how firmly a point the distances leave free keeps its start
+  status: documented (distances) / estimate (starts, and where the distances leave a point free)
+
+# The shell (estimates round the documented points; photos of the empty shell for the shapes)
+sheet: 1.2
+side:
+  # the body side's outer panel, x across at height h: through the centre pillar's gauge holes (20), (21) (the pillar
+  # under the doors), leaning in above the belt; the quarter behind the rear door out to the doors' skin; the rear
+  # corners rounded in plan
+  sill_x: 828
+  belt: {h: 642, x: 800}         # (20)
+  tumble: 0.000375               # how fast it leans in above the belt (its top at the roof rail x 690)
+  quarter: {bulge: 22, from_l: [2420, 2520], h: [150, 700, 850]}
+  rear_round: {from_l: 3350, to_l: 3600, in: 60}
+  # its outline in side view (l, h): the hinge pillar's front, the front pillar along the windshield's edge, the roof
+  # rail, the rear pillar along the rear window's edge, the deck, the rear panel's edge, the quarter's foot
+  outline: [[585, -5], [3000, -5], [3060, 150], [3480, 150], [3480, 300], [3593, 848], [2960, 845]]
+  roof_rail: {l: [1210, 2450], top: 1120, at: 1800, drop: 0.0000714}   # its top: highest over the centre pillar
+  front_pillar: {foot: [600, 680]}                                     # (l, h) of the front pillar's foot
+  front_door: [[690, 175], [1585, 175], [1600, 640], [1650, 1050], [1285, 1050], [690, 658]]
+  rear_door: [[1745, 175], [2265, 175], [2303, 322], [2399, 436], [2470, 520], [2480, 690], [2420, 1045], [1800, 1050]]
+  door_corner_r: 45
+  rear_arch: {r: 366}            # round the rear wheel's centre: the documented rear arch height (wheels spec, 366)
+roof:
+  # its crown along the car: highest over the centre pillars; its front edge on the windshield's top ((24) centre,
+  # (12) corners), its rear on the rear window's ((50) centre, (51) corners)
+  half: 700
+  centre: {front: [1159, 1072], peak: [1800, 1215], rear: [2505, 1138]}
+  front_l: {centre: 1159, corner: 1215}
+  rear_l: {centre: 2505, corner: 2440}
+glass:                           # the windshield's and the rear window's edges (where their frames' flanges stop)
+  windshield: {foot: [640, 655, 540], top: [516, 1088, 1188]}   # (x, h, l): its bottom corner, its top corner by (12)
+  rear: {top: [507, 1096, 2452], foot: [600, 838, 2965]}        # its top corner by (51), its bottom corner
+header: {width: 50, height: 28}  # the roof's front and rear headers under its edges
+rail_inner: {x: 595, width: 130, height: 50, below: 62, l: [1230, 2430]}    # the roof rail's inner, under the roof's edge
+pillar_b: {l: [[175, 1600, 1730], [640, 1615, 1745], [1040, 1665, 1785]], depth: [100, 120, 150]}   # (h, l front, l rear)
+# the front and rear pillars' inners: channels inside the side panel along the door openings' edges, their inner
+# faces through the trim clip hole (74) and the feeder line hole (63)
+pillar_a: {h: [700, 956, 1040], behind_door: 40, length: 110, through: "74"}
+pillar_c: {h: [700, 1008, 1045], ahead_of_door: 5, length: 100, through: "63"}
+hinge_pillar: {l: [590, 700], x_in: 690, h: [167, 690]}
+cowl: {l: [300, 418.4], h: [520, 600], half: 478, lip: 62}   # the plenum ahead of the dash, between the aprons; (10) on its front lip
+fender_rail: {width: 50, height: 30, front_l: -459, rear_l: 588}   # its top through (2), (3), (4); level ahead of (2)
+front_apron:
+  x_in: 480                      # its inner wall, outboard of the front frame
+  ends_l: [-230, 520]            # its front and rear walls (the tyre 60 inside each)
+  foot_h: 250                    # its walls' feet, outboard
+  wall_foot_h: 335               # its inner wall's foot, over the front frame and the toe board's top
+  arch_r: 470                    # the inner edge's arch round the wheel's centre
+radiator_panel:
+  l: [-500, -460]                # (1) on its upper bar's back
+  upper: {half: 650, h: [440, 475]}
+  lower: {half: 500, h: [150, 200]}
+  post_x: [345, 375]
+  wing: {x: [380, 660], h: [300, 475], light: {x: [430, 630], h: [340, 440]}}
+rear_wheelhouse: {x_in: 585, r: [372, 418], front_foot_h: 250, rear_foot_h: 352, floor_h: 352}
+parcel_shelf: {h: 811, l: [2690, 2990], lip_h: 845, speakers: {x: 350, l: 2850, r: 70}}
+bulkhead: {l: 2690, h: [352, 811], opening: {half: 400, h: [430, 760]}}
+trunk_floor: {h: 350, l: [2300, 3480], half_in: 414}
+spare_well: {l: 3180, r: 270, depth: 160}
+gutter: {x_in: 600, h: 845, lip: 45}
+rear_panel: {foot: [3480, 300], top: [3593, 848], half: 800, lip: 30, lights: {x: [600, 790], h: [600, 800]}}
+status: estimate (all shapes and sizes; the datum points they carry documented)

@@ -52,15 +52,16 @@ body:
   front_frame: {width: 70, height: 90, front_l: -480, kick_l: [250, 485]}
   floor_frame: {width: 60, height: 50}
   rear_frame: {width: 70, height: 80, end_l: 3420}
-  sill: {x: [700, 850], h: [0, 140], l: [560, 2290]}   # between the wheels; the body 1,740 wide (SPC)
+  sill: {x: [690, 818], h: [0, 165], l: [563, 2290]}   # between the wheels, inside the side panel (body_shell); the body 1,740 wide (SPC)
   floor: {h: 58, l: [560, 2010]}                        # the pans, on the frames, ahead of the diff's front member
   toe_board: {l: [420, 560], top_h: 330}                # from the dash down to the floor
-  dash: {h: [330, 650], x: 700}
+  dash: {h: [330, 650], x: 700, half: 478}             # the toe board 2 x across; the dash between the front aprons (body_shell)
   # the tunnel over the drivetrain, in steps [from l, half width inside, roof inside], clear of the transmission, the
   # extension case, the gear lever's linkage, the propeller shaft (their envelope in this frame); open at the front
   tunnel: [[420, 160, 382], [1000, 150, 312], [1150, 120, 272], [1500, 100, 238], [2100, 100, 238]]
   lever_hole: 62                                        # round the gear lever where it comes up through the tunnel
-  rear_floor: {kick_l: [2100, 2300], h: 350, half: 414, end_l: 3420, clear_half: 140, clear_h: 270}   # up over the rear differential, between the frames
+  rear_floor: {kick_l: [2100, 2300], h: 350, half: 414, end_l: 3420, clear_half: 140, clear_h: 270,   # up over the rear differential, between the frames
+               spare_hole: {l: 3180, r: 270}}       # the spare wheel well's (body_shell spare_well)
   towers:
     front: {r: 94, plate: 3, depth: 170, hole_r: 34}    # a tub round the strut's top, its plate on the top mount
     rear: {r: 86, plate: 3, depth: 150, hole_r: 30}

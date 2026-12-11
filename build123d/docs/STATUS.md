@@ -271,6 +271,25 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   stud holes fit the documented (90) if a stud points fore or aft (within ~30 mm); the body's height (one more measured
   height would fix it); every panel's shape. Not drawn yet: the engine, steering, exhaust, fuel tank, wheel housings,
   the radiator support, the front sub frame itself.
+- **Body shell, first pass** (2026-12-11; `specs/body_shell_2004_2005.yaml`, `drivetrain/body_shell.py`, stage "Body
+  shell"): the upper body's datum points are documented as distances between holes (BS-14 to BS-16, BS-19, BS-20; 79
+  distances, sedan values): `solve` fits 34 points to them, anchored on BS-13's underbody points, every distance within
+  0.5 mm. Where the distances leave a point free (the fender's lower holes (7), (18), (19), the centre pillar's gauge
+  holes (20) to (22), the rear glass's (51), the rear bumper's and lights' (55), (56), (58), the radiator's (1), (5)) it
+  stays at its start, read off the drawings; the fender rail's holes (2), (3) sit where two distance circles cross at a
+  shallow angle, so ~0.5 mm of error in the others moves them ~50 mm. Drawn round the points and photos of an empty
+  shell: the side panels (sill, hinge pillar, front pillar, roof rail, centre pillar, rear pillar, quarter; the door
+  openings and the rear arch, 366 above the wheel's centre (documented), cut from them), the roof (its front edge on
+  (24), (12), its rear on (50), (51)) and headers, the windshield's and rear window's flanges, the pillars' inners on
+  (62), (70), (74), (63), the cowl on (10), the fender rails on (2), (3), (4), the front aprons with the strut's way
+  through and housed inboard, the radiator panel on (1), the rear wheelhouses ((73) on their front), the parcel shelf
+  on (60), the bulkhead behind the rear seat on (66), the trunk floor, spare wheel well, gutters and the rear panel
+  ((69), (76)). Changed in the chassis: the sills narrower (inside the side panel), the dash between the aprons, the
+  rear floor's hole for the spare well. Questions for corrections: the documented fender rail runs from (2) at 363 mm
+  above the standard line through (3) at 462 to the hood hinge (4) at 549, ~50 mm over the front tyre's top, below the
+  front arch's documented 386 mm lip: either the body sits higher than the estimated 201 mm standard line (one measured
+  height on the car would settle it) or the fender bolts there are on the rail's side; the doors, hood, fenders, trunk
+  lid and glass are not drawn (bolted or bonded on).
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
