@@ -24,11 +24,12 @@ sources: [fsm_2004_ds, fsm_2004_spc, rallispec_restored_my01_05]
 car:
   wheelbase_mm: 2525             # documented: SPC (sedan)
   tread_mm: {front: 1490, rear: 1485}   # documented: SPC (STi)
-  wheel_offset_mm: 53            # estimate: 17 x 7.5 wheels at +53 (2004)
+  wheel_offset_mm: 53            # documented: 17 x 7 1/2JJ, offset 53 (WT-2, WT-3)
   stub_inside_hub_face_mm: 2     # estimate: the BJ's stub end just inside the hub's face (the axle nut's seat)
   # Placement (estimate): each hub's axis level with its differential's axle. The rear hubs on the rear
   # differential's axle line, centred on its case (the shafts are the same both sides, DS-4); the front hubs a
-  # wheelbase ahead of them, centred on the transmission: the front shafts lean forward to them.
+  # wheelbase ahead of them, centred on the transmission: the front shafts lean forward to them. The hub's
+  # axis is tilted by the camber (specs/wheels_2004_2005.yaml, FS-2 / RS-2): the BJ's race and stub turn on it.
 
 doj:                             # DOJ87, the same joint front and rear (DS-3, DS-4)
   od_mm: 87                      # documented (size code)

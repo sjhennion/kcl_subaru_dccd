@@ -1,0 +1,127 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "rear_wheel_right",
+ "name": "Rear right hub, bearing, disc, wheel and tyre (225/45R17, 2004-2005 STi)",
+ "frame": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; each body turns about its own `axis` through `origin`"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "hub"
+ ],
+ "bodies": [
+  {
+   "id": "hub",
+   "inertia": 1.3986378536199737,
+   "mass": 31.00205175658114,
+   "axis": [
+    0.999577,
+    0.02904,
+    -0.001627
+   ],
+   "origin": [
+    0.7225,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_wheel_right_axle_nut",
+    "rear_wheel_right_bearing_inner_rings",
+    "rear_wheel_right_disc",
+    "rear_wheel_right_hub",
+    "rear_wheel_right_hub_bolts",
+    "rear_wheel_right_lug_nuts",
+    "rear_wheel_right_tone_wheel",
+    "rear_wheel_right_tyre",
+    "rear_wheel_right_wheel"
+   ]
+  },
+  {
+   "id": "balls",
+   "inertia": 9.383059864972485e-05,
+   "mass": 0.11429637448964701,
+   "axis": [
+    0.999577,
+    0.02904,
+    -0.001627
+   ],
+   "origin": [
+    0.7225,
+    0.115405,
+    2.056933
+   ],
+   "parts": [
+    "rear_wheel_right_bearing_balls",
+    "rear_wheel_right_bearing_cages"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "rear_wheel_right_bearing_outer_ring",
+    "rear_wheel_right_housing",
+    "rear_wheel_right_oil_seal_in",
+    "rear_wheel_right_oil_seal_in_no2",
+    "rear_wheel_right_oil_seal_out",
+    "rear_wheel_right_snap_ring"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "balls",
+   "b": "hub",
+   "ratio": 0.416447
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "hub",
+   "role": "the hub, splined on the drive shaft's BJ stub",
+   "via": {
+    "kind": "spline",
+    "part": "rear_wheel_right_hub",
+    "outside": "rear right drive shaft BJ"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "hub",
+   "role": "the tyre on the road",
+   "rolling_radius_m": 0.308,
+   "via": {
+    "kind": "shaft",
+    "part": "rear_wheel_right_tyre",
+    "outside": "the road"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/wheels_2004_2005.yaml",
+  "documented": "tyre and wheel sizes, offset, P.C.D. (WT-2, WT-3); disc sizes (BR-2); parts (DS-6, DS-7)",
+  "estimate": "bearing insides, hub and housing shapes, the disc's hat and vanes, the wheel's spokes, the tyre's section; inertia from the CAD parts (tyre 1150, wheel 2700, disc 7200, steel 7850 kg/m^3)",
+  "balls": "the bearing's balls and cages, the outer ring still: (1 - d/D)/2 of the hub's speed",
+  "camber_deg": -1.6667,
+  "wheel_centre_mm": [
+   722.5,
+   115.4,
+   2056.93
+  ]
+ }
+}

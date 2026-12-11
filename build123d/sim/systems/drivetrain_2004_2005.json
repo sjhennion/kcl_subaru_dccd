@@ -46,15 +46,13 @@
   },
   {
    "id": "front_wheel_left",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "left front hub, wheel and tyre"
+   "file": "components/front_wheel_left.json",
+   "status": "modelled"
   },
   {
    "id": "front_wheel_right",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "right front hub, wheel and tyre"
+   "file": "components/front_wheel_right.json",
+   "status": "modelled"
   },
   {
    "id": "transfer_gears",
@@ -83,15 +81,13 @@
   },
   {
    "id": "rear_wheel_left",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "left rear hub, wheel and tyre"
+   "file": "components/rear_wheel_left.json",
+   "status": "modelled"
   },
   {
    "id": "rear_wheel_right",
-   "file": "components/stub_shaft.json",
-   "status": "stub",
-   "stands_for": "right rear hub, wheel and tyre"
+   "file": "components/rear_wheel_right.json",
+   "status": "modelled"
   }
  ],
  "connections": [
@@ -125,17 +121,17 @@
   },
   {
    "type": "ratio",
-   "a": "front_wheel_left.shaft",
+   "a": "front_wheel_left.hub",
    "b": "front_axle_left.bj",
    "ratio": 1,
-   "note": "stub: spline to front_axle_left.bj, 1:1 until front_wheel_left is built"
+   "note": "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"
   },
   {
    "type": "ratio",
-   "a": "front_wheel_right.shaft",
+   "a": "front_wheel_right.hub",
    "b": "front_axle_right.bj",
    "ratio": 1,
-   "note": "stub: spline to front_axle_right.bj, 1:1 until front_wheel_right is built"
+   "note": "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"
   },
   {
    "type": "ratio",
@@ -174,17 +170,17 @@
   },
   {
    "type": "ratio",
-   "a": "rear_wheel_left.shaft",
+   "a": "rear_wheel_left.hub",
    "b": "rear_axle_left.bj",
    "ratio": 1,
-   "note": "stub: spline to rear_axle_left.bj, 1:1 until rear_wheel_left is built"
+   "note": "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"
   },
   {
    "type": "ratio",
-   "a": "rear_wheel_right.shaft",
+   "a": "rear_wheel_right.hub",
    "b": "rear_axle_right.bj",
    "ratio": 1,
-   "note": "stub: spline to rear_axle_right.bj, 1:1 until rear_wheel_right is built"
+   "note": "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"
   }
  ],
  "ports": [
@@ -196,22 +192,22 @@
   {
    "id": "front_left",
    "from": "front_wheel_left.out",
-   "role": "left front tyre on the road (road load until the tyres are built)"
+   "role": "left front tyre on the road (225/45R17, rolling radius 308 mm estimated)"
   },
   {
    "id": "front_right",
    "from": "front_wheel_right.out",
-   "role": "right front tyre on the road (road load until the tyres are built)"
+   "role": "right front tyre on the road (225/45R17, rolling radius 308 mm estimated)"
   },
   {
    "id": "rear_left",
    "from": "rear_wheel_left.out",
-   "role": "left rear tyre on the road (road load until the tyres are built)"
+   "role": "left rear tyre on the road (225/45R17, rolling radius 308 mm estimated)"
   },
   {
    "id": "rear_right",
    "from": "rear_wheel_right.out",
-   "role": "right rear tyre on the road (road load until the tyres are built)"
+   "role": "right rear tyre on the road (225/45R17, rolling radius 308 mm estimated)"
   },
   {
    "id": "coil",
@@ -229,11 +225,6 @@
  "provenance": {
   "spec": "specs/drivetrain_2004_2005.yaml",
   "root": "dccd",
-  "stubs": [
-   "front_wheel_left",
-   "front_wheel_right",
-   "rear_wheel_left",
-   "rear_wheel_right"
-  ]
+  "stubs": []
  }
 }

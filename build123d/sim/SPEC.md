@@ -338,8 +338,9 @@ carrier, meshing the driven gear 1:1), the propeller shaft (`components/propshaf
 body on the driven gear's axis, splined 1:1 to it), the rear differential (`components/rear_diff.json`:
 the pinion bolted 1:1 to the shaft; section 9.1), the front differential (`components/front_diff.json`:
 the drive pinion shaft splined 1:1 to the sun; section 9.2), the four drive shafts (`components/front_axle_left.json`
-and so on; section 9.3), and stubs for the hubs, wheels and tyres beyond them (`front_wheel_left`, ...), so the
-system's wheel ports are `front_left`, `front_right`, `rear_left` and `rear_right`.
+and so on; section 9.3), and the hubs, wheels and tyres beyond them (`components/front_wheel_left.json` and so
+on; section 9.4), so the system's wheel ports are `front_left`, `front_right`, `rear_left` and `rear_right`, each a
+wheel's `out`.
 
 The system's `coordinates` are the root's, then each built stage's own less the body its connection
 joins (that body's speed follows from the stage before): the gearbox adds `transmission.main`, the front differential adds
@@ -416,6 +417,17 @@ them all to `doj`, the one coordinate, which the system joins 1:1 to the differe
 wheel's stub joins `bj` (`out`). So a shaft adds inertia but no freedom. The boots are `ground`: they turn
 with the shaft, but being round about their bent axis they look the same at every angle, and their mass
 is small.
+
+### 9.4 The hubs, wheels and tyres
+
+Each corner (`components/<axle>_wheel_<side>.json`, from `drivetrain/wheels.py`) has two turning bodies: `hub`
+(the hub, the bearing's inner rings, the hub bolts and axle nut, the tone wheel, the disc, the wheel, its nuts and
+the tyre, about the hub's axis, tilted by the camber) and `balls` (the bearing's balls and cages), plus `ground`
+(the axle housing, the bearing's outer ring, the snap ring and seals). `hub` is the coordinate; the system joins it
+1:1 to the drive shaft's `bj` (`in`), so a corner adds inertia but no freedom. `balls` follows by a `ratio`: a ball
+rolling between a still outer ring and the inner ring carries its cage at (1 - d/D)/2 of the inner ring's speed (d
+the ball's diameter, D the balls' pitch diameter). The `out` port is the tyre on the road; it carries
+`rolling_radius_m` (descriptive: the road's speed in m/s is the port's speed times it).
 
 ## 10. Conformance
 

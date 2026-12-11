@@ -77,19 +77,33 @@ stages:
       Built (drivetrain/drive_shafts.py): service manual 2004 DS-3, STi BJ92+DOJ87, 28 mm shaft, 250 mm between the boots' bands; the DOJ's stem into the APTRAC's face cam (late MY04 on: no stub axle). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
       race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   front_wheel_left:
-    status: stub
-    stands_for: left front hub, wheel and tyre
-    connects: {to: front_axle_left.bj, kind: spline}
-    port: {id: front_left, role: "left front tyre on the road (road load until the tyres are built)"}
-    recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
-    evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
+    status: modelled
+    spec: specs/wheels_2004_2005.yaml
+    component: sim/components/front_wheel_left.json
+    stands_for: left front hub, wheel bearing, axle housing, brake disc, wheel and tyre
+    connects: {to: front_axle_left.bj, kind: spline, body: hub,
+               via: "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"}
+    port: {id: front_left, role: "left front tyre on the road (225/45R17, rolling radius 308 mm estimated)"}
+    note: >
+      Built (drivetrain/wheels.py): service manual 2004 WT-2/WT-3 (225/45R17 90W on 17 x 7 1/2JJ, offset 53,
+      P.C.D. 100 x 5, centre hole 56), BR-2 (ventilated disc 30 x 326), DS-6 (housing,
+      bearing, seals, snap ring, hub, hub bolts, axle nut, tone wheel). Simulation: the hub with everything that
+      turns on it (bearing inner rings, disc, wheel, tyre, nuts), the bearing's balls and cages at (1 - d/D)/2
+      of its speed; the housing still. The tyre's road load stays the system port's.
   front_wheel_right:
-    status: stub
-    stands_for: right front hub, wheel and tyre
-    connects: {to: front_axle_right.bj, kind: spline}
-    port: {id: front_right, role: "right front tyre on the road (road load until the tyres are built)"}
-    recalled: "225/45R17 tyres on 17 x 7.5 wheels (unverified)"
-    evidence_needed: [tyre size and rolling radius, wheel and hub mass, tyre model data]
+    status: modelled
+    spec: specs/wheels_2004_2005.yaml
+    component: sim/components/front_wheel_right.json
+    stands_for: right front hub, wheel bearing, axle housing, brake disc, wheel and tyre
+    connects: {to: front_axle_right.bj, kind: spline, body: hub,
+               via: "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"}
+    port: {id: front_right, role: "right front tyre on the road (225/45R17, rolling radius 308 mm estimated)"}
+    note: >
+      Built (drivetrain/wheels.py): service manual 2004 WT-2/WT-3 (225/45R17 90W on 17 x 7 1/2JJ, offset 53,
+      P.C.D. 100 x 5, centre hole 56), BR-2 (ventilated disc 30 x 326), DS-6 (housing,
+      bearing, seals, snap ring, hub, hub bolts, axle nut, tone wheel). Simulation: the hub with everything that
+      turns on it (bearing inner rings, disc, wheel, tyre, nuts), the bearing's balls and cages at (1 - d/D)/2
+      of its speed; the housing still. The tyre's road load stays the system port's.
 
   # ---- rear path -------------------------------------------------------------------------
   transfer_gears:
@@ -171,17 +185,33 @@ stages:
       Built (drivetrain/drive_shafts.py): service manual 2004 DS-4, STi BJ87+DOJ87, 25 mm shaft, 295.2 mm between the bands, one identification ring, the same both sides; the DOJ's stem into the side gear (DI-22, DI-24). Simulation: the DOJ's race, its cage, the shaft, the BJ's cage and
       race, each turning about its own axis at the same speed (constant-velocity joints, 1:1).
   rear_wheel_left:
-    status: stub
-    stands_for: left rear hub, wheel and tyre
-    connects: {to: rear_axle_left.bj, kind: spline}
-    port: {id: rear_left, role: "left rear tyre on the road (road load until the tyres are built)"}
-    evidence_needed: [as the front wheels]
+    status: modelled
+    spec: specs/wheels_2004_2005.yaml
+    component: sim/components/rear_wheel_left.json
+    stands_for: left rear hub, wheel bearing, axle housing, brake disc, wheel and tyre
+    connects: {to: rear_axle_left.bj, kind: spline, body: hub,
+               via: "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"}
+    port: {id: rear_left, role: "left rear tyre on the road (225/45R17, rolling radius 308 mm estimated)"}
+    note: >
+      Built (drivetrain/wheels.py): service manual 2004 WT-2/WT-3 (225/45R17 90W on 17 x 7 1/2JJ, offset 53,
+      P.C.D. 100 x 5, centre hole 56), BR-2 (ventilated disc 20 x 316, its hat a 170 mm drum), DS-7 (housing,
+      bearing, seals, snap ring, hub, hub bolts, axle nut, tone wheel). Simulation: the hub with everything that
+      turns on it (bearing inner rings, disc, wheel, tyre, nuts), the bearing's balls and cages at (1 - d/D)/2
+      of its speed; the housing still. The tyre's road load stays the system port's.
   rear_wheel_right:
-    status: stub
-    stands_for: right rear hub, wheel and tyre
-    connects: {to: rear_axle_right.bj, kind: spline}
-    port: {id: rear_right, role: "right rear tyre on the road (road load until the tyres are built)"}
-    evidence_needed: [as the front wheels]
+    status: modelled
+    spec: specs/wheels_2004_2005.yaml
+    component: sim/components/rear_wheel_right.json
+    stands_for: right rear hub, wheel bearing, axle housing, brake disc, wheel and tyre
+    connects: {to: rear_axle_right.bj, kind: spline, body: hub,
+               via: "the hub splined on the BJ's stub, clamped to its shoulder by the axle nut"}
+    port: {id: rear_right, role: "right rear tyre on the road (225/45R17, rolling radius 308 mm estimated)"}
+    note: >
+      Built (drivetrain/wheels.py): service manual 2004 WT-2/WT-3 (225/45R17 90W on 17 x 7 1/2JJ, offset 53,
+      P.C.D. 100 x 5, centre hole 56), BR-2 (ventilated disc 20 x 316, its hat a 170 mm drum), DS-7 (housing,
+      bearing, seals, snap ring, hub, hub bolts, axle nut, tone wheel). Simulation: the hub with everything that
+      turns on it (bearing inner rings, disc, wheel, tyre, nuts), the bearing's balls and cages at (1 - d/D)/2
+      of its speed; the housing still. The tyre's road load stays the system port's.
 
 coil_port: {id: coil, from: dccd.coil, role: "PWM duty from the DCCD ECU (sim/controllers/dccd_ecu_2004_2005.json)"}
 dccd_ecu:                       # the controller that drives coil_port (drivetrain/ecu.py -> sim/controllers/)

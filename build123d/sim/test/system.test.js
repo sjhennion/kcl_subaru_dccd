@@ -22,9 +22,9 @@ test("the drivetrain system lists every stage out to the tyres; the DCCD is the 
   assert.equal(sys.components.find((c) => c.id === "dccd").prefix, "");
   assert.equal(sys.components.find((c) => c.id === "transfer_gears").status, "modelled");
   assert.deepEqual(merged.ports.map((p) => p.id).sort(), ["coil", "front_left", "front_right", "input", "rear_left", "rear_right"]);
-  assert.equal(merged.ports.find((p) => p.id === "front_left").body, "front_wheel_left.shaft");
-  assert.equal(merged.ports.find((p) => p.id === "rear_left").body, "rear_wheel_left.shaft");
-  assert.equal(merged.ports.find((p) => p.id === "rear_right").body, "rear_wheel_right.shaft");
+  assert.equal(merged.ports.find((p) => p.id === "front_left").body, "front_wheel_left.hub");
+  assert.equal(merged.ports.find((p) => p.id === "rear_left").body, "rear_wheel_left.hub");
+  assert.equal(merged.ports.find((p) => p.id === "rear_right").body, "rear_wheel_right.hub");
   assert.ok(merged.bodies.some((b) => b.id === "carrier") && merged.bodies.some((b) => b.id === "transfer_gears.driven_gear"));
 });
 
@@ -92,7 +92,7 @@ test("merging refuses a connection to a body that does not exist, and two bodies
   bad.connections.push({ type: "ratio", a: "propshaft.shaft", b: "nothing", ratio: 1 });
   assert.throws(() => mergeSystem(bad, docsOf(bad)), /unknown body nothing/);
   const dup = JSON.parse(JSON.stringify(sys));
-  dup.components.find((c) => c.id === "propshaft").prefix = "";
-  dup.components.find((c) => c.id === "front_wheel_left").prefix = "";   // a stub: one body, "shaft"
-  assert.throws(() => mergeSystem(dup, docsOf(dup)), /two components define body shaft/);
+  dup.components.find((c) => c.id === "front_axle_left").prefix = "";
+  dup.components.find((c) => c.id === "front_axle_right").prefix = "";  // both drive shafts have "doj", "ground", ...
+  assert.throws(() => mergeSystem(dup, docsOf(dup)), /two components define body \w+/);
 });

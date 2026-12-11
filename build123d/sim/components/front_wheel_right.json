@@ -1,0 +1,126 @@
+{
+ "format": "drivetrain-component/1",
+ "id": "front_wheel_right",
+ "name": "Front right hub, bearing, disc, wheel and tyre (225/45R17, 2004-2005 STi)",
+ "frame": {
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "model": "viewer/models/dccd_2004_2005.gltf.json",
+  "note": "the DCCD's CAD frame; each body turns about its own `axis` through `origin`"
+ },
+ "integration": {
+  "step": 0.0002,
+  "slip_smoothing": 0.05,
+  "max_speed": 1256.6370614359173
+ },
+ "coordinates": [
+  "hub"
+ ],
+ "bodies": [
+  {
+   "id": "hub",
+   "inertia": 1.4572775560226556,
+   "mass": 33.46565437725394,
+   "axis": [
+    0.999962,
+    0.008713,
+    -0.000488
+   ],
+   "origin": [
+    0.745,
+    -0.0261,
+    -0.468067
+   ],
+   "parts": [
+    "front_wheel_right_axle_nut",
+    "front_wheel_right_bearing_inner_rings",
+    "front_wheel_right_disc",
+    "front_wheel_right_hub",
+    "front_wheel_right_hub_bolts",
+    "front_wheel_right_lug_nuts",
+    "front_wheel_right_tone_wheel",
+    "front_wheel_right_tyre",
+    "front_wheel_right_wheel"
+   ]
+  },
+  {
+   "id": "balls",
+   "inertia": 0.000200465985130118,
+   "mass": 0.21195595907276357,
+   "axis": [
+    0.999962,
+    0.008713,
+    -0.000488
+   ],
+   "origin": [
+    0.745,
+    -0.0261,
+    -0.468067
+   ],
+   "parts": [
+    "front_wheel_right_bearing_balls",
+    "front_wheel_right_bearing_cages"
+   ]
+  },
+  {
+   "id": "ground",
+   "fixed": true,
+   "parts": [
+    "front_wheel_right_bearing_outer_ring",
+    "front_wheel_right_housing",
+    "front_wheel_right_oil_seal_in",
+    "front_wheel_right_oil_seal_out",
+    "front_wheel_right_snap_ring"
+   ]
+  }
+ ],
+ "relations": [
+  {
+   "type": "ratio",
+   "a": "balls",
+   "b": "hub",
+   "ratio": 0.395902
+  }
+ ],
+ "ports": [
+  {
+   "id": "in",
+   "type": "rotational",
+   "body": "hub",
+   "role": "the hub, splined on the drive shaft's BJ stub",
+   "via": {
+    "kind": "spline",
+    "part": "front_wheel_right_hub",
+    "outside": "front right drive shaft BJ"
+   }
+  },
+  {
+   "id": "out",
+   "type": "rotational",
+   "body": "hub",
+   "role": "the tyre on the road",
+   "rolling_radius_m": 0.308,
+   "via": {
+    "kind": "shaft",
+    "part": "front_wheel_right_tyre",
+    "outside": "the road"
+   }
+  }
+ ],
+ "elements": [],
+ "provenance": {
+  "spec": "specs/wheels_2004_2005.yaml",
+  "documented": "tyre and wheel sizes, offset, P.C.D. (WT-2, WT-3); disc sizes (BR-2); parts (DS-6, DS-7)",
+  "estimate": "bearing insides, hub and housing shapes, the disc's hat and vanes, the wheel's spokes, the tyre's section; inertia from the CAD parts (tyre 1150, wheel 2700, disc 7200, steel 7850 kg/m^3)",
+  "balls": "the bearing's balls and cages, the outer ring still: (1 - d/D)/2 of the hub's speed",
+  "camber_deg": -0.5,
+  "wheel_centre_mm": [
+   745.0,
+   -26.1,
+   -468.07
+  ]
+ }
+}

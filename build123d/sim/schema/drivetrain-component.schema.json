@@ -94,6 +94,8 @@
           "type": "object", "additionalProperties": false, "required": ["id", "type", "body"],
           "description": "A shaft end the outside drives: by torque, by speed, or through a road load (see SPEC.md, Ports).",
           "properties": {"id": {"$ref": "#/$defs/id"}, "type": {"const": "rotational"}, "body": {"$ref": "#/$defs/id"}, "role": {"type": "string"},
+                         "rolling_radius_m": {"type": "number", "exclusiveMinimum": 0,
+                                              "description": "A tyre's rolling radius (descriptive: the road's speed in m/s is the port's speed times it)."},
                          "via": {"type": "object", "additionalProperties": false, "required": ["kind"],
                                  "description": "How the outside joins the body (descriptive: power-flow charts and documentation; no effect on the dynamics).",
                                  "properties": {"kind": {"enum": ["spline", "gear", "shaft", "flange"]}, "teeth": {"type": "integer"}, "part": {"type": "string"},

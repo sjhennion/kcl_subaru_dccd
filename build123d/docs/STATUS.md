@@ -158,9 +158,24 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   0.8 of it) lets the documented shafts fit between the hubs and the seals with each DOJ near mid travel (43 of
   24 to 66 mm). Simulation: one component per shaft, its races, cages and shaft each turning about its own axis
   at the same speed, in place of the stubs; the boots are drawn still (round about their bent axis). The Front
-  and Rear diff sliders take the shafts off first.
+  and Rear diff sliders take the shafts off first. Since 2026-12-11 the BJs turn on the hubs' axes, tilted by
+  the camber (FS-2, RS-2: -0 30' front, -1 40' rear).
+- **Hubs, wheels and tyres** (2026-12-11; `specs/wheels_2004_2005.yaml`, `drivetrain/wheels.py`): at each corner
+  the hub on the BJ's stub, a double-row ball bearing in the axle housing (knuckle) with its snap ring and oil
+  seals, the hub bolts and axle nut, the ABS tone wheel, the ventilated disc, the wheel and its nuts, the tyre.
+  Documented (service manual 2004): 225/45R17 90W on 17 x 7 1/2JJ, offset 53, P.C.D. 100 x 5, centre hole 56
+  (WT-2, WT-3); the rim's contour from WT-00031 scaled to that rim; the STi wheel's ten spokes in five V pairs
+  (WT-00036); discs 30 x 326 front, 20 x 316 rear with the parking brake's 170 mm drum in the hat (BR-2); the
+  parts and their order (DS-6, DS-7: the front snap ring inboard of the bearing, the rear's outboard); the
+  alignment (FS-2, RS-2). Estimates: the bearings' insides (rear 42 x 72 from vendor listings), the hubs', the
+  housings' (a web with lobes, arms out to the strut's clamp, the front's ball joint and tie-rod end, the rear's
+  lateral and trailing links, the caliper's ears) and the discs' shapes, the spokes' thicknesses, the tyre's
+  section. Simulation: one component per corner, the hub with all that turns on it (31 to 34 kg, about 1.4 kg
+  m^2), the balls and cages at (1 - d/D)/2 of its speed, the housing still, in place of the last stubs. The
+  Front and Rear diff sliders take each corner off first, whole. Open: the 2005 car's hubs (5 x 114.3 recalled,
+  no 2005 source read).
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
-  tyres; stages not yet built (now the hubs, wheels and tyres) are massless 1:1 stubs that change no result.
+  tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
   extension case, one glTF file each in the same frame. The 3D page's parts panel switches stages on
   and off; a stage with `load: false` is fetched only when switched on. A new stage (propshaft, rear
@@ -221,6 +236,9 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    width of the case or the bellhousing, or a photo from straight above, would set the widths. Next here: the clutch and flywheel
    (shifts are sudden without them); ~~the drive shafts~~ (2026-12-10, above). A measured overall length of a front or rear
    shaft, or the distance between the differential's seals, would replace the boots' estimate.
+5. **Chassis** (agreed 2026-12-11): ~~hubs, wheels and tyres~~ (2026-12-11, above); then the suspension, starting
+   with the struts, springs and links (FS-3, RS-3); then the clutch and flywheel (item 4). The brakes' calipers,
+   the ABS sensors and the parking brake's shoes are not modelled yet.
 
 ## Conventions
 

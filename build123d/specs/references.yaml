@@ -57,6 +57,43 @@ sources:
       Read 2026-12-08. STi 6MT: final reduction front and rear hypoid 3.900, transfer helical 1.000; tyres
       225/45R17 90W; curb weight 863 kg front, 613 kg rear (1,476 kg); tread 1,490 mm front, 1,485 mm rear
       (STi column); rear differential oil 1.0 L; wheelbase 2,525 mm (sedan).
+  fsm_2004_wt:
+    title: "2004 Subaru Impreza service manual, Chassis: Wheel and Tire System (WT), and Mechanism and Function: Wheel and Tire System"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11 (05. CHASSIS/03. WHEEL AND TIRE SYSTEM; 08. MECHANISM AND FUNCTION/39.). WT-2: STi 225/45R17
+      90W on 17 x 7 1/2JJ aluminium wheels, offset 53, P.C.D. 100; pressures 250 kPa front, 210 rear; runout limit
+      1.0 mm. WT-2/WT-3 (mechanism): WT-00036 (D) the STi wheel (ten spokes in five V pairs); WT-00031 the rim's
+      half section (A rim diameter 436.6, B rim width 190.5, C offset 53, D P.C.D. 100 x 5 holes, E centre hole 56
+      for the 17 x 7 1/2JJ).
+  fsm_2004_br:
+    title: "2004 Subaru Impreza service manual, Chassis: Brake (BR)"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11. BR-2/BR-3 (STi): front disc fixed type, ventilated, 30 x 326, effective diameter 268,
+      cylinders 40.0 x 2 and 46.0 x 2, pads 129.8 x 60.5 x 9.2; rear disc ventilated 20 x 316, effective diameter
+      268, cylinder 36.0, pads 74.8 x 45.0 x 9.0; the rear disc's drum (parking brake) 170 inside, linings 3.2.
+  fsm_2004_fs:
+    title: "2004 Subaru Impreza service manual, Chassis: Front Suspension (FS), Rear Suspension (RS), and their Mechanism and Function sections"
+    kind: Subaru factory service manual, 2004 model year
+    url: https://raig0.planet.ee/subaru/Manuals/2004%20Impreza%20manuals/
+    note: >
+      Read 2026-12-11 (05. CHASSIS/01., 02.; 08. MECHANISM AND FUNCTION/37., 38.). FS-2 (STi): front camber -0 30',
+      caster 4 50', kingpin angle 14 50', toe 0 +-3 mm, wheel arch height 386, stabilizer 19 mm; RS-2: rear camber
+      -1 40', toe 0, thrust angle 0 +-30', wheel arch height 366, stabilizer 20 mm. FS-3 (FS-00093) and RS-3
+      (RS-00111) the parts. Mechanism: front strut type, the STi's struts upside-down (inverted) type, its L-shaped
+      transverse links forged aluminium with hard rear bushings, a front support arm; rear dual link strut type
+      (two lateral links, a trailing link), the STi's stabilizer links ball joints, its rear crossmember on metal
+      spacers.
+  bearing_listings:
+    title: "Wheel bearing listings for the 2004-2007 STi (parts vendors: fastwrx.com, bunnings.com.au; read 2026-12-11)"
+    kind: vendor listings
+    url: https://www.fastwrx.com/products/rear-wheel-bearing-gd-sti
+    note: >
+      Rear wheel bearing: about 42 mm inside, 67 mm outside (FastWRX, marked approximate); a kit labelled 42 x 72 x
+      52 (Bunnings, which warns the STi has two sizes). Neither gives the front's.
   user_manuals_2026_12:
     title: "Subaru service manual sections supplied by the user (2026-12-08): 6MT Manual Transmission and Differential (132 pp), 6MT Diagnostics (58 pp), Control Systems (50 pp), Wiring System (198 pp)"
     kind: Subaru factory service manual sections; PDFs made Feb 2006, contents for the 2004-2005 box

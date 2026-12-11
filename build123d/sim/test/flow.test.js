@@ -48,6 +48,9 @@ test("reverse: through the idler gears instead", () => {
 });
 
 test("a wheel on ice with the centre differential locked: the slipping clutch's heat shows as loss", () => {
-  const { f } = cruise("3", 20, 104);
-  assert.ok(f.loss >= 0 && f.bodies["front_diff.case"].power < f.bodies["propshaft.shaft"].power, "most power goes rear");
+  const { s, f } = cruise("3", 20, 104);
+  // At the road: the front shafts also carry the power that spins the front wheels up on the ice (their
+  // inertia, since the wheels were built), so compare what each axle's tyres deliver.
+  const road = (k) => -s.engine.read(`ports.${k}.power`);
+  assert.ok(f.loss >= 0 && road("front_left") + road("front_right") < road("rear_left") + road("rear_right"), "most power reaches the road at the rear");
 });

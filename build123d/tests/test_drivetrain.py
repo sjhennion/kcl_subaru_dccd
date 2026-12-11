@@ -76,7 +76,8 @@ def test_stubs_carry_no_numbers_from_recall():
                                         ("propshaft.shaft", "transfer_gears.driven_gear"),
                                         ("rear_diff.pinion", "propshaft.shaft"),
                                         ("front_diff.pinion", "sun")} | {
-                (f"{ax}_axle_{sd}.doj", f"{ax}_diff.{sd}") for ax in ("front", "rear") for sd in ("left", "right")}, c
+                (f"{ax}_axle_{sd}.doj", f"{ax}_diff.{sd}") for ax in ("front", "rear") for sd in ("left", "right")} | {
+                (f"{ax}_wheel_{sd}.hub", f"{ax}_axle_{sd}.bj") for ax in ("front", "rear") for sd in ("left", "right")}, c
     stub = json.loads((ROOT / "sim" / "components" / "stub_shaft.json").read_text(encoding="utf-8"))
     assert [b["inertia"] for b in stub["bodies"]] == [0]
 
@@ -714,7 +715,8 @@ def test_differentials_explode_along_their_axles(diff):
     from conftest import drivetrain_group
     from drivetrain import axle_explode as ax
     parts = drivetrain_group(diff) + (drivetrain_group("rear_diff_housing") if diff == "rear_diff" else [])
-    parts += drivetrain_group(ax.SHAFTS[diff])                          # the drive shafts come off first
+    for g in ax.SHAFTS[diff]:                                            # the wheel ends and drive shafts come off first
+        parts += drivetrain_group(g)
     off, steps = ax.offsets(diff, parts), ax.steps(diff, parts)
     comp = json.loads((ROOT / "sim" / "components" / f"{diff}.json").read_text(encoding="utf-8"))
     on_axle = {lab for b in comp["bodies"] if b.get("axis") for lab in b["parts"]}
@@ -777,7 +779,6 @@ def test_drive_shaft_balls_ride_in_both_races_tracks():
     its race and the shaft, in a groove of each race (a ball 0.15 mm larger meets both) and in its cage's
     window, without touching anything at its own size (the overlap test)."""
     import numpy as np
-    from build123d import Location, Sphere
     from conftest import drivetrain_group
     from drivetrain import drive_shafts as ds
     spec = ds.load()
@@ -785,20 +786,22 @@ def test_drive_shaft_balls_ride_in_both_races_tracks():
         by = {p.label: p for p in drivetrain_group(f"{axle}_drive_shafts")}
         for side in ds.SIDES:
             L, pre = ds.layout(spec, axle, side), f"{axle}_drive_shaft_{side}_"
-            n = (L["a"] + L["b"]) / np.linalg.norm(L["a"] + L["b"])
-            for j, centre, rb in (("doj", L["j_doj"], spec["doj"]["ball_d_mm"] / 2), ("bj", L["j_bj"], spec["bj"][axle]["ball_d_mm"] / 2)):
+            for j, centre, rb, race_axis in (("doj", L["j_doj"], spec["doj"]["ball_d_mm"] / 2, L["a"]),
+                                             ("bj", L["j_bj"], spec["bj"][axle]["ball_d_mm"] / 2, L["h"])):
+                n = (race_axis + L["b"]) / np.linalg.norm(race_axis + L["b"])     # the BJ's race on the hub's axis
                 for ball in by[pre + f"{j}_balls"].solids():
                     c = np.array(tuple(ball.center()))
                     assert float(np.dot(c - centre, n)) == pytest.approx(0, abs=1e-6)
-                    big = Location(tuple(c)) * Sphere(rb + 0.15)
+                    big = ds._sphere(c, rb + 0.15, (0.3, 0.5, 0.81))     # its poles off every part's axis (OCC's seams)
                     for race in ("outer_race", "inner_race", "cage"):
                         assert (big & by[pre + f"{j}_{race}"]).volume > 0.01, (pre, j, race)
 
 
 def test_drive_shaft_components_match_the_parts():
     """sim/components/<axle>_axle_<side>.json: every part on a body; the races turn about the differential's
-    axle and the hub's (both along X), the shaft about its own line, the cages about the line halving the
-    angle; all at the DOJ's speed (1:1). The boots stay still."""
+    axle (along X) and the hub's (tilted by the camber), the shaft about its own line, the cages about the
+    line halving the angle; all at the DOJ's speed (1:1). The boots stay still."""
+    import numpy as np
     from conftest import assert_same, drivetrain_group
     from drivetrain import drive_shafts as ds
     built = drivetrain_group("front_drive_shafts") + drivetrain_group("rear_drive_shafts")
@@ -810,7 +813,8 @@ def test_drive_shaft_components_match_the_parts():
             bodies = {b["id"]: b for b in doc["bodies"]}
             mine = sorted(p.label for p in built if p.label.startswith(f"{axle}_drive_shaft_{side}_"))
             assert sorted(lab for b in doc["bodies"] for lab in b["parts"]) == mine
-            assert bodies["doj"]["axis"] == [1, 0, 0] and bodies["bj"]["axis"] == [1, 0, 0]
+            h = ds.layout(spec, axle, side)["h"]
+            assert bodies["doj"]["axis"] == [1, 0, 0] and bodies["bj"]["axis"] == pytest.approx(list(h * np.sign(h[0])), abs=1e-6)
             assert bodies["ground"]["fixed"] and all("boot_" in lab and "band" not in lab for lab in bodies["ground"]["parts"])
             assert {(r["a"], r["b"], r["ratio"]) for r in doc["relations"]} == {("doj", k, 1) for k in ("doj_cage", "shaft", "bj_cage", "bj")}
             assert 5 < sum(b.get("mass", 0) for b in doc["bodies"]) < 12
@@ -818,7 +822,111 @@ def test_drive_shaft_components_match_the_parts():
     for axle in ds.AXLES:
         for side in ds.SIDES:
             assert any(c["id"] == f"{axle}_axle_{side}" and c["status"] == "modelled" for c in system["components"])
-            assert any(c["a"] == f"{axle}_wheel_{side}.shaft" and c["b"] == f"{axle}_axle_{side}.bj" for c in system["connections"])
+            assert any(c["a"] == f"{axle}_wheel_{side}.hub" and c["b"] == f"{axle}_axle_{side}.bj" for c in system["connections"])
+
+# ---- hubs, bearings, housings, discs, wheels and tyres (specs/wheels_2004_2005.yaml) ---------------------------
+
+def _hub_frame_of(part, C):
+    """[s, r] of every vertex of a part in its corner's frame (s along the hub's axis from the mounting face)."""
+    import numpy as np
+    V = np.array([tuple(v) for v in part.vertices()]) - C["M"]
+    s = V @ C["h"]
+    return s, np.linalg.norm(V - np.outer(s, C["h"]), axis=1)
+
+
+def test_wheels_keep_the_documented_sizes():
+    """Service manual 2004 WT-3: 17 x 7 1/2JJ, rim (bead seat) diameter 436.6, rim width 190.5 between the
+    flanges, offset 53, P.C.D. 100 with 5 holes, centre hole 56; WT-2: 225/45R17 (634.3 across, 225 wide at
+    most); BR-2: discs 326 x 30 front, 316 x 20 rear, the rear's drum 170 inside; FS-2 / RS-2: the hub's axis
+    tilted by the camber (-0 30' front, -1 40' rear), the top of the wheel inward."""
+    import numpy as np
+    from conftest import drivetrain_group
+    from drivetrain import wheels as w
+    spec = w.load()
+    for axle, (od, th) in {"front": (326, 30), "rear": (316, 20)}.items():
+        by = {p.label: p for p in drivetrain_group(f"{axle}_wheels")}
+        for side in ("left", "right"):
+            C, pre = w.corner(axle, side, spec), f"{axle}_wheel_{side}_"
+            camber = np.degrees(np.arcsin(np.dot(C["h"], C["up"])))
+            assert -camber == pytest.approx(spec["alignment"]["camber_deg"][axle], abs=1e-6)
+            s, r = _hub_frame_of(by[pre + "wheel"], C)
+            assert r.max() == pytest.approx(436.6 / 2 + 17.5, abs=0.3)              # the flanges' tips
+            assert r[(s < -53 - 60) & (s > -53 - 95.3)].min() > 436.6 / 2 - 6.5     # the barrel under the seat
+            assert (s.max() + s.min()) / 2 == pytest.approx(-53, abs=0.5)            # the rim's centre plane, 53 inboard of the face
+            assert s.max() - s.min() == pytest.approx(190.5 + 2 * spec["wheel"]["flange_mm"], abs=0.5)
+            assert min(r) == pytest.approx(28, abs=0.05)                              # the centre hole, 56
+            holes = [C["at"](0, 50, 72.0 * k) for k in range(5)]
+            for P in holes:                                                           # P.C.D. 100, five holes
+                plug = w._tube(-1, 2, 0, 6.6, P, C["h"])
+                assert (plug & by[pre + "wheel"]).volume < 0.01
+            s, r = _hub_frame_of(by[pre + "tyre"], C)
+            assert 2 * r.max() == pytest.approx(25.4 * 17 + 2 * 225 * 0.45, abs=0.1)
+            assert s.max() - s.min() <= 225.0 and s.max() - s.min() > 215
+            s, r = _hub_frame_of(by[pre + "disc"], C)
+            assert 2 * r.max() == pytest.approx(od, abs=0.1)
+            ring = [x for x, y in zip(s, r) if y > od / 2 - 5]
+            assert max(ring) - min(ring) == pytest.approx(th, abs=0.05)
+            if axle == "rear":                                                        # the parking brake's drum
+                drum = [y for x, y in zip(s, r) if -47 < x < -5 and y > 60]      # the hat's wall, inside
+                assert min(drum) == pytest.approx(85, abs=0.05)
+
+
+def test_wheel_parts_are_valid_and_clear():
+    """Every part a valid solid (bolts, nuts, balls and cages one per piece); nothing overlaps in a corner,
+    nor the drive shafts whose stubs run through the hubs."""
+    from conftest import drivetrain_group, overlaps
+    counts = {"hub_bolts": 5, "lug_nuts": 5, "bearing_inner_rings": 2, "bearing_cages": 2}
+    for g in ("front_wheels", "rear_wheels"):
+        for p in drivetrain_group(g):
+            kind = p.label.split("_", 3)[3]
+            n = counts.get(kind, 24 if g == "front_wheels" else 30) if kind == "bearing_balls" else counts.get(kind, 1)
+            assert p.is_valid and len(p.solids()) == n, p.label
+    assert overlaps(["front_wheels"], ["front_drive_shafts"]) == []
+    assert overlaps(["rear_wheels"], ["rear_drive_shafts"]) == []
+
+
+@remembers("front_wheels", "rear_wheels")
+def test_wheel_bearing_balls_ride_in_both_rings_grooves():
+    """Each ball of the wheel bearings' two rows sits in a groove of the inner ring and of the outer ring (a
+    ball 0.15 mm larger meets both) and in its cage's pocket, touching none at its own size."""
+    import numpy as np
+    from conftest import drivetrain_group
+    from drivetrain import wheels as w
+    spec = w.load()
+    for axle in ("front", "rear"):
+        by = {p.label: p for p in drivetrain_group(f"{axle}_wheels")}
+        rb = spec["bearing"][axle]["ball_d_mm"] / 2
+        for side in ("left", "right"):
+            pre = f"{axle}_wheel_{side}_"
+            for ball in by[pre + "bearing_balls"].solids()[::5]:
+                big = w._sphere(np.array(tuple(ball.center())), rb + 0.15, (0.3, 0.5, 0.81))   # poles off the rings' axis
+                for ring in ("bearing_inner_rings", "bearing_outer_ring", "bearing_cages"):
+                    assert (big & by[pre + ring]).volume > 0.01, (pre, ring)
+
+
+def test_wheel_components_match_the_parts():
+    """sim/components/<axle>_wheel_<side>.json: every part on a body; the hub (with the disc, wheel and tyre)
+    turns about the hub's axis, the balls and cages at (1 - d/D)/2 of its speed, the housing still; the hub
+    splined to the drive shaft's BJ in the system, the tyre its road port."""
+    from conftest import assert_same, drivetrain_group
+    from drivetrain import wheels as w
+    built = drivetrain_group("front_wheels") + drivetrain_group("rear_wheels")
+    spec = w.load()
+    system = json.loads((ROOT / "sim" / "systems" / "drivetrain_2004_2005.json").read_text(encoding="utf-8"))
+    for axle in ("front", "rear"):
+        for side in ("left", "right"):
+            doc = json.loads(w.component_path(axle, side).read_text(encoding="utf-8"))
+            assert_same(json.loads(json.dumps(w.component(spec, axle, side, built, DCCD))), doc)   # if this fails: run build_viewer.py
+            bodies = {b["id"]: b for b in doc["bodies"]}
+            mine = sorted(p.label for p in built if p.label.startswith(f"{axle}_wheel_{side}_"))
+            assert sorted(lab for b in doc["bodies"] for lab in b["parts"]) == mine
+            assert bodies["ground"]["fixed"] and f"{axle}_wheel_{side}_housing" in bodies["ground"]["parts"]
+            assert 25 < bodies["hub"]["mass"] < 45 and 0.8 < bodies["hub"]["inertia"] < 1.8     # kg, kg m^2
+            assert doc["relations"][0]["ratio"] == pytest.approx(w.cage_ratio(spec, axle), abs=1e-6) and 0.3 < doc["relations"][0]["ratio"] < 0.5
+            assert any(c["a"] == f"{axle}_wheel_{side}.hub" and c["b"] == f"{axle}_axle_{side}.bj" for c in system["connections"])
+            assert next(p for p in system["ports"] if p["id"] == f"{axle}_{side}")["from"] == f"{axle}_wheel_{side}.out"
+    assert not [c for c in system["components"] if c["status"] == "stub"]
+
 
 # ---- gearbox: main shaft, gear pairs, reverse idler, synchronisers (specs/gearbox_2004_2005.yaml) ------
 

@@ -29,6 +29,7 @@ from drivetrain import clutch_housing, front_diff, rear_diff
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "specs" / "drive_shafts_2004_2005.yaml"
+WHEELS_SPEC = ROOT / "specs" / "wheels_2004_2005.yaml"
 AXLES = ("front", "rear")
 SIDES = {"left": -1, "right": 1}
 
@@ -132,6 +133,28 @@ def _diff_frames(spec):
     }
 
 
+def hub_frame(spec: dict, axle: str, side: str, F: dict | None = None) -> dict:
+    """The corner's frame: W the wheel's centre (the rim's centre plane on the hub's axis), h the hub's axis
+    outboard, u up in the wheel's plane, f forward, M the wheel's mounting face (W + offset along h).
+    The car's up and forward lie in the YZ plane, square to the line through the front and rear hubs (the
+    ground is level under same-size tyres); the camber (specs/wheels_2004_2005.yaml) tilts h and u about f,
+    the top of the wheel inward when it is negative."""
+    F = F or _diff_frames(spec)
+    s, car = SIDES[side], spec["car"]
+    (yf, zf), (yr, zr) = F["front"]["hub"], F["rear"]["hub"]
+    fwd = _unit((0.0, yf - yr, zf - zr))
+    up = np.array([0.0, -fwd[2], fwd[1]])
+    if up[1] < 0:
+        up = -up
+    g = -radians(yaml.safe_load(WHEELS_SPEC.read_text(encoding="utf-8"))["alignment"]["camber_deg"][axle])
+    x = np.array([1.0, 0.0, 0.0])
+    h = s * cos(g) * x + sin(g) * up
+    u = -s * sin(g) * x + cos(g) * up
+    yh, zh = F[axle]["hub"]
+    W = np.array([F[axle]["centre_x"] + s * car["tread_mm"][axle] / 2, yh, zh])
+    return {"W": W, "h": h, "u": u, "f": fwd, "up": up, "M": W + car["wheel_offset_mm"] * h, "s": s}
+
+
 def _stem_stretches(spec, axle, side, F):
     """The stem inside the differential: [(x where the stretch ends, its radius)] going inward, and the
     stem's end x (world)."""
@@ -167,9 +190,10 @@ def layout(spec: dict, axle: str, side: str, F: dict | None = None) -> dict:
     neck_len = -min(v for v, _ in neck)
     seal_x = cx + s * f["seal"]
     v0 = np.array([seal_x + s * (st["gap_to_seal_mm"] + st["baffle_plate"]["thickness_mm"] + neck_len), ya, za])
-    hub_face = cx + s * (car["tread_mm"][axle] / 2 + car["wheel_offset_mm"])
+    H = hub_frame(spec, axle, side, F)
+    h = H["h"]                                           # the hub's axis: the BJ's race and stub turn on it
     w_end = bj["outline_mm"][-1][0]
-    j_bj = np.array([hub_face - s * (car["stub_inside_hub_face_mm"] + w_end), yh, zh])
+    j_bj = H["M"] - (car["stub_inside_hub_face_mm"] + w_end) * h
     sh = spec["shaft"][axle]
     L = d["boot"]["joint_to_band_mm"] + sh["bare_mm"] + bj["boot"]["joint_to_band_mm"]
     dv = j_bj - v0                                       # the DOJ's centre: on the axle, L from the BJ's
@@ -182,8 +206,9 @@ def layout(spec: dict, axle: str, side: str, F: dict | None = None) -> dict:
     b = _unit(j_bj - j_doj)
     stretches, stem_end = _stem_stretches(spec, axle, side, F)
     return {"a": a, "b": b, "v0": v0, "j_doj": j_doj, "j_bj": j_bj, "L": L, "plunge": plunge, "seal_x": seal_x,
-            "hub_face": hub_face, "neck": neck, "stretches": stretches, "stem_end": stem_end,
-            "angle_deg": float(np.degrees(np.arccos(np.clip(np.dot(a, b), -1, 1))))}
+            "h": h, "hub": H, "neck": neck, "stretches": stretches, "stem_end": stem_end,
+            "angle_deg": float(np.degrees(np.arccos(np.clip(np.dot(a, b), -1, 1)))),
+            "bj_angle_deg": float(np.degrees(np.arccos(np.clip(np.dot(h, b), -1, 1))))}
 
 
 # ---- the joints' insides ----------------------------------------------------------------------------------
@@ -361,29 +386,30 @@ def shaft_parts(spec: dict, axle: str, side: str, F: dict | None = None) -> list
     out.append((shaft, "shaft"))
     out.append((_tube(t_c + 0.05, t_c + w, r_sp - 1.15, r_sp + 2.0, Jd, b), "bj_circlip"))
 
-    # BJ: race and stub along a from the joint's centre (w), the cavity, the arc grooves; inner race, cage, balls.
+    ha = Lo["h"]
+    # BJ: race and stub along the hub's axis h from the joint's centre (w), the cavity, the arc grooves; inner race, cage, balls.
     e, pcr = bj["track_offset_mm"], bj["pcr_mm"]
     rho = sqrt(pcr * pcr + e * e)
     rbb = bj["ball_d_mm"] / 2
-    race = _turned(bj["outline_mm"], Jb, a)
-    race -= _sphere(Jb, bj["outer_sphere_r_mm"], a) & _frame(Jb + (bj["cavity_to_w_mm"] - 60) / 2 * a, a) * Box(200, 200, 60 + bj["cavity_to_w_mm"])
-    bballs = _bj_balls(Jb, a, b, pcr, e)
-    race = _arc_grooves(race, bballs, Jb, a, Jb - e * a, rho, rbb + 0.05)
+    race = _turned(bj["outline_mm"], Jb, ha)
+    race -= _sphere(Jb, bj["outer_sphere_r_mm"], ha) & _frame(Jb + (bj["cavity_to_w_mm"] - 60) / 2 * ha, ha) * Box(200, 200, 60 + bj["cavity_to_w_mm"])
+    bballs = _bj_balls(Jb, ha, b, pcr, e)
+    race = _arc_grooves(race, bballs, Jb, ha, Jb - e * ha, rho, rbb + 0.05)
     out.append((race, "bj_outer_race"))
     bpl = bj["baffle_plate"]
     shoulder = next(r for w_, r in bj["outline_mm"] if w_ > bpl["w_mm"])
-    out.append((_tube(bpl["w_mm"] + 0.05, bpl["w_mm"] + 0.05 + bpl["thickness_mm"], shoulder + 0.05, bpl["od_mm"] / 2, Jb, a), "bj_baffle_plate"))
+    out.append((_tube(bpl["w_mm"] + 0.05, bpl["w_mm"] + 0.05 + bpl["thickness_mm"], shoulder + 0.05, bpl["od_mm"] / 2, Jb, ha), "bj_baffle_plate"))
     inner = _sphere(Jb, ir_b, b) & _slab(Jb, b, bj["cage_half_width_mm"] + 1)
     inner -= _tube(-30, 30, 0, r_sp + 0.05, Jb, b)
     inner = _arc_grooves(inner, bballs, Jb, b, Jb + e * b, rho, rbb + 0.05)
     out.append((inner, "bj_inner_race"))
-    nb = _unit(a + b)
+    nb = _unit(ha + b)
     cage = (_sphere(Jb, bj["outer_sphere_r_mm"] - 0.2, nb) - _sphere(Jb, ir_b + 0.2, nb)) & _slab(Jb, nb, bj["cage_half_width_mm"])
     out.append((_windows_at(cage, bballs, Jb, nb, bj["ball_d_mm"], bj["window_mm"]), "bj_cage"))
     out.append((_balls(bballs, rbb), "bj_balls"))
 
     # Boots and bands. DOJ: from the race's groove (along a) to the shaft (along b); BJ: from its mouth seat
-    # (along -a) to the shaft (along -b), its distances from the BJ's centre.
+    # (along -h) to the shaft (along -b), its distances from the BJ's centre.
     B, bd = d["boot"], d["boot"]["band"]
     tb = B["joint_to_band_mm"]
     sc_len = B["small_cuff"]["length_mm"]
@@ -399,10 +425,10 @@ def shaft_parts(spec: dict, axle: str, side: str, F: dict | None = None) -> list
     sc_len = B["small_cuff"]["length_mm"]
     m0, m1 = -bj["outline_mm"][1][0], -bj["outline_mm"][0][0]        # the mouth's seat, from the centre inward
     r_cuff = bj["outline_mm"][0][1] + 0.02
-    out.append((_boot(Jb, -a, -b, (m0, m1), None, (tb - sc_len / 2, tb + sc_len / 2), r_cuff, r_sh + 0.02, B), "boot_bj"))
+    out.append((_boot(Jb, -ha, -b, (m0, m1), None, (tb - sc_len / 2, tb + sc_len / 2), r_cuff, r_sh + 0.02, B), "boot_bj"))
     big_out = r_cuff + B["wall_mm"] + 0.8
     wm = -(m0 + m1) / 2
-    out.append((_tube(wm - bd["width_mm"] / 2, wm + bd["width_mm"] / 2, big_out + 0.02, big_out + 0.02 + bd["thickness_mm"], Jb, a), "boot_band_bj_large"))
+    out.append((_tube(wm - bd["width_mm"] / 2, wm + bd["width_mm"] / 2, big_out + 0.02, big_out + 0.02 + bd["thickness_mm"], Jb, ha), "boot_band_bj_large"))
     so = r_sh + 0.02 + B["small_cuff"]["wall_mm"]
     out.append((_tube(L - tb - bd["width_mm"] / 2, L - tb + bd["width_mm"] / 2, so + 0.02, so + 0.02 + bd["thickness_mm"], Jd, b), "boot_band_bj_small"))
     return out
@@ -442,11 +468,11 @@ def component(spec: dict, axle: str, side: str, built: list, dccd_component: dic
     """One drive shaft as a drivetrain-component/1 document (SI units): the DOJ's race, its cage, the shaft,
     the BJ's cage and race, each turning about its own axis at the same speed (constant-velocity joints)."""
     Lo = layout(spec, axle, side)
-    a, b = Lo["a"], Lo["b"]
+    a, b, h = Lo["a"], Lo["b"], Lo["h"]
     pos = lambda v: v if v[0] >= 0 else -v               # every axis toward the car's right, as the differentials'
-    n_d, n_b = _unit(a + b), _unit(a + b)
+    n_d, n_b = _unit(a + b), _unit(h + b)
     axes = {"doj": (pos(a), Lo["j_doj"]), "doj_cage": (pos(n_d), Lo["j_doj"]), "shaft": (pos(b), Lo["j_doj"]),
-            "bj_cage": (pos(n_b), Lo["j_bj"]), "bj": (pos(a), Lo["j_bj"])}
+            "bj_cage": (pos(n_b), Lo["j_bj"]), "bj": (pos(h), Lo["j_bj"])}
     rho = spec["simulation"]["density_kg_m3"] * 1e-9
     prefix = f"{axle}_drive_shaft_{side}_"
     mine = [p for p in built if p.label.startswith(prefix)]
@@ -491,7 +517,7 @@ def component(spec: dict, axle: str, side: str, built: list, dccd_component: dic
         "provenance": {"spec": "specs/drive_shafts_2004_2005.yaml",
                        "documented": "joint sizes, shaft diameter and bare length (service manual 2004 DS-3, DS-4); parts (DS-6, DS-7)",
                        "estimate": "the hubs' places, the joints' insides, the boots; inertia from the CAD parts (steel)",
-                       "angle_deg": round(Lo["angle_deg"], 2), "plunge_mm": round(Lo["plunge"], 2),
+                       "angle_deg": round(Lo["angle_deg"], 2), "bj_angle_deg": round(Lo["bj_angle_deg"], 2), "plunge_mm": round(Lo["plunge"], 2),
                        "joint_centres_mm": [[round(float(x), 2) for x in Lo["j_doj"]], [round(float(x), 2) for x in Lo["j_bj"]]]},
     }
 
