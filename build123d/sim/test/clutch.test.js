@@ -67,8 +67,8 @@ function neutral(torque, seconds, lift = false) {
 test("in neutral with the throttle shut the engine idles at its documented 700 rpm, the car rolling or not", () => {
   const E = merged.ports.find((p) => p.id === "input").engine;
   assert.equal(E.idle_rpm, 700);
-  assert.ok(Math.abs(neutral(0, 3).rpm - 700) < 5, `idling (${neutral(0, 3).rpm})`);
-  assert.ok(Math.abs(neutral(85, 3, true).rpm - 700) < 5, "the throttle lifted while shifting: idling too");
+  assert.ok(Math.abs(neutral(0, 3).rpm - 700) < 10, `idling (${neutral(0, 3).rpm})`);           // the gearbox's drag on it
+  assert.ok(Math.abs(neutral(85, 3, true).rpm - 700) < 10, "the throttle lifted while shifting: idling too");
 });
 
 test("in neutral with the throttle open the engine runs up to its rev limiter and no further", () => {
@@ -105,4 +105,21 @@ test("on the dyno a roller resisting more than its wheel gets keeps that wheel s
   assert.ok(r.wheels[2] < -100 && r.wheels[3] < -100, `the rear wheels turn (${r.wheels})`);
   const all = dyno("3", 85, [600, 600, 600, 600], 2);
   assert.ok(all.wheels.every((v) => Math.abs(v) < 3) && Math.abs(all.main) < 50, `every roller too stiff: nothing turns (${all.wheels})`);
+});
+
+test("the gearbox's own drag: with the pedal down in neutral the main shaft coasts down while the engine idles on", () => {
+  const s = new DCCD(merged);
+  s.gear = "n";
+  Object.assign(s.ports.input, { mode: "torque", torque: 0 });
+  for (const k of ["front", "rear"]) Object.assign(s.ports[k], { mode: "dyno", left: 0, right: 0 });
+  s.setSpeed(0);
+  s.step(2);                                                       // pedal up: the main shaft at idle with the engine
+  const rpm = (id) => s.engine.read(`bodies.${id}.speed`) * 30 / Math.PI;
+  assert.ok(Math.abs(rpm("transmission.main") - 700) < 10, `idling (${rpm("transmission.main")})`);
+  s.pedal = 1;
+  s.step(1);
+  const after1 = rpm("transmission.main");
+  s.step(9);
+  assert.ok(after1 < 690 && rpm("transmission.main") < 5, `coasting down (${after1}, then ${rpm("transmission.main")})`);
+  assert.ok(Math.abs(rpm("clutch.flywheel") - 700) < 10, "the engine idles on");
 });

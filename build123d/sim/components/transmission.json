@@ -376,6 +376,36 @@
     "source": "input",
     "input": "gear_r"
    }
+  },
+  {
+   "id": "drag_main",
+   "type": "friction_clutch",
+   "between": [
+    "main",
+    "ground"
+   ],
+   "mu": 1.0,
+   "faces": 1,
+   "r_eff": 0.01,
+   "normal_force": {
+    "source": "constant",
+    "force": 150.0
+   }
+  },
+  {
+   "id": "drag_driven",
+   "type": "friction_clutch",
+   "between": [
+    "driven",
+    "ground"
+   ],
+   "mu": 1.0,
+   "faces": 1,
+   "r_eff": 0.01,
+   "normal_force": {
+    "source": "constant",
+    "force": 100.0
+   }
   }
  ],
  "provenance": {
@@ -383,6 +413,7 @@
   "documented": "ratios (service manual 6MT-2): 1 3.636, 2 2.375, 3 1.761, 4 1.346, 5 0.971, 6 0.756, reverse 3.545",
   "estimate": "tooth counts (the ones that give those ratios at the drawn sizes), tooth form; inertia from the CAD parts (steel)",
   "direction": "the engine and main shaft turn +Z; one external mesh turns the driven shaft -Z (the wheels roll forward), the reverse idler's two turn it +Z",
-  "dog": "a selected gear is held by a clutch of 20000 N.m: it does not slip in use"
+  "dog": "a selected gear is held by a clutch of 20000 N.m: it does not slip in use",
+  "drag": "drag_main, drag_driven: the gearbox's own drag on each shaft, a steady friction to the case (estimate)"
  }
 }

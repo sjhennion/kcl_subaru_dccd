@@ -31,7 +31,7 @@
   var MEMBER = { input: "ring", front: "sun", rear: "carrier" };
   // With the gearbox in the system the input is its main shaft, and a gear is selected by closing one of
   // its synchronisers (`transmission.dog_<gear>`, a clutch on the input `transmission.gear_<gear>`).
-  var MAIN = "transmission.main", DOG = /^transmission\.dog_(\w+)$/, HOLD = 20000;   // N*m: a locked gear does not slip
+  var MAIN = "transmission.main", DOG = /^transmission\.dog_(\w+)$/, DRAG = /(^|\.)drag_\w+$/, HOLD = 20000;   // N*m: a locked gear does not slip
   function defaultPort(mode) {
     return { mode: mode, torque: 0, speed: 0, roadSpeed: 0, stiffness: 400, grip: 1500, loadInertia: 0, follow: 0.05, left: 0, right: 0 };
   }
@@ -47,7 +47,7 @@
   function lockedState(e, component, member, gear) {
     var rows = [], rhs = [], dof = e.N[e.bi[member]].length;
     component.elements.forEach(function (x) {
-      if (!x.between) return;
+      if (!x.between || DRAG.test(x.id)) return;              // a drag to the case is not held: it only slows
       var dog = DOG.exec(x.id);
       if (dog && dog[1] !== gear) return;                    // a gear that is not selected turns free
       var a = e.N[e.bi[x.between[0]]], b = e.N[e.bi[x.between[1]]];

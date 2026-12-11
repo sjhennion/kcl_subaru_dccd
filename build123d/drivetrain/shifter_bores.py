@@ -1,12 +1,12 @@
 """Where the shift and select mechanism (shifter.py) runs in the castings: the holes the adapter plate, the transmission
-case's bulkhead and the extension case need for it. From specs/shifter_2004_2005.yaml alone, so the castings do not
-depend on how the mechanism's parts are drawn."""
+case's bulkhead and the extension case need for it. From specs/shifter_layout_2004_2005.yaml alone, so the castings
+do not depend on how the mechanism's parts are drawn (the shifter's own spec)."""
 from pathlib import Path
 
 import yaml
 from build123d import Align, Box, Cylinder, Pos, Rot, Solid
 
-SPEC = Path(__file__).resolve().parent.parent / "specs" / "shifter_2004_2005.yaml"
+SPEC = Path(__file__).resolve().parent.parent / "specs" / "shifter_layout_2004_2005.yaml"   # this file only
 MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 
 

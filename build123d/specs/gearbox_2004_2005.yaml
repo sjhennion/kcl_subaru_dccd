@@ -78,3 +78,6 @@ simulation:
   component: transmission
   density_kg_m3: 7850
   dog: {mu: 0.1, engaged_torque_nm: 20000}       # a locked gear: a clutch that does not slip
+  # estimate: the gearbox's own drag (bearings, seals, the gears churning the oil), as a steady friction to the case
+  # on each shaft; with the pedal down in neutral the main shaft's side coasts down in seconds instead of spinning on
+  spin_loss_nm: {main: 1.5, driven: 1.0}

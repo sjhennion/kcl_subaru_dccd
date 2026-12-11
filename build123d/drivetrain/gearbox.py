@@ -306,6 +306,9 @@ def component(spec: dict, dccd_component: dict, built: list[Solid]) -> dict:
     for n, (free, shaft, s) in which.items():
         els.append({"id": f"dog_{n}", "type": "friction_clutch", "between": [free, shaft], "mu": dog["mu"], "faces": 1,
                     "r_eff": spec["synchro_module"] * s["teeth"] / 2000, "normal_force": {"source": "input", "input": f"gear_{n}"}})
+    for shaft, T in spec["simulation"]["spin_loss_nm"].items():      # drag: a friction to the case (named drag_*)
+        els.append({"id": f"drag_{shaft}", "type": "friction_clutch", "between": [shaft, "ground"], "mu": 1.0, "faces": 1,
+                    "r_eff": 0.01, "normal_force": {"source": "constant", "force": T / 0.01}})
     return {
         "format": "drivetrain-component/1", "id": spec["simulation"]["component"],
         "name": "Gearbox: main shaft, six forward gears, reverse (2004-2005 STi 6MT)",
@@ -324,7 +327,8 @@ def component(spec: dict, dccd_component: dict, built: list[Solid]) -> dict:
                        "estimate": "tooth counts (the ones that give those ratios at the drawn sizes), tooth form; inertia from the CAD parts (steel)",
                        "direction": "the engine and main shaft turn +Z; one external mesh turns the driven shaft -Z (the wheels roll forward), "
                                     "the reverse idler's two turn it +Z",
-                       "dog": f"a selected gear is held by a clutch of {dog['engaged_torque_nm']} N.m: it does not slip in use"},
+                       "dog": f"a selected gear is held by a clutch of {dog['engaged_torque_nm']} N.m: it does not slip in use",
+                       "drag": "drag_main, drag_driven: the gearbox's own drag on each shaft, a steady friction to the case (estimate)"},
     }
 
 

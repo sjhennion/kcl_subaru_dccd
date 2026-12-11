@@ -102,7 +102,15 @@ EVIDENCE = {
 
 
 def load(path: Path = SPEC) -> dict:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    """The mechanism's spec: shifter_2004_2005.yaml with shifter_layout_2004_2005.yaml (where it runs in the castings,
+    which read that one alone) merged in."""
+    from drivetrain import shifter_bores
+
+    def merge(a, b):
+        for k, v in b.items():
+            a[k] = merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+        return a
+    return merge(yaml.safe_load(path.read_text(encoding="utf-8")), shifter_bores.load())
 
 
 # ---- shapes ----------------------------------------------------------------------------------------------------------

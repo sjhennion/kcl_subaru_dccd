@@ -450,8 +450,11 @@ port's torque every 2 ms from the flywheel's speed n (rpm): the fuel is cut abov
 a non-zero setting is delivered as it is; at 0 (the throttle shut, or `lift`, set while a shift is under way) it is
 max(−friction, min(`idle_max_nm`, `idle_gain_nm_per_rpm`·(`idle_rpm` − n))): engine braking down to idle, which the idle
 control holds. So in neutral the engine idles, or runs to the limiter, instead of running away. The engine's own
-inertia is the flywheel's (the crankshaft's and the pistons' are not added). The gearbox has no drag: with the pedal
-down in neutral its free side keeps its speed.
+inertia is the flywheel's (the crankshaft's and the pistons' are not added). The gearbox's own drag (bearings, seals,
+oil) is two `friction_clutch` elements to its case with a constant clamp, `drag_main` and `drag_driven` (1.5 and 1.0
+N·m, estimates, `specs/gearbox_2004_2005.yaml` simulation.spin_loss_nm): with the pedal down in neutral the main
+shaft's side coasts down in seconds. `dccd_sim.js` leaves any element named `drag_*` out of the locked state (it only
+slows, it does not hold).
 
 ### 9.6 On the dyno
 

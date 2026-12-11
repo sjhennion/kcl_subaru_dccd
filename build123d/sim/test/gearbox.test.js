@@ -42,7 +42,11 @@ test("the engine drives the car forward in every forward gear and back in revers
     assert.ok(o.speed.input > 0, "the main shaft turns the engine's way");
     for (const w of ["front_left", "front_right", "rear_left", "rear_right"])
       assert.ok(-dir * s.engine.read(`ports.${w}.speed`) > 10, `gear ${g}: ${w} rolls ${dir > 0 ? "forward" : "back"}`);
-    near((o.torque.front + o.torque.rear) / (100 * RATIO[g]), 1, 0.02, `gear ${g}: the outputs carry the engine's torque times the ratio`);
+    // less the gearbox's own drag (drag_main before the gears, drag_driven after them)
+    const drag = (id) => { const e = merged.elements.find((x) => x.id === `transmission.drag_${id}`);
+                           return e ? e.mu * e.faces * e.r_eff * e.normal_force.force : 0; };
+    const expected = (100 - drag("main")) * RATIO[g] - Math.sign(RATIO[g]) * drag("driven");
+    near((o.torque.front + o.torque.rear) / expected, 1, 0.02, `gear ${g}: the outputs carry the engine's torque times the ratio, less the drag`);
     assert.ok(o.power.front > 0 && o.power.rear > 0, "driving");
   }
 });

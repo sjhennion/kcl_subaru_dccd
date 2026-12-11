@@ -225,13 +225,17 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   through the gate with each change; reverse lifts the slider, turns the reverse check and pushes its plunger. All
   places and sizes estimated (the lever above the propeller shaft, behind the extension case); not drawn: the console,
   the floor boot, the lever's inner bushes.
+  Where the mechanism runs in the castings (rods, shafts, detents, reverse check, the lever's bracket) is in its own
+  spec, `specs/shifter_layout_2004_2005.yaml`, which the castings read alone (`drivetrain/shifter_bores.py`): editing
+  the rest of the mechanism no longer rebuilds them or the gearbox.
 - **Engine at the input** (2026-12-11; `specs/drivetrain_2004_2005.yaml` clutch port, `sim/dccd_sim.js`, SPEC.md 9.5):
   the input had been a bare torque, so in neutral the engine ran away to the solver's 12,000 rpm cap. Now its torque
   follows its speed: the Engine torque setting while below the rev limiter (7,900 rpm, estimate), only its friction
   above it; with the throttle shut it slows to idle and the idle control holds 700 rpm (documented, STi). The throttle
   lifts while a shift is under way. In neutral the wheels' side still turns with the road (the car rolling) and the
-  main shaft's side with the idling engine, as in the car. Not yet: drag in the gearbox (with the pedal down in
-  neutral the free side keeps turning), the engine's torque curve and its own inertia.
+  main shaft's side with the idling engine, as in the car. The gearbox's own drag (1.5 N*m on the main shaft, 1.0 on
+  the driven, estimates) slows its free side: with the pedal down in neutral the main shaft coasts to a stop. Not
+  yet: the engine's torque curve and its own inertia.
 - **Clutch slider** (2026-12-11; `drivetrain/axle_explode.py`, `viewer/3d.html`): spreads the clutch along the main
   shaft as it comes apart: the flywheel stays on the crankshaft, its ring gear and pilot bearing go forward; behind it
   the crankshaft bolts, the disc, the cover with its pressure plate and diaphragm (riveted, one step), the cover bolts,

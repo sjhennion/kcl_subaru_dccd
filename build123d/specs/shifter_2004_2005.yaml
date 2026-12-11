@@ -22,23 +22,8 @@
 
 applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
 sources: [fsm_2004, fsm_2004_shift]
-
-layout:
-  # Where they run. photo: the adapter plate's rear face (sWKKvqmp4TA 05:34) has three bosses in a column on the side
-  # away from the reverse idler, beside the drive pinion; the right side of the case (photo 02) shows three plugs in a
-  # column on the plate's rim, the shift detent's plungers (MT-00897 B). figure: MT-00953 and the rear face square on
-  # (sWKKvqmp4TA 21:32) put the shifter arm shaft, with its spring pin hole for the lever's joint, above the main shaft
-  # and to the right. The rest is placed to clear the gears and the case (estimate).
-  fork_rods:                     # forward rods in a column on the right; reverse on the left, over the idler
-    "12": {at: [86, 10], z: [-318, -32]}
-    "34": {at: [86, 38], z: [-318, -32]}
-    "56": {at: [86, 66], z: [-318, -32]}
-    "R": {at: [-64, 146], z: [-318, -238]}
-  rod_d: 16                      # estimate
-  striking_rod: {at: [60, 110], d: 16, z: [-305, 97]}
-  shifter_arm_shaft: {at: [28, 138], d: 16, bore: 9, z: [-30, 192], pin_z: 184}   # hollow (6MT-7); estimate
-  z_interlock: -275              # estimate: the shifter arms' notches, just behind the adapter plate
-  status: photo (sides, the column) / figure (the shaft above the main shaft) / estimate (positions)
+# Where the mechanism runs in the castings (the rods, the shafts, the detents, the reverse check, the lever's bracket) is
+# in shifter_layout_2004_2005.yaml: the castings read only that, so the rest here can change without rebuilding them.
 
 interlock:
   finger_r: 34                   # estimate: from the striking rod's axis to the middle of the shifter arms' notches
@@ -92,30 +77,6 @@ selector:
   spring: {thickness: 1.6, width: 6, gap: 0.3, reach: 30}
   status: documented (parts, how the spring works) / figure (MT-00899) / estimate (sizes, the ball's slot)
 
-detent:
-  # MT-00898: spring, plunger, check ball and bowl in each forward rod's plunger, screwed in from the plate's rim
-  z: -312                        # estimate: in the adapter plate's web
-  ball_d: 6.35
-  groove_depth: 1.6
-  plug: {d: 14, head_d: 18, head_h: 6, hex_af: 6}
-  spring: {mean_r_mm: 3.2, wire_d_mm: 1.0, coils: 6, dead_coils: 1}
-  status: documented (parts, MT-00898) / photo (three plugs on the plate's rim) / estimate (sizes)
-# the shifter arm shaft's oil seal (MT-00945 item 15) is in extension_case_2004_2005.yaml with the boss it sits in
-
-reverse_check:
-  # MT-00902 to MT-00905, MT-00945 items 18 to 31. A housing on the extension case's top (left of the shifter arm
-  # shaft): the reverse check plunger (27) comes down through it onto No. 1's leg, its spring (28) under the plug (30)
-  # and gasket (29); the interlock plunger (31) lies between the plunger's groove and the cam on the reverse check
-  # shaft (22), which runs out of the housing's left side through its bearing (23) and oil seal (24) to the reverse
-  # check lever (25, straight pin 26); its spring (21) turns it to free the plunger if the cable breaks (fail-safe).
-  plunger: {x: -2, z: 86, d: 10, clear: 0.3, groove_y: 162, groove_r: 2.5}
-  interlock_plunger: {d: 5, length: 12}
-  shaft: {d: 8, cam_r: 7, to_x: -50, turn_deg: 90}    # the cable turns it this far for reverse (the cam's lobe clear)
-  housing: {x: [-36, 6], y: [152, 172], z: [80, 118], plug_to_y: 182}
-  plug: {d: 16, head_d: 20, head_h: 6}
-  lever: {length: 22, width: 8, thickness: 4}
-  status: documented (parts, how it works) / figure (MT-00902, MT-00903) / estimate (place, sizes)
-
 lever:
   # CS-5 (CS-00218): the gear shift lever (9) with its knob (1) and slider (4); its ball in the stay (18); the rod (28)
   # and its boss (31) with bushes (10) and spacer (11) on the lever; the joint (26) with its spring pin (27) on the
@@ -133,7 +94,6 @@ lever:
   rod: {r: 6, eye_r: 9}
   pin_d: 8
   stay: {r: 7, front: [-33, 150, 200], rear_z: 480, socket_r: 18}
-  bracket: {foot: {x: [-65, -35], y: [100, 125]}, web_x: [-44, -40], top_y: 156, ear_z: 200, thickness: 5}
   cushion: {r: 14, height: 18}
   cable: {r: 3.5}
   status: documented (parts, CS-5) / estimate (all places and sizes)

@@ -1,0 +1,55 @@
+# Shift and select mechanism of the 2004-2005 USDM WRX STi 6MT: where it runs in the castings. The fork rods, the striking
+# rod and the shifter arm shaft, the shift detents in the adapter plate's rim, the reverse check in its housing on the
+# extension case, and the gear lever's bracket on the extension case's rear face. The castings (drivetrain/shifter_bores.py)
+# read only this file; the parts themselves (drivetrain/shifter.py) read it with shifter_2004_2005.yaml, which has the
+# rest, the sources and how it works.
+#
+# Units mm, degrees; the DCCD's CAD frame (+Z rearward, its case's front face at z = 0, +Y up, +X the car's right).
+# Status: documented (a source states it), figure (read off a drawing, which carries no dimensions), photo, estimate.
+
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM, 6MT
+sources: [fsm_2004, fsm_2004_shift]
+
+layout:
+  # Where they run. photo: the adapter plate's rear face (sWKKvqmp4TA 05:34) has three bosses in a column on the side
+  # away from the reverse idler, beside the drive pinion; the right side of the case (photo 02) shows three plugs in a
+  # column on the plate's rim, the shift detent's plungers (MT-00897 B). figure: MT-00953 and the rear face square on
+  # (sWKKvqmp4TA 21:32) put the shifter arm shaft, with its spring pin hole for the lever's joint, above the main shaft
+  # and to the right. The rest is placed to clear the gears and the case (estimate).
+  fork_rods:                     # forward rods in a column on the right; reverse on the left, over the idler
+    "12": {at: [86, 10], z: [-318, -32]}
+    "34": {at: [86, 38], z: [-318, -32]}
+    "56": {at: [86, 66], z: [-318, -32]}
+    "R": {at: [-64, 146], z: [-318, -238]}
+  rod_d: 16                      # estimate
+  striking_rod: {at: [60, 110], d: 16, z: [-305, 97]}
+  shifter_arm_shaft: {at: [28, 138], d: 16, bore: 9, z: [-30, 192], pin_z: 184}   # hollow (6MT-7); estimate
+  z_interlock: -275              # estimate: the shifter arms' notches, just behind the adapter plate
+  status: photo (sides, the column) / figure (the shaft above the main shaft) / estimate (positions)
+
+detent:
+  # MT-00898: spring, plunger, check ball and bowl in each forward rod's plunger, screwed in from the plate's rim
+  z: -312                        # estimate: in the adapter plate's web
+  ball_d: 6.35
+  groove_depth: 1.6
+  plug: {d: 14, head_d: 18, head_h: 6, hex_af: 6}
+  spring: {mean_r_mm: 3.2, wire_d_mm: 1.0, coils: 6, dead_coils: 1}
+  status: documented (parts, MT-00898) / photo (three plugs on the plate's rim) / estimate (sizes)
+# the shifter arm shaft's oil seal (MT-00945 item 15) is in extension_case_2004_2005.yaml with the boss it sits in
+
+reverse_check:
+  # MT-00902 to MT-00905, MT-00945 items 18 to 31. A housing on the extension case's top (left of the shifter arm
+  # shaft): the reverse check plunger (27) comes down through it onto No. 1's leg, its spring (28) under the plug (30)
+  # and gasket (29); the interlock plunger (31) lies between the plunger's groove and the cam on the reverse check
+  # shaft (22), which runs out of the housing's left side through its bearing (23) and oil seal (24) to the reverse
+  # check lever (25, straight pin 26); its spring (21) turns it to free the plunger if the cable breaks (fail-safe).
+  plunger: {x: -2, z: 86, d: 10, clear: 0.3, groove_y: 162, groove_r: 2.5}
+  interlock_plunger: {d: 5, length: 12}
+  shaft: {d: 8, cam_r: 7, to_x: -50, turn_deg: 90}    # the cable turns it this far for reverse (the cam's lobe clear)
+  housing: {x: [-36, 6], y: [152, 172], z: [80, 118], plug_to_y: 182}
+  plug: {d: 16, head_d: 20, head_h: 6}
+  lever: {length: 22, width: 8, thickness: 4}
+  status: documented (parts, how it works) / figure (MT-00902, MT-00903) / estimate (place, sizes)
+
+lever:
+  bracket: {foot: {x: [-65, -35], y: [100, 125]}, web_x: [-44, -40], top_y: 156, ear_z: 200, thickness: 5}   # the bracket (24); estimate
