@@ -1,0 +1,70 @@
+# Suspension, first step: struts, coil springs, mounts and links, 2004-2005 WRX STi (USDM).
+#
+# Documented (service manual 2004, fsm_2004_fs):
+#  - FS-3 (FS-00093) front: strut mount (18), spacer (19), upper spring seat (20), rubber seat (21), dust cover
+#    (22), helper (23), coil spring (24), damper strut (25) clamped to the housing by two bolts, one the camber
+#    adjusting bolt (26), 175 N*m; the L-shaped transverse link (9; the STi's an aluminium forging, (34)) with its
+#    ball joint (8) into the housing, its front bushing (11) on the crossmember and its rear bushing (6) bolted to
+#    the body (250 N*m). FS-2: kingpin angle 14 50', caster 4 50' (the strut's top mount on the steering axis
+#    through the ball joint).
+#  - FS-5 (FS-00101): the STi's upside-down strut: the damping tube (the piston rod's place) above, nearly the
+#    outer tube's diameter, the outer tube below with the lower spring seat and the bracket; its proportions here.
+#  - RS-3 (RS-00111) rear: strut mount (21), dust cover (23), coil spring (24), helper (25), lower rubber seat
+#    (26), damper strut (27) on the housing (200 N*m); front lateral link (11) and the STi's rear lateral link
+#    (30), both on one bolt through the housing's boss (bushings (10)) and on the crossmember (bushings (9), (12));
+#    the trailing link (14), its rear bushing (13) on the housing, its front bushing (15) in a bracket (16) on the
+#    body. RS-4: the STi's struts upside-down too; RS-2: the lateral links steel pipe.
+# Estimate: every length, diameter and inner hardpoint (the crossmember's and body's points), the springs' coils
+# (no spring data is in the manual), the bushings' rubber. The housing's hardpoints are in
+# specs/wheels_2004_2005.yaml (housing.*), with the struts' top mounts.
+applies_to: 2004-2005 Subaru Impreza WRX STi, USDM
+sources: [fsm_2004_fs]
+
+# The strut (FS-00101, scaled so the bracket's bolts are the housing's 62 apart: 1.676 mm per point).
+# Along the strut's axis, z from the clamp's centre (the bracket's middle) toward the top mount.
+strut:
+  front:
+    bracket: {height_mm: 110, width_mm: 60, plate_mm: 6, web_mm: 6, gap_mm: 0.2}
+    outer_tube: {r_mm: 26.8, wall_mm: 3.0, top_mm: 222}           # from the bracket's middle to the tube's cap
+    cap: {r_mm: 28.6, length_mm: 14}                               # (5) the cap and oil seal (4)
+    damping_tube: {r_mm: 18.9, wall_mm: 2.5, into_mm: 120}         # (1) in the outer tube by into_mm
+    stud: {r_mm: 7.0, length_mm: 38}
+    lower_seat: {z_mm: 159, r_mm: 67, cone_mm: 18, sheet_mm: 3}    # (FS-00101) the spring's seat on the outer tube
+    helper: {r_mm: 30, length_mm: 55, gap_mm: 10}                  # (23) urethane, on the damping tube above the cap
+    dust_cover: {r_in_mm: 32, r_out_mm: 39, folds: 9, wall_mm: 1.5}   # (22)
+    upper_seat: {from_top_mm: 52, r_mm: 74, sheet_mm: 3}           # (20); the rubber seat (21) under it
+    rubber_seat_mm: 6
+    mount: {r_mm: 78, height_mm: 34, studs: 3, stud_pcd_mm: 112, stud_d_mm: 10, stud_mm: 25}   # (18)
+    spring: {wire_d_mm: 12.5, mean_r_mm: 58, coils: 5.0, dead_coils: 0.75}
+    bolts: {d_mm: 16, head_mm: 24, length_mm: 70}                  # (26) through the bracket and the housing
+  rear:
+    bracket: {height_mm: 110, width_mm: 60, plate_mm: 6, web_mm: 6, gap_mm: 0.2}
+    outer_tube: {r_mm: 25.0, wall_mm: 3.0, top_mm: 212}
+    cap: {r_mm: 26.8, length_mm: 14}
+    damping_tube: {r_mm: 17.5, wall_mm: 2.5, into_mm: 120}
+    stud: {r_mm: 6.0, length_mm: 34}
+    lower_seat: {z_mm: 150, r_mm: 60, cone_mm: 16, sheet_mm: 3}
+    helper: {r_mm: 27, length_mm: 55, gap_mm: 10}
+    dust_cover: {r_in_mm: 30, r_out_mm: 36, folds: 8, wall_mm: 1.5}
+    upper_seat: {from_top_mm: 48, r_mm: 66, sheet_mm: 3}
+    rubber_seat_mm: 6
+    mount: {r_mm: 70, height_mm: 30, studs: 2, stud_pcd_mm: 100, stud_d_mm: 10, stud_mm: 25}
+    spring: {wire_d_mm: 11.5, mean_r_mm: 52, coils: 5.0, dead_coils: 0.75}
+    bolts: {d_mm: 16, head_mm: 24, length_mm: 70}
+
+# Links, in each corner's frame [t, u, f] (t outboard from the wheel's centre plane, u up, f forward).
+front_link:                         # the L-shaped transverse link (forged aluminium)
+  ball_joint: {below_boss_mm: 16, ball_r_mm: 14, housing_r_mm: 25, housing_mm: 26, stud_r_mm: 8.9}
+  front_pivot: {at: [-420, -150, 20], eye_r_mm: 32, eye_mm: 60, bush_r_mm: 24, sleeve_r_mm: 10, bolt_d_mm: 14}
+  rear_pivot: {at: [-390, -145, -330], eye_r_mm: 38, eye_mm: 64, bush_r_mm: 30, sleeve_r_mm: 12,
+               bracket: {width_mm: 110, height_mm: 76, thickness_mm: 8, bolts_mm: 80, bolt_d_mm: 12}}
+  arm: {thickness_mm: 24, outer_mm: 44, front_mm: 40, rear_mm: 34, round_mm: 14}
+  density_kg_m3: 2700
+rear_links:
+  # Both lateral links' outer bushings on the housing's bolt (along f), either side of its boss; their inner
+  # ends on the crossmember, bolts along f.
+  lateral: {inner_t_mm: -470, inner_u_mm: -95, front_f_mm: [38, 40], rear_f_mm: [-38, -60],
+            tube_r_mm: 13.5, wall_mm: 2.3, eye_r_mm: 22, eye_mm: 28, bush_r_mm: 16, sleeve_r_mm: 9, bolt_d_mm: 14}
+  trailing: {front: [-110, 10, 480], bar_mm: [42, 9], eye_r_mm: 18, eye_mm: 30,
+             front_eye_r_mm: 36, front_eye_mm: 50, bush_r_mm: 28, sleeve_r_mm: 10, bolt_d_mm: 14}
+  density_kg_m3: 7850

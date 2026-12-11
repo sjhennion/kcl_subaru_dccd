@@ -116,7 +116,10 @@ housing:                            # the axle housing (knuckle); cast iron. Est
     # Hardpoints in the corner frame [t, u, f] (t outboard from the wheel's centre plane): the strut's clamp
     # (two bolts along f), the transverse link's ball joint, the tie-rod end, the caliper's two bolts (along h,
     # at s_mm; at_deg round the hub's axis from up toward the rear: the calipers trail the axle).
-    strut_clamp: {at: [-148, 200, 0], height_mm: 110, width_mm: 52, thickness_mm: 26, bolts_mm: 62, bolt_d_mm: 16}
+    # The strut's top mount: on the steering axis through the ball joint (FS-2: kingpin angle, caster), kingpin_u_mm
+    # up; the tongue and its bolts square to the strut's axis (from the clamp's centre to the top mount).
+    strut_clamp: {at: [-148, 200, 0], height_mm: 110, width_mm: 52, thickness_mm: 26, bolts_mm: 62, bolt_d_mm: 16,
+                  below_mm: 40, top: {kingpin_u_mm: 640}}       # below_mm: the tongue on below the strut's bracket, the arm's root
     ball_joint: {at: [-60, -120, 10], r_mm: 22, length_mm: 42, stud_d_mm: 18}
     tie_rod: {at: [-85, -35, -140], r_mm: 16, length_mm: 26, stud_d_mm: 14}
     caliper: {s_mm: -76, at_deg: [55, 120], r_mm: 132, ear_r_mm: 15, ear_mm: 14, bolt_d_mm: 14}
@@ -131,8 +134,9 @@ housing:                            # the axle housing (knuckle); cast iron. Est
     seal_shoulder: {r_mm: 34, length_mm: 2}
     snap_ring_mm: 1.7
     seal_out: {length_mm: 6}
-    strut_clamp: {at: [-148, 195, 0], height_mm: 110, width_mm: 52, thickness_mm: 26, bolts_mm: 62, bolt_d_mm: 16}
-    lateral_links: {at: [-70, -115, 0], r_mm: 22, length_mm: 56, bolt_d_mm: 14}    # both links' outer bushings, one bolt along f
+    strut_clamp: {at: [-148, 195, 0], height_mm: 110, width_mm: 52, thickness_mm: 26, bolts_mm: 62, bolt_d_mm: 16,
+                  below_mm: 40, top: {at: [-185, 600, -20]}}
+    lateral_links: {at: [-80, -115, 0], r_mm: 22, length_mm: 56, bolt_d_mm: 14}    # both links' outer bushings, one bolt along f
     trailing_link: {at: [-95, -25, 105], r_mm: 18, length_mm: 40, bolt_d_mm: 14}   # the bolt across, along h
     caliper: {s_mm: -92, at_deg: [60, 120], r_mm: 132, ear_r_mm: 13, ear_mm: 12, bolt_d_mm: 12}
     limb_r_mm: 14

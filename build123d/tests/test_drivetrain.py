@@ -928,6 +928,38 @@ def test_wheel_components_match_the_parts():
     assert not [c for c in system["components"] if c["status"] == "stub"]
 
 
+# ---- suspension, first step (specs/suspension_2004_2005.yaml) ------------------------------------------------
+
+def test_suspension_parts_are_valid_and_clear():
+    """Struts, springs, mounts and links: valid solids; nothing overlaps among them, nor the wheel ends they hold
+    (the strut's bolts through the housing's tongue, the ball joint's stud in its boss, the links on its bosses),
+    nor the drive shafts and differentials they pass."""
+    from conftest import drivetrain_group, overlaps
+    for g in ("front_suspension", "rear_suspension"):
+        for p in drivetrain_group(g):
+            assert p.is_valid, p.label
+    assert overlaps(["front_suspension"], ["front_wheels", "front_drive_shafts", "front_diff", "front_housing", "transmission", "gearbox"]) == []
+    assert overlaps(["rear_suspension"], ["rear_wheels", "rear_drive_shafts", "rear_diff", "rear_diff_housing", "propshaft"]) == []
+
+
+def test_front_struts_stand_on_the_steering_axis():
+    """FS-2: kingpin angle 14 50', caster 4 50': the line from the ball joint to the strut's top mount leans in
+    and back by them; the mount part is centred on the strut's axis there."""
+    import numpy as np
+    from conftest import drivetrain_group
+    from drivetrain import wheels as w
+    spec = w.load()
+    by = {p.label: p for p in drivetrain_group("front_suspension")}
+    for side in ("left", "right"):
+        C = w.corner("front", side, spec)
+        K, T, a, fb = w.strut_axis(C, spec)
+        d = T - C["pt"](*spec["housing"]["front"]["ball_joint"]["at"])
+        assert np.degrees(np.arctan2(-d @ C["h"], d @ C["u"])) == pytest.approx(spec["alignment"]["kingpin_deg"], abs=1e-6)
+        assert np.degrees(np.arctan2(-d @ C["f"], d @ C["u"])) == pytest.approx(spec["alignment"]["caster_deg"], abs=1e-6)
+        c = np.array(tuple(by[f"front_suspension_{side}_strut_mount"].center())) - T
+        assert np.linalg.norm(c - (c @ a) * a) < 0.5
+
+
 # ---- gearbox: main shaft, gear pairs, reverse idler, synchronisers (specs/gearbox_2004_2005.yaml) ------
 
 GEAR_PAIRS = [(f"main_{n}", f"driven_{n}") for n in "123456"] + [("main_1", "idler_a"), ("idler_b", "reverse_driven")]

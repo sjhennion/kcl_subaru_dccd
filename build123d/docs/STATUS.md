@@ -174,6 +174,17 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   m^2), the balls and cages at (1 - d/D)/2 of its speed, the housing still, in place of the last stubs. The
   Front and Rear diff sliders take each corner off first, whole. Open: the 2005 car's hubs (5 x 114.3 recalled,
   no 2005 source read).
+- **Suspension, first step** (2026-12-11; `specs/suspension_2004_2005.yaml`, `drivetrain/suspension.py`): at each
+  corner the strut (the STi's upside-down type, FS-5: its proportions from FS-00101) with its bracket bolted round
+  the housing's tongue, the lower spring seat, the damping tube up into the strut mount, the helper and dust cover,
+  the upper and rubber seats and a coil spring of round wire; at the front the L-shaped aluminium transverse link
+  with its ball joint into the housing, its front bushing and its rear bushing in a bracket to the body; at the rear
+  the front and rear lateral links (steel pipe) on one bolt through the housing's boss, and the trailing link.
+  Documented: the parts and how they join (FS-3, RS-3), the front strut's top mount on the steering axis through
+  the ball joint at the kingpin angle and caster (FS-2). Estimates: every size and inner point (crossmember, body),
+  the springs (no spring data in the manual). CAD only: the simulation does not move the suspension. The Front and
+  Rear diff sliders take each corner's strut and links off with its wheel end. Not yet: the stabilizers and their
+  links, the crossmembers and subframe, the steering tie rods.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,
@@ -236,8 +247,8 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
    width of the case or the bellhousing, or a photo from straight above, would set the widths. Next here: the clutch and flywheel
    (shifts are sudden without them); ~~the drive shafts~~ (2026-12-10, above). A measured overall length of a front or rear
    shaft, or the distance between the differential's seals, would replace the boots' estimate.
-5. **Chassis** (agreed 2026-12-11): ~~hubs, wheels and tyres~~ (2026-12-11, above); then the suspension, starting
-   with the struts, springs and links (FS-3, RS-3); then the clutch and flywheel (item 4). The brakes' calipers,
+5. **Chassis** (agreed 2026-12-11): ~~hubs, wheels and tyres~~ (2026-12-11, above); the suspension: ~~struts, springs
+   and links~~ (2026-12-11, above), then the stabilizers, crossmembers and tie rods; then the clutch and flywheel (item 4). The brakes' calipers,
    the ABS sensors and the parking brake's shoes are not modelled yet.
 
 ## Conventions

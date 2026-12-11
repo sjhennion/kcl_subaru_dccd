@@ -266,6 +266,25 @@ def _tone_wheel(C, spec, dspec):
 
 # ---- the housing ---------------------------------------------------------------------------------------------
 
+def strut_axis(C, spec):
+    """The strut on this corner's housing: K the clamp's centre, T its top mount's centre (front: on the
+    steering axis through the ball joint, at kingpin_u_mm; rear: given), a the strut's axis from K to T, fb the
+    clamp's bolts' direction (forward, square to a)."""
+    Hs = spec["housing"][C["axle"]]
+    sc = Hs["strut_clamp"]
+    K = C["pt"](*sc["at"])
+    top = sc["top"]
+    if "kingpin_u_mm" in top:
+        al = spec["alignment"]
+        kp = -tan(radians(al["kingpin_deg"])) * C["h"] + C["u"] - tan(radians(al["caster_deg"])) * C["f"]   # per unit of u
+        T = C["pt"](*Hs["ball_joint"]["at"]) + (top["kingpin_u_mm"] - Hs["ball_joint"]["at"][1]) * kp
+    else:
+        T = C["pt"](*top["at"])
+    a = _unit(T - K)
+    fb = _unit(C["f"] - np.dot(C["f"], a) * a)
+    return K, T, a, fb
+
+
 def _housing(C, spec) -> Solid:
     ax = C["axle"]
     Hs, B = spec["housing"][ax], spec["bearing"][ax]
@@ -288,8 +307,9 @@ def _housing(C, spec) -> Solid:
     al = spec["alignment"]
     kp = _unit(-tan(radians(al["kingpin_deg"])) * C["h"] + C["u"] - tan(radians(al["caster_deg"])) * C["f"])
     sc = Hs["strut_clamp"]
-    clamp_c = pt(sc["at"])
-    body += _frame(clamp_c, C["f"], x=C["h"]) * Box(sc["width_mm"], sc["height_mm"], sc["thickness_mm"])
+    clamp_c, _, sa, fb = strut_axis(C, spec)              # the tongue along the strut, its bolts along fb
+    body += _frame(clamp_c - sc["below_mm"] / 2 * sa, fb, x=np.cross(sa, fb)) * \
+        Box(sc["width_mm"], sc["height_mm"] + sc["below_mm"], sc["thickness_mm"])
     # The web: a plate square to the hub's axis round the boss, inboard of the disc, with a lobe to each
     # arm and to the caliper's ears; the arms run on from the lobes' tips to the hardpoints further inboard.
     web = Hs["web"]
@@ -306,11 +326,11 @@ def _housing(C, spec) -> Solid:
     plate = offset(offset(plate, web["round_mm"]), -web["round_mm"])                 # round the roots
     body += _wheel_plane(C, s_root) * extrude(plate, web["thickness_mm"] / 2, both=True)
     tip = {name: C["at"](s_root - web["thickness_mm"] / 2, r - w / 2, th) for name, (th, r, w) in zip(web["arms"], web["lobes"])}
-    clamp_foot = clamp_c - (sc["height_mm"] / 2 - 8) * C["u"] + 8 * C["h"]
-    body += _limb(tip["strut"], clamp_foot, rl + 4, rl + 1)
+    clamp_foot = clamp_c - (sc["height_mm"] / 2 + sc["below_mm"] - 14) * sa   # under the strut's bracket
+    body += _limb(tip["strut"], clamp_foot, rl + 4, sc["thickness_mm"] / 2 - 1)
     for th in cal["at_deg"]:
         body += _rod(C["at"](cal["s_mm"], cal["r_mm"], th), C["h"], cal["ear_mm"], cal["ear_r_mm"])
-    holes = [_rod(clamp_c + d * sc["bolts_mm"] / 2 * C["u"], C["f"], sc["thickness_mm"] + 20, sc["bolt_d_mm"] / 2) for d in (-1, 1)]
+    holes = [_rod(clamp_c + d * sc["bolts_mm"] / 2 * sa, fb, sc["thickness_mm"] + 20, sc["bolt_d_mm"] / 2) for d in (-1, 1)]
     holes += [_rod(C["at"](cal["s_mm"], cal["r_mm"], th), C["h"], cal["ear_mm"] + 10, cal["bolt_d_mm"] / 2) for th in cal["at_deg"]]
     if ax == "front":
         bj, tr = Hs["ball_joint"], Hs["tie_rod"]

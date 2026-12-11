@@ -32,7 +32,8 @@ STAGE_MODULES = {"transfer_driven": "transfer", "extension": "extension_case", "
                  "rear_diff": "rear_diff", "rear_diff_housing": "rear_diff_housing",
                  "transmission": "transmission_case", "gearbox": "gearbox", "front_housing": "clutch_housing", "front_diff": "front_diff",
                  "front_drive_shafts": "drive_shafts:front", "rear_drive_shafts": "drive_shafts:rear",
-                 "front_wheels": "wheels:front", "rear_wheels": "wheels:rear"}
+                 "front_wheels": "wheels:front", "rear_wheels": "wheels:rear",
+                 "front_suspension": "suspension:front", "rear_suspension": "suspension:rear"}
 # A value "module:arg" builds the group with module.parts(arg) (one module, several groups).
 DCCD_MODULE = "dccd.dccd_0405.assembly"
 
