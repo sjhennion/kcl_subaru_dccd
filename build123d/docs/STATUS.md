@@ -225,6 +225,13 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   through the gate with each change; reverse lifts the slider, turns the reverse check and pushes its plunger. All
   places and sizes estimated (the lever above the propeller shaft, behind the extension case); not drawn: the console,
   the floor boot, the lever's inner bushes.
+- **Engine at the input** (2026-12-11; `specs/drivetrain_2004_2005.yaml` clutch port, `sim/dccd_sim.js`, SPEC.md 9.5):
+  the input had been a bare torque, so in neutral the engine ran away to the solver's 12,000 rpm cap. Now its torque
+  follows its speed: the Engine torque setting while below the rev limiter (7,900 rpm, estimate), only its friction
+  above it; with the throttle shut it slows to idle and the idle control holds 700 rpm (documented, STi). The throttle
+  lifts while a shift is under way. In neutral the wheels' side still turns with the road (the car rolling) and the
+  main shaft's side with the idling engine, as in the car. Not yet: drag in the gearbox (with the pedal down in
+  neutral the free side keeps turning), the engine's torque curve and its own inertia.
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,

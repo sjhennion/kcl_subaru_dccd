@@ -200,7 +200,18 @@
   {
    "id": "input",
    "from": "clutch.in",
-   "role": "the crankshaft, bolted to the flywheel: where the engine drives the drivetrain"
+   "role": "the crankshaft, bolted to the flywheel: where the engine drives the drivetrain",
+   "engine": {
+    "idle_rpm": 700,
+    "rev_limit_rpm": 7900,
+    "rev_resume_rpm": 7700,
+    "friction_nm": [
+     15,
+     5
+    ],
+    "idle_gain_nm_per_rpm": 0.3,
+    "idle_max_nm": 60
+   }
   },
   {
    "id": "front_left",

@@ -51,3 +51,30 @@ test("slipping, the clutch turns power into heat: its torque times the slip", ()
   assert.ok(r("power") > 0 && Math.abs(r("power") - Math.abs(r("torque") * r("slip"))) < 1e-6 * r("power"), `heat ${r("power")} W`);
   assert.ok(Math.abs(r("torque")) <= r("capacity") + 1e-9, "no more than it can hold");
 });
+
+// The engine behind the input port (systems/drivetrain_2004_2005.json, SPEC.md 9.5).
+function neutral(torque, seconds, lift = false) {
+  const s = new DCCD(merged);
+  s.gear = "n";
+  s.lift = lift;
+  Object.assign(s.ports.input, { mode: "torque", torque });
+  for (const k of ["front", "rear"]) Object.assign(s.ports[k], { mode: "load", roadSpeed: 100, grip: 2000, stiffness: 400 });
+  s.setSpeed(100);
+  s.step(seconds);
+  return { s, rpm: s.engine.read("bodies.clutch.flywheel.speed") * 30 / Math.PI };
+}
+
+test("in neutral with the throttle shut the engine idles at its documented 700 rpm, the car rolling or not", () => {
+  const E = merged.ports.find((p) => p.id === "input").engine;
+  assert.equal(E.idle_rpm, 700);
+  assert.ok(Math.abs(neutral(0, 3).rpm - 700) < 5, `idling (${neutral(0, 3).rpm})`);
+  assert.ok(Math.abs(neutral(85, 3, true).rpm - 700) < 5, "the throttle lifted while shifting: idling too");
+});
+
+test("in neutral with the throttle open the engine runs up to its rev limiter and no further", () => {
+  const E = merged.ports.find((p) => p.id === "input").engine;
+  for (const t of [3, 5]) {
+    const r = neutral(85, t).rpm;
+    assert.ok(r > E.rev_resume_rpm - 100 && r < E.rev_limit_rpm + 100, `at the limiter (${r} rpm after ${t} s)`);
+  }
+});

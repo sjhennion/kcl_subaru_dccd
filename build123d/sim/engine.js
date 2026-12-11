@@ -625,6 +625,7 @@
       np.id = sp.id;
       delete np.component;
       if (sp.role) np.role = sp.role;
+      if (sp.engine) np.engine = JSON.parse(JSON.stringify(sp.engine));     // the engine behind it (SPEC.md 9.5)
       out.ports.push(np);
     });
     sys.coordinates.forEach(function (id) { if (!known[id]) throw new Error("coordinate " + id + " is not a body"); });

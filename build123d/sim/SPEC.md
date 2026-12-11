@@ -442,6 +442,17 @@ mu 0.30 (an estimate), clamped by the diaphragm's set load (930 kgf, CL-2) less 
 `full` and `release` (section 3.5). At the set load it holds 547 N·m, more than the engine's 407. `dccd_sim.js`
 drives the input port on the flywheel when the system has this clutch and sets the pedal from its `pedal` (0 to 1).
 
+**The engine.** A system's input port may carry `engine` (`specs/drivetrain_2004_2005.yaml`, the clutch stage's port):
+`idle_rpm`, `rev_limit_rpm`, `rev_resume_rpm`, `friction_nm` [at 0 rpm, per 1,000 rpm], `idle_gain_nm_per_rpm`,
+`idle_max_nm`. `mergeSystem` keeps it on the merged port. With it (and the clutch), `dccd_sim.js` in torque mode sets the
+port's torque every 2 ms from the flywheel's speed n (rpm): the fuel is cut above `rev_limit_rpm` and restored below
+`rev_resume_rpm`, and then the torque is the friction, −(f0 + f1·|n|/1000), smoothed through 0 within 50 rpm; with fuel,
+a non-zero setting is delivered as it is; at 0 (the throttle shut, or `lift`, set while a shift is under way) it is
+max(−friction, min(`idle_max_nm`, `idle_gain_nm_per_rpm`·(`idle_rpm` − n))): engine braking down to idle, which the idle
+control holds. So in neutral the engine idles, or runs to the limiter, instead of running away. The engine's own
+inertia is the flywheel's (the crankshaft's and the pistons' are not added). The gearbox has no drag: with the pedal
+down in neutral its free side keeps its speed.
+
 ## 10. Conformance
 
 `conformance/scenarios.json` lists scenarios. Each has:

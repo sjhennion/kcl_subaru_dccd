@@ -94,6 +94,9 @@
       });
       self.factor[id] = self.portFactor[list[0]];
     });
+    // The engine behind the input port (SPEC.md 9.5), when the system gives one: idle control, rev limiter, friction.
+    var inPort = (component.ports || []).filter(function (p) { return p.id === "input"; })[0];
+    this.engineDoc = this.clutchEl && inPort && inPort.engine ? inPort.engine : null;
     this.coilDoc = component.elements.filter(function (x) { return x.id === "coil"; })[0];
     this.camDoc = component.elements.filter(function (x) { return x.id === "cam"; })[0];
     this.reset();
@@ -105,6 +108,9 @@
     // The ECU's signal: PWM duty (0-1) of the supply voltage; switched = simulate the on/off pulses.
     this.coil = { duty: 0, switched: false, frequency: null };
     this.pedal = 0;                                          // the clutch pedal: 0 up (engaged) to 1 down (free)
+    this.lift = false;                                       // the driver's foot off the throttle (during a shift)
+    this.fuelCut = false;                                    // the rev limiter has cut the fuel
+    this.engineTorque = null;                                // what the engine delivers this step (N*m), with an engine model
     return this;
   };
 
@@ -130,11 +136,27 @@
     return this;
   };
 
+  /** The engine's torque at the flywheel (SPEC.md 9.5): the Engine torque setting while it runs below the rev
+   *  limiter (the throttle lifted during a shift counts as shut); with the throttle shut, its friction slows it down
+   *  to idle and the idle control holds it there; above the limiter the fuel is cut and only friction acts. */
+  DCCD.prototype._engineTorque = function () {
+    var E = this.engineDoc, rpm = this.engine.read("bodies." + this.member.input + ".speed") / RPM;
+    if (rpm > E.rev_limit_rpm) this.fuelCut = true;
+    else if (rpm < E.rev_resume_rpm) this.fuelCut = false;
+    var friction = (E.friction_nm[0] + E.friction_nm[1] * Math.abs(rpm) / 1000) * Math.max(-1, Math.min(1, rpm / 50));
+    var demand = this.lift ? 0 : this.ports.input.torque;
+    if (this.fuelCut) return -friction;
+    if (demand !== 0) return demand;
+    return Math.max(-friction, Math.min(E.idle_max_nm, E.idle_gain_nm_per_rpm * (E.idle_rpm - rpm)));
+  };
+
   DCCD.prototype._push = function () {
     for (var id in this.ports) {
       var list = this.portsOf[id];
+      var P = this.ports[id];
+      if (id === "input" && P.mode === "torque" && this.engineTorque != null) P = Object.assign({}, P, { torque: this.engineTorque });
       for (var i = 0; i < list.length; i++)
-        this.engine.setPort(list[i], toEngine(this.ports[id], this.portFactor[list[i]], 1 / list.length));
+        this.engine.setPort(list[i], toEngine(P, this.portFactor[list[i]], 1 / list.length));
     }
     var self = this;
     this.dogs.forEach(function (x) {
@@ -148,6 +170,15 @@
 
   /** Advance dt seconds of simulated time (whole engine steps; the remainder carries over). */
   DCCD.prototype.step = function (dt) {
+    if (this.engineDoc && this.ports.input.mode === "torque") {   // the engine's torque follows its speed, every 2 ms
+      for (var left = dt; left > 1e-12; left -= 0.002) {
+        this.engineTorque = this._engineTorque();
+        this._push();
+        this.engine.advance(Math.min(0.002, left));
+      }
+      return this.outputs();
+    }
+    this.engineTorque = null;
     this._push();
     this.engine.advance(dt);
     return this.outputs();

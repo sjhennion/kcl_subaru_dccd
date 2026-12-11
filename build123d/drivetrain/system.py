@@ -52,7 +52,8 @@ def system(spec: dict, dccd_component: dict, root: str = "dccd", docs: dict | No
                 coordinates += [f"{sid}.{q}" for q in doc["coordinates"] if not (c and q == c["body"])]
         if "port" in st:
             p = st["port"]
-            ports.append({"id": p["id"], "from": f"{sid}.in" if p["id"] == "input" else f"{sid}.out", "role": p["role"]})
+            ports.append({"id": p["id"], "from": f"{sid}.in" if p["id"] == "input" else f"{sid}.out", "role": p["role"],
+                          **({"engine": p["engine"]} if "engine" in p else {})})
     cp = spec["coil_port"]
     ports.append({"id": cp["id"], "from": cp["from"], "role": cp["role"]})
     e = spec["dccd_ecu"]                     # the controller that sets the coil port (drivetrain/ecu.py)

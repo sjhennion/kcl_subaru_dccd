@@ -19,7 +19,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const RPM=Math.PI/30;
 const SERIES=[{k:'front',name:'Front (sun)',short:'Front',v:'--s1'},{k:'rear',name:'Rear (carrier)',short:'Rear',v:'--s2'},{k:'input',name:'DCCD case',short:'Case',v:'--s3'}];
 const GEARS=['r','n','1','2','3','4','5','6'],gearName=g=>g==='r'?'Reverse':g==='n'?'Neutral':['1st','2nd','3rd','4th','5th','6th'][g-1]+' gear';
-const CRANK={title:'Engine',sub:'the crankshaft, on the flywheel: the engine drives here, through the clutch to the main shaft',modes:['torque','speed']};
+const CRANK={title:'Engine',sub:'the crankshaft, on the flywheel: the engine drives here, through the clutch to the main shaft. At 0 the throttle is shut and it idles at 700 rpm; its limiter cuts the fuel at 7,900 rpm; it lifts off while you shift',modes:['torque','speed']};
 const PORTS={
   input:{title:'Main shaft',sub:'the gearbox\'s input, from the clutch: the engine drives here',modes:['torque','speed']},
   front:{title:'Front output',sub:'sun gear, through the drive pinion shaft and front differential (3.9:1, APTRAC) to both front wheels; set at the sun, shared between the wheels',modes:['load','speed','torque']},
@@ -94,7 +94,7 @@ const zero=it=>it.kind==='turn'?0:[0,0,0];
 function gateOf(g){const sh=shiftsOf()&&shiftsOf()[g.toUpperCase()],o={};for(const id in items())o[id]=zero(items()[id]);
   if(sh)for(const it of sh.gate)o[it.id]=it.kind==='turn'?it.deg:it.d.slice();return o;}
 const same=(a,b)=>Object.keys(a).every(k=>Array.isArray(a[k])?a[k].every((v,i)=>Math.abs(v-b[k][i])<1e-6):Math.abs(a[k]-b[k])<1e-6);
-function setMech(g){Object.assign(MECH,{gate:gateOf(g),slid:g,s:g==='n'?0:1,engaged:g});shiftTween=null;}
+function setMech(g){Object.assign(MECH,{gate:gateOf(g),slid:g,s:g==='n'?0:1,engaged:g});shiftTween=null;if(sim)sim.lift=false;}
 // The legs of a shift from where the mechanism is now: out (if a gear is in), across (if the gate changes), in (unless
 // to neutral); the shift time is shared out by how far each goes (a whole slide or a crossing counts 1).
 function startShift(to){
@@ -106,7 +106,7 @@ function startShift(to){
   const W=legs.reduce((a,l)=>a+l.w,0);
   if(!(W>0)){setMech(to);return;}
   for(const l of legs){l.d=UI.shiftTime*l.w/W;l.t=0;l.start=null;}
-  shiftTween={to,b,legs,i:0};MECH.engaged='n';
+  shiftTween={to,b,legs,i:0};MECH.engaged='n';if(sim)sim.lift=true;   // the driver lifts off the throttle while shifting
 }
 function advanceShift(dt){
   const T=shiftTween;if(!T)return;
