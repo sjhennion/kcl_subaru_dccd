@@ -72,27 +72,37 @@ body:
 # mounting; DI-8 DI-00312: the rear differential mounting; RS-00111, RS-00114: the rear crossmember). Their body holes
 # documented (BS-13); each placed round the parts it holds (the links' bushings, the differential's nose and studs,
 # the extension case); their sections and the routes between estimated, the drawings' proportions kept.
-crossmember_front:                 # FS-00093 (1), FS-00100 (1): STi; a deep pressed box under the engine
+crossmember_front:                 # FS-00093 (1), FS-00100 (1): STi; the owner's photos of an '04 STi's (2026-12-11)
+  # A closed pressed cradle: flat at each end under the front frame (its three holes along the car, (82) the middle
+  # one), dished down to a low middle under the engine, ahead of the drive shafts and the bellhousing (it starts at
+  # l 25). Its sections along x (half its length), smoothed between: [x, l front, l rear, underside h, top h].
   wall: 2.3
-  centre: {half: 300, l: [-150, 10], h: [-60, 45]}     # under the engine, ahead of the bellhousing (it starts at l 22)
-  arm: {x: 230, l: [-75, 195], h: [-92, 2]}           # inboard of each transverse link's front bushing, under the drive shaft
-  riser: {x: [395, 465], l: [-45, 45]}                # up to (82), ahead of the drive shaft
-  pad: {half: 40, thickness: 10}                      # under the frame at (82)
-  engine_mount: {x: 150, l: -70, r: 40, boss: 8}      # the engine's mounts' pads on its top (the engine is not drawn)
+  stations: [[0, -150, 15, -62, 28], [150, -155, 15, -62, 32], [230, -160, 60, -48, 55], [300, -155, 108, -5, 110],
+             [360, -148, 120, 40, 170], [400, -145, 122, 85, 206]]
+  end: 465                         # its ends: flat from the last station out, under the frame (70 wide, on (82))
+  chamfer: 12                      # the pressing's rounded edges
+  end_holes: {l: [-85, 0, 85], r: [6.5, 11, 6.5]}       # the stud bolts (FS-00093 (2)) through the outer two (photos)
+  # the floor's openings (photos): one behind each engine mount's seat (its nuts), an oval between
+  openings: {x: 185, half: [50, 42], l: -50, r: 22, oval: [80, 25]}
+  engine_mount: {x: 185, l: -122, seat: [70, 52, 4], slot: [28, 10], r: 32, height: 40}   # seats on its front edge,
+                                                      # slotted (photos); the mounts on them (the engine is not drawn)
+  rack_bracket: {x: 270, width: 36, reach: 30, thickness: 4, nut: [17, 10]}   # the steering gearbox's clamps' nuts on
+                                                      # its rear edge (photos; the gearbox is not drawn)
+  sub_frame_tab: {x: 390, width: 40, reach: 45, h: 77, thickness: 5, nut: [17, 10]}   # forward from each front
+                                                      # corner (photos; FS-00093: the sub frame's T9 bolts), at (92)'s height
   clevis: {thickness: 6.6, gap: 2.1}                  # its ears either side of the link's front bushing (the bolt's length)
-  status: estimate (shape) / documented (its body holes (82))
+  status: estimate (shape, from the photos' proportions and the drawing's features) / documented (its body holes (82))
 sub_frame:                         # FS-00093 (29), FS-00077 (7): a flat pressed ring ahead of the crossmember, bolted up
-  section: [60, 28]                # at (92) and to the crossmember's arms (the STi's added fastening points)
+  section: [60, 28]                # at (92) and under the crossmember's front corner tabs (the STi's added fastening points)
   front_l: -209                    # (92)
-  rear_end: {x: 380, h: -58, l: -75}    # its rails' ends on the crossmember arms' fronts
-  flange: {half: 45, thickness: 4}
+                                   # flat, its top at (92)'s height; its rails' ends under the crossmember's tabs
   status: estimate (shape) / documented (its body holes (92))
-support_arm:                       # FS-00093 (33), FS-00100 (3), FS-27: STi; nutted at both ends to the crossmember
-  section: [36, 22]
-  l: 172
-  h: -66                           # its underside, between the arms' inner faces, under the bellhousing
+support_arm:                       # FS-00093 (33), FS-00100 (3), FS-27: STi; a plate under the crossmember's middle
+  plate: {half: 120, l: [-135, -10], hole: 35}   # (between it and the jack-up plate, on their bolts), a strap out each
+  strap: {width: 40, thickness: 4, l: -50}       # side under it to its end, nutted on two studs (FS-00076)
+  ends_x: 300
   status: estimate (shape and place)
-jack_up_plate:                     # FS-00093 (16), FS-27: four bolts to the crossmember, under it
+jack_up_plate:                     # FS-00093 (16), FS-27: four bolts through the support arm's plate to the crossmember
   half: 130
   l: [-140, -5]
   thickness: 3

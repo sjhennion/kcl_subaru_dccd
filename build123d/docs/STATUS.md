@@ -306,6 +306,19 @@ simulation to Godot (`sim/GODOT.md`; demo repo `sjhennion/godot-dccd-demo`).
   (not in BS-13; placed under the floor frames at (84)'s place along). The cradle and the crossmember hang to 80-110 mm
   above the ground at the estimated 201 mm standard line, under the STi's ~145 mm ground clearance: another sign the
   body sits higher.
+- **Front crossmember from photos** (2026-12-11; `chassis.py` `_front_members`; the owner's four photos of an '04 STi
+  crossmember, off the car, top and underside, read with FS-00093's drawing): the box-and-arms of the pass above
+  replaced by the real part's shape, a closed pressed cradle lofted through sections along its length (`stations`):
+  flat at each end under the front frame (70 wide, three holes along the car, (82) the middle one, the stud bolts
+  through the outer two), dished down to a low middle under the engine, its rear edge forward in the middle (ahead of
+  the bellhousing and the drive shafts). On it, as the photos show: the floor's openings (one behind each engine
+  mount's seat, an oval between), the engine mounts' slotted seats on its front edge, the steering gearbox's brackets
+  with their nuts on its rear edge (the gearbox not drawn), the sub frame's tabs forward from its front corners (the
+  sub frame's rails now end under them, flat at (92)'s height), the clevis under each end round the transverse link's
+  front bushing. The STi support arm (FS-27: a plate under the middle on the jack-up plate's four bolts, a strap out
+  each side to two studs) and the jack-up plate under it. Estimated: the sections' sizes, from the photos' proportions
+  (the end holes 860 apart scale them). Also: the chassis bolts' hex heads now turned up their bolts (they lay along
+  the car).
 - **Drivetrain system** (`specs/drivetrain_2004_2005.yaml`, `sim/systems/`): every stage out to the
   tyres, all built since 2026-12-11 (a stage not yet built would be a massless 1:1 stub that changes no result).
 - **Viewer models split by drivetrain stage** (`STAGES` in `build_viewer.py`): DCCD, transfer gears,

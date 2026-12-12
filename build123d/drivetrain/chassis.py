@@ -45,11 +45,11 @@ EVIDENCE = {
     "body_rear_frame_": ("documented", f"Rear frame from (87) up over the axle through (88) to (89) ({_DATUM}); section estimated"),
     "body_strut_tower_": ("documented", f"Strut tower: its top at (90) or (91)'s height ({_DATUM}); its centre on the strut's top mount; the tub's size estimated"),
     "body_": ("estimate", "Body panel (sill, floor, tunnel, toe board, dash, rear floor): placed round the drivetrain and the documented holes; shapes estimated"),
-    "chassis_front_crossmember": ("documented", f"Front crossmember, STi (FS-00093 (1), FS-00100 (1)): on (82) ({_DATUM}); a centre box under the engine with the engine mounts' pads, arms round the transverse links' front bushings (their ears either side), risers ahead of the drive shafts; sections estimated"),
-    "chassis_engine_mount_": ("estimate", "Engine mount on the front crossmember's pad (the engine is not drawn); place and size estimated"),
-    "chassis_front_sub_frame": ("documented", f"Front sub frame (FS-00093 (29), FS-00077 (7)): a pressed ring bolted up at (92) ({_DATUM}) and to the crossmember's arms (STi: more fastening points, FS-4); route and section estimated"),
-    "chassis_front_support_arm": ("estimate", "Front support arm, STi (FS-00093 (33), FS-00100 (3), FS-27): nutted at both ends to the crossmember; place and section estimated"),
-    "chassis_jack_up_plate": ("estimate", "Jack-up plate (FS-00093 (16), FS-27): four bolts to the crossmember, under it; size estimated"),
+    "chassis_front_crossmember": ("documented", f"Front crossmember, STi (FS-00093 (1), FS-00100 (1); the owner's photos of an '04 STi's): a closed pressed cradle, flat at each end under the front frame on (82) ({_DATUM}), three holes along each end, the stud bolts through the outer two; dished down to a low middle under the engine, ahead of the drive shafts; its floor's openings, the engine mounts' slotted seats on its front edge, the steering gearbox's brackets on its rear edge, the sub frame's tabs at its front corners, a clevis under each end round the transverse link's front bushing. Sections and sizes estimated from the photos' proportions"),
+    "chassis_engine_mount_": ("estimate", "Engine mount on the front crossmember's slotted seat (the photos; the engine is not drawn); size estimated"),
+    "chassis_front_sub_frame": ("documented", f"Front sub frame (FS-00093 (29), FS-00077 (7)): a pressed ring bolted up at (92) ({_DATUM}) and under the crossmember's front corner tabs (STi: more fastening points, FS-4); route and section estimated"),
+    "chassis_front_support_arm": ("estimate", "Front support arm, STi (FS-00093 (33), FS-00100 (3), FS-27): a plate under the crossmember's middle on the jack-up plate's bolts, a strap each side out to its end, nutted on two studs; sizes estimated"),
+    "chassis_jack_up_plate": ("estimate", "Jack-up plate (FS-00093 (16), FS-27): under the support arm's plate, four bolts through both to the crossmember; size estimated"),
     "chassis_front_support_": ("documented", f"The transverse link's rear bushing's housing bolted up at (83) ({_DATUM}); the pad between them estimated"),
     "chassis_sub_frame_bracket_": ("documented", f"Sub frame attaching point (92) ({_DATUM}); the body's bracket estimated"),
     "chassis_transmission_rear_crossmember": ("documented", f"Transmission rear crossmember (6MT-13 (6)) on (85) ({_DATUM}); shape estimated"),
@@ -169,7 +169,7 @@ def _bolt(P, axis, length, d, head_af, nut=True):
 
 def _up_bolt(p, below, bt):
     """A bolt up into the body at hole p (body frame): its head `below` under the hole, 30 into the body."""
-    head = Pos(float(p[0]), float(p[1] - below - bt["head_h"]), float(p[2])) * extrude(RegularPolygon(bt["head_af"] / sqrt(3), 6), bt["head_h"])
+    head = Pos(float(p[0]), float(p[1] - below), float(p[2])) * Plane.XZ.location * extrude(RegularPolygon(bt["head_af"] / sqrt(3), 6), bt["head_h"])
     return _tube(-below, 30, 0, bt["d"] / 2, p, (0, 1, 0)) + head
 
 
@@ -411,74 +411,172 @@ def _rect_x(x, h, l):
     return Wire.make_polygon([Vector(x, h[0], l[0]), Vector(x, h[1], l[0]), Vector(x, h[1], l[1]), Vector(x, h[0], l[1])], close=True)
 
 
+def _section_x(x, l, h, c):
+    """A rectangle square to x at x (l and h ranges), its corners cut c, as a wire for a loft."""
+    (l0, l1), (h0, h1) = l, h
+    pts = [(l0 + c, h0), (l1 - c, h0), (l1, h0 + c), (l1, h1 - c), (l1 - c, h1), (l0 + c, h1), (l0, h1 - c), (l0, h0 + c)]
+    return Wire.make_polygon([Vector(x, hh, ll) for ll, hh in pts], close=True)
+
+
+def _probe(solid, x, h=None, l=None):
+    """Where a line through solid at x runs inside it: up (at l) its [underside, top], or along (at h) its [front, rear]."""
+    if l is not None:
+        bb = (solid & _box([x - 0.5, x + 0.5], [-400, 600], [l - 0.5, l + 0.5])).bounding_box()
+        return bb.min.Y, bb.max.Y
+    bb = (solid & _box([x - 0.5, x + 0.5], [h - 0.5, h + 0.5], [-600, 600])).bounding_box()
+    return bb.min.Z, bb.max.Z
+
+
+def _stadium(x, l, half_x, half_l, h, r=None):
+    """A rounded rectangle prism up h [h0, h1] (body frame), centred (x, l); corners r (None: fully round ends)."""
+    r = min(half_x, half_l) - 0.01 if r is None else r
+    shape = _box([x - half_x + r, x + half_x - r], h, [l - half_l, l + half_l]) + _box([x - half_x, x + half_x], h, [l - half_l + r, l + half_l - r])
+    for dx in (-1, 1):
+        for dl in (-1, 1):
+            shape += _tube(h[0], h[1], 0, r, np.array([x + dx * (half_x - r), 0.0, l + dl * (half_l - r)]), (0, 1, 0))
+    return shape
+
+
+def _hex_up(x, h, l, af, height):
+    return Pos(float(x), float(h), float(l)) * Plane.XZ.location * extrude(RegularPolygon(af / sqrt(3), 6), -height)
+
+
 def _front_members(spec, F, D, sus, wsp, bolts):
-    """FS-00093, FS-00077, FS-00100 (STi): the front crossmember (a centre box under the engine with the engine
-    mounts' pads, an arm each side round the transverse link's front bushing, a riser up to (82)); the sub frame
-    (a ring from (92) back to the crossmember's arms); the front support arm between the arms; the jack-up plate."""
+    """FS-00093, FS-00077, FS-00100 (STi), and the owner's photos: the front crossmember (a closed pressed cradle, flat
+    at each end under the front frame on (82), dished down to a low middle under the engine, its floor's openings, the
+    engine mounts' seats on its front edge, the steering gearbox's brackets on its rear edge, the sub frame's tabs at its
+    front corners, a clevis under each end round the transverse link's front bushing); the sub frame (a ring from (92)
+    to the tabs); the front support arm (a plate under the middle, a strap each side out to its studs); the jack-up
+    plate under that."""
     out, loc, bt = [], F["loc"], spec["bolt"]
     cf, fp = spec["crossmember_front"], sus["front_link"]["front_pivot"]
-    t, c, a, r, pd = cf["wall"], cf["centre"], cf["arm"], cf["riser"], cf["pad"]
-    cross = _hollow([-c["half"], c["half"]], c["h"], c["l"], t)
-    em = cf["engine_mount"]
+    t, st, xe, c = cf["wall"], cf["stations"], cf["end"], cf["chamfer"]
+    rows = [[-r[0]] + list(r[1:]) for r in reversed(st[1:])] + [list(r) for r in st]
+    sec = lambda x, r, d: _section_x(float(x), [r[1] + d, r[2] - d], [r[3] + d, r[4] - d], c - 0.59 * d)
+    outer = Solid.make_loft([sec(r[0], r, 0) for r in rows])
+    inner = Solid.make_loft([sec(r[0], r, t) for r in rows])
+    last = rows[-1]
+    for s in (-1, 1):                                                       # the ends, flat under the frame
+        outer += Solid.make_loft([sec(s * last[0], last, 0), sec(s * xe, last, 0)], ruled=True)
+        inner += Solid.make_loft([sec(s * last[0], last, t), sec(s * (xe - t), last, t)], ruled=True)
+    cross = outer - inner
+    mid_l = lambda x: float(np.interp(abs(x), [r[0] for r in st], [(r[1] + r[2]) / 2 for r in st]))
+    under = lambda x: _probe(outer, x, l=mid_l(x))[0]                     # its underside at x
+
+    # the floor's openings: one behind each engine mount's seat, an oval between
+    op = cf["openings"]
     for s in (-1, 1):
-        cross += _tube(c["h"][1] - 0.5, c["h"][1] + em["boss"], 0, em["r"], np.array([s * em["x"], 0.0, em["l"]]), (0, 1, 0))
+        cross -= _stadium(s * op["x"], op["l"], op["half"][0], op["half"][1], [-300, 400], op["r"])
+    cross -= _stadium(0, op["l"], op["oval"][0], op["oval"][1], [-300, 400])
+
+    # its ends: three holes each along the car, (82) the middle one; the stud bolts through the outer two
+    eh, p82 = cf["end_holes"], point(D, "82", 1)
+    for s in (-1, 1):
+        for dl, r in zip(eh["l"], eh["r"]):
+            cross -= _tube(-300, 400, 0, r, np.array([s * p82[0], 0.0, p82[2] + dl]), (0, 1, 0))
+            if dl != 0:
+                bolts.append(loc * _up_bolt(np.array([s * p82[0], p82[1], p82[2] + dl]), p82[1] - last[3] + 1, bt))
+
+    # the engine mounts' seats on its front edge (a slot each), the mounts on them
+    em = cf["engine_mount"]
+    sx, sl, sth = em["seat"]
+    for side, s in SIDES.items():
+        x = s * em["x"]
+        tops = [_probe(outer, x + d * sx / 2, l=em["l"])[1] for d in (-1, 1)]
+        top = max(tops) + sth
+        seat = _box(sorted([x - sx / 2, x + sx / 2]), [min(tops) - 1, top], [em["l"] - sl / 2, em["l"] + sl / 2])
+        seat -= _stadium(x, em["l"], em["slot"][0] / 2, em["slot"][1] / 2, [min(tops) - 10, top + 1])
+        cross += seat
+        out.append((loc * _tube(top + 0.05, top + em["height"], 0, em["r"], np.array([x, 0.0, em["l"] - sl / 2 + em["r"] + 2]), (0, 1, 0)),
+                    f"chassis_engine_mount_{side}"))
+
+    # the steering gearbox's brackets on its rear edge, a nut on each
+    rb = cf["rack_bracket"]
+    for s in (-1, 1):
+        xi, xo = s * (rb["x"] - rb["width"] / 2), s * (rb["x"] + rb["width"] / 2)
+        top_i = _probe(outer, xi, l=0)[1]
+        rear_i, rear_o = _probe(outer, xi, h=top_i - 15)[1], _probe(outer, xo, h=top_i - 15)[1]
+        tab = _box(sorted([xi, xo]), [top_i - rb["thickness"], top_i], [rear_i - 15, rear_o + rb["reach"]])
+        cross += tab + _hex_up(s * rb["x"], top_i, rear_o + rb["reach"] / 2, *rb["nut"])
+
+    # the sub frame's tabs forward from its front corners, a nut on each
+    sft = cf["sub_frame_tab"]
+    tabs = []
+    for s in (-1, 1):
+        x = s * sft["x"]
+        xr = sorted([x - sft["width"] / 2, x + sft["width"] / 2])
+        u = max(under(xr[0]), under(xr[1]))
+        front = min(_probe(outer, xx, h=u + 25)[0] for xx in xr)
+        tl = front - sft["reach"] / 2
+        cross += _box(xr, [sft["h"], sft["h"] + sft["thickness"]], [front - sft["reach"], front + 15])
+        cross += _box(xr, [sft["h"], u + 25], [front - 2, front + 6])                                  # up its front wall
+        cross += _hex_up(x, sft["h"] + sft["thickness"], tl, *sft["nut"])
+        cross -= _tube(-50, 80, 0, bt["d"] / 2 + 0.3, np.array([x, sft["h"], tl]), (0, 1, 0))
+        tabs.append((x, tl))
+
+    # a clevis under each end round the transverse link's front bushing, its front ear up into the end
+    k, gap = cf["clevis"]["thickness"], cf["clevis"]["gap"]
     for side, s in SIDES.items():
         Pb = to_body(F, wheels.corner("front", side, wsp)["pt"](*fp["at"]))
-        # the arm inboard of the link's front bushing, a block forward under the riser, the ears out round the bushing
-        e, k = fp["eye_mm"] / 2 + cf["clevis"]["gap"], cf["clevis"]["thickness"]
-        x_in = abs(Pb[0]) - fp["eye_r_mm"] - 3
-        arm = _hollow(sorted([s * a["x"], s * x_in]), a["h"], a["l"], t)
-        arm += _hollow(sorted([s * a["x"], s * r["x"][1]]), a["h"], [a["l"][0], r["l"][1] + 5], t)
+        e = fp["eye_mm"] / 2 + gap
+        x_in, x_out = abs(Pb[0]) - fp["eye_r_mm"] - 3 - t, abs(Pb[0]) + fp["eye_r_mm"] + 8
+        xr = sorted([s * x_in, s * x_out])
+        top_e = Pb[1] + fp["eye_r_mm"] + 8
+        cl = _box(xr, [top_e - 6, top_e], [Pb[2] - e - k, Pb[2] + e + k])
         for sg in (-1, 1):
-            arm += _box(sorted([s * (x_in - t), s * (abs(Pb[0]) + fp["eye_r_mm"] + 8)]), [Pb[1] - fp["eye_r_mm"] - 8, Pb[1] + fp["eye_r_mm"] + 8],
-                        sorted([Pb[2] + sg * e, Pb[2] + sg * (e + k)]))
-        arm -= _tube(-80, 80, 0, fp["bolt_d_mm"] / 2 + 0.3, Pb, (0, 0, 1))
-        top = point(D, "82", s)
-        riser = _hollow(sorted([s * r["x"][0], s * r["x"][1]]), [a["h"][1] - 20, top[1] - pd["thickness"] + 1], r["l"], t)
-        pad = _box([top[0] - pd["half"], top[0] + pd["half"]], [top[1] - pd["thickness"], top[1]], [top[2] - pd["half"], top[2] + pd["half"]])
-        cross += arm + riser + pad
-        bolts.append(loc * _up_bolt(top, pd["thickness"] + 2, bt))
+            cl += _box(xr, [Pb[1] - fp["eye_r_mm"] - 8, top_e], sorted([Pb[2] + sg * e, Pb[2] + sg * (e + k)]))
+        cl += _box(xr, [top_e - 1, under(x_out) + 10], [Pb[2] - e - k, Pb[2] - e])
+        cross += cl
+        cross -= _tube(-80, 80, 0, fp["bolt_d_mm"] / 2 + 0.3, Pb, (0, 0, 1))
     out.append((loc * cross, "chassis_front_crossmember"))
-    for side, s in SIDES.items():                                            # engine mounts on the pads (no engine yet)
-        out.append((loc * _tube(c["h"][1] + em["boss"] + 0.05, c["h"][1] + em["boss"] + 40, 0, 32, np.array([s * em["x"], 0.0, em["l"]]), (0, 1, 0)), f"chassis_engine_mount_{side}"))
 
-    # the sub frame: a ring of pressed channel, bolted up at (92), its rails back to the crossmember arms' fronts
+    # the sub frame: a ring of pressed channel, bolted up at (92), its rails back under the crossmember's tabs
     sf = spec["sub_frame"]
     w, ht = sf["section"]
-    re_ = sf["rear_end"]
     p92 = point(D, "92", 1)
-    pts = [np.array([-re_["x"], re_["h"], re_["l"] - 40]), np.array([-p92[0], p92[1] - ht, p92[2]]),
-           np.array([p92[0], p92[1] - ht, p92[2]]), np.array([re_["x"], re_["h"], re_["l"] - 40])]
+    (xl, tl), (xr_, _) = tabs
+    h_r = sft["h"] - ht - 0.1
+    pts = [np.array([xl, h_r, tl + 10]), np.array([xl, h_r, p92[2]]), np.array([xr_, h_r, p92[2]]), np.array([xr_, h_r, tl + 10])]
     ring = _member(pts, w, ht, t)
     ring -= _box([-600, 600], [p92[1], 400], [p92[2] - 80, p92[2] + 80])            # nothing above the (92) pads
-    fl = sf["flange"]
     for s in (-1, 1):
-        ring += _box([s * re_["x"] - fl["half"], s * re_["x"] + fl["half"]], [re_["h"], re_["h"] + ht + 10], [re_["l"] - 44, re_["l"] - 0.3])
         ring += _box([s * p92[0] - 40, s * p92[0] + 40], [p92[1] - 4, p92[1]], [p92[2] - 40, p92[2] + 40])   # its pad under (92)
         bolts.append(loc * _up_bolt(point(D, "92", s), 6, bt))
-        for dx in (-25, 25):                                                 # into the arm's front, along the car
-            P = np.array([s * re_["x"] + dx, re_["h"] + ht / 2 + 5, re_["l"] - 44])
-            bolts.append(loc * (_tube(-12, 35, 0, 5, P, (0, 0, 1)) + _tube(-12 - 7, -12, 0, 8, P, (0, 0, 1))))
+    for x, l in tabs:
+        ring -= _tube(-50, 80, 0, bt["d"] / 2 + 0.3, np.array([x, 0.0, l]), (0, 1, 0))
+        bolts.append(loc * _up_bolt(np.array([x, sft["h"], l]), sft["h"] - h_r + 0.05, bt))
     out.append((loc * ring, "chassis_front_sub_frame"))
 
-    # the front support arm: a pressed bar between the arms' inner faces, under the bellhousing
-    sa = spec["support_arm"]
-    bar = _hollow([-a["x"] + 0.2, a["x"] - 0.2], [sa["h"], sa["h"] + sa["section"][1]], [sa["l"] - sa["section"][0] / 2, sa["l"] + sa["section"][0] / 2], t, ("bottom",))
-    out.append((loc * bar, "chassis_front_support_arm"))
+    # the front support arm: a plate under the middle, a strap each side out under the end to its two studs
+    sa, jp = spec["support_arm"], spec["jack_up_plate"]
+    pl, sp = sa["plate"], sa["strap"]
+    u0 = under(0)
+    arm = _box([-pl["half"], pl["half"]], [u0 - sp["thickness"], u0 - 0.05], pl["l"])
+    arm -= _tube(-300, 400, 0, pl["hole"], np.array([0.0, 0.0, (pl["l"][0] + pl["l"][1]) / 2]), (0, 1, 0))
+    xs = [pl["half"] - 20] + [r[0] for r in st if pl["half"] < r[0] < sa["ends_x"]] + [sa["ends_x"], sa["ends_x"] + 20]
     for s in (-1, 1):
-        P = np.array([s * (a["x"] - 10), sa["h"] + sa["section"][1] / 2, sa["l"]])
-        bolts.append(loc * (_tube(-25, 25, 0, 5, P, (s, 0, 0)) + _tube(-25 - 7, -25, 0, 8, P, (s, 0, 0))))
+        ps = [np.array([s * x, min(under(x - 15), under(x), under(x + 15)) - sp["thickness"] / 2 - 0.5, sp["l"]]) for x in xs]
+        ps[-1][1] = ps[-2][1]                                               # its end flat on the studs
+        for p, q in zip(ps, ps[1:]):
+            arm += _seg(p, q, sp["width"], sp["thickness"], 2)
+        for dl in (-15, 15):
+            P = np.array([s * sa["ends_x"], ps[-2][1] + sp["thickness"] / 2, sp["l"] + dl])
+            arm -= _tube(-50, 50, 0, 5.3, P, (0, 1, 0))
+            bolts.append(loc * (_tube(-sp["thickness"] - 0.1, P[1] - ps[-2][1] + 20, 0, 5, P, (0, 1, 0)) +
+                                _hex_up(P[0], P[1] - sp["thickness"] - 8.1, P[2], 14, 8)))
+    arm -= outer
+    out.append((loc * arm, "chassis_front_support_arm"))
 
-    # the jack-up plate under the centre box: a plate with its two pads pressed down, four bolts
-    jp = spec["jack_up_plate"]
-    plate = _box([-jp["half"], jp["half"]], [c["h"][0] - jp["thickness"], c["h"][0]], jp["l"])
+    # the jack-up plate under the support arm's plate, its two pads pressed down, four bolts through both
+    h1 = u0 - sp["thickness"] - 1.0                                          # under the straps too
+    plate = _box([-jp["half"], jp["half"]], [h1 - jp["thickness"], h1], jp["l"])
     pads = jp["pads"]
     for s in (-1, 1):
-        plate += _box(sorted([s * (pads["x"] - 25), s * (pads["x"] + 25)]), [c["h"][0] - jp["thickness"] - pads["depth"], c["h"][0] - jp["thickness"]], pads["l"])
+        plate += _box(sorted([s * (pads["x"] - 25), s * (pads["x"] + 25)]), [h1 - jp["thickness"] - pads["depth"], h1 - jp["thickness"]], pads["l"])
     out.append((loc * plate, "chassis_jack_up_plate"))
     for x in (-jp["half"] + 20, jp["half"] - 20):
         for l in (jp["l"][0] + 20, jp["l"][1] - 20):
-            bolts.append(loc * _up_bolt(np.array([x, c["h"][0], l]), jp["thickness"] + 1, bt))
+            bolts.append(loc * _up_bolt(np.array([x, u0, l]), u0 - h1 + jp["thickness"] + 0.05, bt))
     return out
 
 
